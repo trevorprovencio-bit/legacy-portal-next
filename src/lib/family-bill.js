@@ -19,7 +19,8 @@ export function bill(d) {
   const extras = [];
   const kids = (d.going || {}).pno || [];
   if (kids.length) extras.push({ id: 'pno', group: 'extras', label: "Parent's Night Out · " + kids.join(' and '), amt: NIGHT_OUT_PRICE * kids.length });
-  if (d.lunch && d.lunch.placed) extras.push({ id: 'lunch', group: 'extras', label: 'Lunch orders, week of Jan 11', amt: lunchTotal(d.lunch.pick) });
+  Object.entries(d.lunch || {}).forEach(([kid, pick]) => { if (pick) extras.push({ id: 'lunch-' + kid, group: 'extras', label: 'Lunch for ' + kid + ', week of Jan 11', amt: lunchTotal(pick) }); });
+  (d.orders || []).forEach((o) => extras.push({ ...o, group: 'extras' }));
   let pool = (d.payments || []).filter((p) => !p.reg).reduce((a, p) => a + p.amt, 0);
   const items = START.concat(extras).map((x) => { const used = Math.min(pool, x.amt); pool = cents(pool - used); return { ...x, left: cents(x.amt - used) }; }).filter((x) => x.left > 0);
   const sum = (g) => cents(items.filter((x) => !g || x.group === g).reduce((a, x) => a + x.left, 0));

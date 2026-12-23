@@ -4,17 +4,28 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { coopDates, shortDay, TODAY } from '@/lib/co-op-dates';
+import { siteOf } from '@/lib/site-settings';
+import { regIsOpen, regOf } from '@/lib/spring-catalog';
+import { kidsOf } from '@/lib/timetable';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
 class Component extends DCLogic {
-renderVals() { return { msgNote: this.shared.readMessages ? 'Teachers and coordinators' : '2 new from teachers' }; }
+renderVals() {
+const d = this.shared, kids = kidsOf(d).map(k => k.name), next = coopDates(d).find(x => x.type === 'event' && x.date > TODAY);
+return {
+msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new from teachers', store: siteOf(d).links.store,
+classNote: kids.slice(0, -1).join(', ') + ' and ' + kids[kids.length - 1] + '’s class pages', students: 'Carter family · ' + kids.length + ' students',
+eventNote: next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', regNote: regOf(d).done ? 'You’re registered for spring' : regIsOpen(d) ? 'Spring 2027 is open' : 'Closed right now'
+};
+}
 }
 
 export default class MobileMore extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { msgNote } = vals;
+    const { students, msgNote, classNote, store, eventNote, regNote } = vals;
     return (
       <div className="b-MobileMore" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -25,7 +36,7 @@ export default class MobileMore extends Component {
             <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#3a47b8" }}>{"DC"}</span>{" "}
             <span style={{ flex: "1" }}>
               <span style={{ display: "block", fontSize: "17px", fontWeight: "600" }}>{"Daniel Carter"}</span>
-              <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{"Carter family · 2 students"}</span></span></section>{" "}
+              <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{students}</span></span></section>{" "}
           <section className="card" style={{ padding: "4px 20px" }}>
             <DcLink href={"/messages"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
               <span style={{ flex: "1" }}>
@@ -36,7 +47,7 @@ export default class MobileMore extends Component {
             <DcLink href={"/classes"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
               <span style={{ flex: "1" }}>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{"Classes"}</span>
-                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"Lucy’s class pages"}</span></span>
+                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{classNote}</span></span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0ad" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" /></svg></DcLink>{" "}
             <DcLink href={"/calendar"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
@@ -48,7 +59,7 @@ export default class MobileMore extends Component {
             <DcLink href={"/events"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
               <span style={{ flex: "1" }}>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{"Events"}</span>
-                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"Parent’s Night Out · Jan 9"}</span></span>
+                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{eventNote}</span></span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0ad" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" /></svg></DcLink>{" "}
             <DcLink href={"/lunch"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
@@ -60,7 +71,7 @@ export default class MobileMore extends Component {
             <DcLink href={"/registration"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
               <span style={{ flex: "1" }}>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{"Registration"}</span>
-                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"Spring 2027 is open"}</span></span>
+                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{regNote}</span></span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0ad" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" /></svg></DcLink>{" "}
             <DcLink href={"/resources"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
@@ -81,7 +92,7 @@ export default class MobileMore extends Component {
                 <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"Family, students, notifications"}</span></span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa0ad" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" /></svg></DcLink></section>{" "}
-          <DcLink href={"#"} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33", background: "#f7f7f9" }}>
+          <DcLink href={store} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33", background: "#f7f7f9" }}>
             <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#3a47b8" }}>{"Spirit wear"}</span>
             <span style={{ display: "block", marginTop: "6px", fontSize: "15px", fontWeight: "500" }}>{"Cedar Grove shirts and hoodies"}</span>
             <span style={{ display: "block", marginTop: "6px", fontSize: "14px", color: "#4555d9" }}>{"Shop the store ↗"}</span></DcLink>{" "}

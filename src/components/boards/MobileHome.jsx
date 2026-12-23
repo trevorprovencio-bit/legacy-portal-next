@@ -4,6 +4,9 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import KidSwitch from '@/components/KidSwitch';
+import { classPath } from '@/lib/routes';
+import { dayPlan, fallClasses, kidOf } from '@/lib/timetable';
 import { bill, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
 import { hoursOf, myShifts, toggleOffer } from '@/lib/shifts';
@@ -18,14 +21,7 @@ return {
 due: b.due > 0 ? money(b.due) : null, dueNote: b.feeCount ? 'Includes ' + b.feeCount + (b.feeCount === 1 ? ' make-up fee' : ' make-up fees') : 'See what it covers',
 hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', offered: !!(d.offered || {}).s1, swap: () => this.share(x => toggleOffer(x, 's1')),
 sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added ✓' : 'Calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
-today: [
-{ time: '8:45', name: 'Marine Biology' , href: 'ClassPage.dc.html' },
-{ time: '9:55', name: 'Kidokinetics Sports Play' , href: 'Class-KidokineticsSportsPlay.dc.html' },
-{ time: '11:05', name: 'Harmony Grove Ceramics' , href: 'Class-HarmonyGroveCeramics.dc.html' },
-{ time: '12:05', name: 'Lunch' , href: 'LunchOrder.dc.html' },
-{ time: '12:50', name: 'Wonderful World of Bugs' , href: 'Class-WonderfulWorldofBugs.dc.html' },
-{ time: '2:00', name: 'Writing Lab' , href: 'Class-WritingLab.dc.html' }
-]
+kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => ({ time: c.start, name: c.name, href: c.lunch ? '/lunch' : classPath(c.name) }))
 };
 }
 }
@@ -33,7 +29,7 @@ today: [
 export default class MobileHome extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { today, sh, due, dueNote, hours, hoursPct, offered, swap } = vals;
+    const { kidName, today, sh, due, dueNote, hours, hoursPct, offered, swap } = vals;
     return (
       <div className="b-MobileHome" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -53,9 +49,11 @@ export default class MobileHome extends Component {
             <span className="btn btn-primary" style={{ minHeight: "44px" }}>{"Pay"}</span></DcLink> : null}{" "}
           <section className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <p className="eyebrow">{"Today · Lucy"}</p>
+              <p className="eyebrow">{"Today · " + kidName}</p>
               <DcLink href={"/m/schedule"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{"Week"}</DcLink></div>{" "}
+            <div style={{ margin: "10px 0 12px" }}><KidSwitch /></div>
             <div style={{ marginTop: "8px" }}>
+              {today.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"No classes today."}</p>}
               {L(today).map((c, $index) => (
                 <React.Fragment key={$index}>
                   <DcLink href={R(c?.href)} style={{ display: "flex", alignItems: "center", gap: "14px", minHeight: "52px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>

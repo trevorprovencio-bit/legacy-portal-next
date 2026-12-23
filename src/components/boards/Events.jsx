@@ -4,38 +4,42 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { TODAY, coopDates, shortDay, timesOf, weekday } from '@/lib/co-op-dates';
+import { kidsOf } from '@/lib/timetable';
 import { NIGHT_OUT_PRICE } from '@/lib/family-bill';
 import { saveIcs } from '@/lib/files';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
-// The name each event has in links (?event=pno), in the order they are listed below.
-const KEYS = ['spring', 'pno', 'tour', 'closes', 'belt', 'valentine', 'hours'];
-const TIMES = [['2027-01-06'], ['2027-01-09', '1600', '1900'], ['2027-01-12', '1000', '1100'], ['2027-01-15'], ['2027-01-25', '1400', '1500'], ['2027-02-11', '1205', '1250'], ['2027-02-19']];
-const KIDS = [['Lucy', 'Lucy · 2nd grade'], ['Owen', 'Owen · 6th grade']], PARENTS = [['Daniel', 'Daniel'], ['Rachel', 'Rachel']];
+// What this page adds to the co-op's own dates (co-op-dates.ts), by date id. Links use the same id (?event=pno).
+const MORE = {
+spring: { tag: 'Campus', group: 'campus' },
+pno: { tag: 'Featured event', group: 'family', where: 'Main hall', cost: '$' + NIGHT_OUT_PRICE, about: 'Drop the kids off for dinner, snacks, a movie and crafts on campus, run by our high school volunteers. Pizza and popcorn included. Pick-up is by 7:00 PM.', reg: true, price: '$' + NIGHT_OUT_PRICE + ' per student, added to your balance', photo: true },
+tour: { tag: 'Campus', group: 'campus', about: 'Know a family thinking about Cedar Grove? Invite them to tour classrooms and meet teachers. Tours start at the front desk.', reg: true, cta: 'RSVP', price: 'Free', done: "We'll see you at the front desk." },
+closes: { about: 'Finish renewing your membership and choosing classes before registration closes.' },
+belt: { where: 'Gym', about: 'Families are welcome to watch Beginner Martial Arts students test for their first belt.' },
+valentine: { where: 'Patio', about: 'Kids make cards for friends and family. All supplies provided. Parent helpers welcome.', reg: true, cta: 'Volunteer to help', price: 'Counts as 1 volunteer hour', done: "Thanks! It's on your volunteer list." },
+hours: { about: 'Coordinators check that every family has at least 6 spring hours signed up. Sign up for shifts before then to avoid make-up fees.' }
+};
+const PARENTS = [['Daniel', 'Daniel'], ['Rachel', 'Rachel']];
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { sel: Math.max(0, KEYS.indexOf(p.query.event || 'pno')), filter: 'all', who: {}, sub: false }; }
+constructor(p) { super(p); this.state = { sel: p.query.event || 'pno', filter: 'all', who: {}, sub: false }; }
 renderVals() {
 const s = this.state;
-const E = [
-{ id: 0, mon: 'JAN', day: '6', name: 'Spring classes begin', when: 'Wed · all day', tag: 'Campus', group: 'campus', long: 'Wednesday, Jan 6', about: 'First day of the spring semester. Drop-off opens at 8:30 AM. Check your schedule for room changes.', reg: false },
-{ id: 1, mon: 'JAN', day: '9', name: "Parent's Night Out", when: 'Sat · 4:00 – 7:00 PM · $25', tag: 'Featured event', group: 'family', long: 'Saturday, Jan 9 · 4:00 – 7:00 PM · Main hall', about: 'Drop the kids off for dinner, snacks, a movie and crafts on campus, run by our high school volunteers. Pizza and popcorn included. Pick-up is by 7:00 PM.', reg: true, price: '$25 per student, added to your balance', photo: true },
-{ id: 2, mon: 'JAN', day: '12', name: 'Campus tour for new families', when: 'Tue · 10:00 AM', tag: 'Campus', group: 'campus', long: 'Tuesday, Jan 12 · 10:00 – 11:00 AM', about: 'Know a family thinking about Cedar Grove? Invite them to tour classrooms and meet teachers. Tours start at the front desk.', reg: true, cta: 'RSVP', price: 'Free', done: "We'll see you at the front desk at 10:00 AM." },
-{ id: 3, mon: 'JAN', day: '15', name: 'Spring registration closes', when: 'Fri · 11:59 PM', tag: 'Deadline', group: 'deadline', long: 'Friday, Jan 15 · 11:59 PM', about: "Finish renewing your membership and choosing classes before registration closes. Classes with open seats stay open after that.", reg: false },
-{ id: 4, mon: 'JAN', day: '25', name: 'Martial arts belt check', when: 'Mon · 2:00 PM', tag: 'Family event', group: 'family', long: 'Monday, Jan 25 · 2:00 – 3:00 PM · Gym', about: 'Families are welcome to watch Beginner Martial Arts students test for their first belt.', reg: false },
-{ id: 5, mon: 'FEB', day: '11', name: 'Valentine craft day', when: 'Thu · during lunch', tag: 'Family event', group: 'family', long: 'Thursday, Feb 11 · 12:05 – 12:50 PM · Patio', about: 'Kids make cards for friends and family. All supplies provided. Parent helpers welcome.', reg: true, cta: 'Volunteer to help', price: 'Counts as 1 volunteer hour', done: "Thanks! It's on your volunteer list." },
-{ id: 6, mon: 'FEB', day: '19', name: 'PPC hours check-in', when: 'Fri · deadline', tag: 'Deadline', group: 'deadline', long: 'Friday, Feb 19', about: 'Coordinators check that every family has at least 6 spring hours signed up. Sign up for shifts before then to avoid make-up fees.', reg: false }
-];
+const E = coopDates(this.shared).filter(x => x.type !== 'off' && x.date > TODAY).map(x => {
+const m = MORE[x.id] || {}, day = weekday(x.date), time = x.time || 'All day';
+return { group: x.type === 'deadline' ? 'deadline' : 'family', tag: x.type === 'deadline' ? 'Deadline' : 'Family event', reg: false, about: x.about || 'Added by the co-op office. More details to come.', ...m, id: x.id, date: x, mon: shortDay(x.date).slice(0, 3).toUpperCase(), day: shortDay(x.date).slice(4), name: x.title, when: [day.slice(0, 3), time, m.cost].filter(Boolean).join(' · '), long: [day + ', ' + shortDay(x.date), time, m.where].filter(Boolean).join(' · ') };
+});
 const chips = [['all', 'All'], ['family', 'Family events'], ['campus', 'Campus'], ['deadline', 'Deadlines']];
 const list = E.filter(e => s.filter === 'all' || e.group === s.filter);
-const ev = E[s.sel];
-const going = (i) => (this.shared.going || {})[KEYS[i]] || [];
+const ev = E.find(e => e.id === s.sel) || E[0] || { id: '', reg: false, name: 'No events yet' };
+const going = (i) => (this.shared.going || {})[i] || [];
 const names = going(ev.id), g = names.length > 0;
-const people = ev.id === 1 ? KIDS : PARENTS, chosen = people.map(([n], i) => n).filter((n, i) => (s.who[ev.id + n] === undefined ? i === 0 : s.who[ev.id + n]));
-const rsvp = (list) => this.share(d => ({ going: { ...d.going, [KEYS[ev.id]]: list } }));
-if (ev.id === 1) { ev.cta = 'Register · $' + NIGHT_OUT_PRICE * chosen.length; ev.done = '$' + NIGHT_OUT_PRICE * names.length + ' was added to your balance. Pick-up is by 7:00 PM.'; }
+const people = ev.id === 'pno' ? kidsOf(this.shared).map(k => [k.name, k.name + ' · ' + k.grade]) : PARENTS, chosen = people.map(([n], i) => n).filter((n, i) => (s.who[ev.id + n] === undefined ? i === 0 : s.who[ev.id + n]));
+const rsvp = (list) => this.share(d => ({ going: { ...d.going, [ev.id]: list } }));
+if (ev.id === 'pno') { ev.cta = 'Register · $' + NIGHT_OUT_PRICE * chosen.length; ev.done = '$' + NIGHT_OUT_PRICE * names.length + ' was added to your balance. Pick-up is by 7:00 PM.'; }
 return {
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, sel: (E.find(e => k === 'all' || e.group === k) || ev).id }) })),
 list: list.map(e => ({ ...e, going: going(e.id).length > 0, cur: e.id === s.sel ? 'true' : 'false', bg: e.id === s.sel ? '#f5f6fe' : '#ffffff', pick: () => this.setState({ sel: e.id }) })),
@@ -43,9 +47,9 @@ empty: list.length === 0,
 ev, hasPhoto: !!ev.photo,
 canRegister: ev.reg && !g, registered: ev.reg && g, infoOnly: !ev.reg,
 people: people.map(([n, label]) => ({ label, on: chosen.includes(n), toggle: () => this.setState({ who: { ...s.who, [ev.id + n]: !chosen.includes(n) } }) })), noOne: chosen.length === 0,
-signedUp: names.join(' and ') + (names.length === 1 ? ' is' : ' are') + ' signed up.', next: ev.id === 1 ? ['/payments', 'View balance'] : ev.id === 5 ? ['/volunteering', 'See your shifts'] : null,
+signedUp: names.join(' and ') + (names.length === 1 ? ' is' : ' are') + ' signed up.', next: ev.id === 'pno' ? ['/payments', 'View balance'] : ev.id === 'valentine' ? ['/volunteering', 'See your shifts'] : null,
 register: () => rsvp(chosen), undo: () => rsvp([]),
-subLabel: s.sub ? 'Calendar file saved ✓' : 'Add all to my calendar', subscribe: () => { saveIcs(E.map((e, i) => ({ uid: 'event-' + KEYS[i], title: e.name, date: TIMES[i][0], start: TIMES[i][1], end: TIMES[i][2], about: e.about })), 'co-op-events.ics'); this.setState({ sub: true }); }
+subLabel: s.sub ? 'Calendar file saved ✓' : 'Add all to my calendar', subscribe: () => { saveIcs(E.map(e => { const t = timesOf(e.date.time) || []; return { uid: 'co-op-' + e.id, title: e.name, date: e.date.date, start: t[0], end: t[1], about: e.about }; }), 'co-op-events.ics'); this.setState({ sub: true }); }
 };
 }
 }

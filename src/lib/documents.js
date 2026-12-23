@@ -33,6 +33,9 @@ const DOCS = {
   newsletters: { title: 'Newsletter Archive', file: 'Newsletters', parts: [['December 2026', "Spring registration is open, the winter showcase is Dec 17, and Parent's Night Out is Jan 9."], ['November 2026', 'Picture day, Thanksgiving break, and thank you to our fall festival volunteers.'], ['October 2026', 'Fall festival on Oct 29. Costume parade starts at noon.']] },
 };
 
+/** The documents an owner can edit in Admin, with their sample text. */
+export const editableDocs = () => Object.entries(DOCS).map(([id, doc]) => ({ id, title: doc.title, parts: doc.parts }));
+
 export const docHref = (id, cls) => '/resources/handbook?d=' + id + (cls ? '&cls=' + encodeURIComponent(cls) : '');
 
 /** Finds a document by the id in the page address. Class files also need the class name. */
@@ -53,7 +56,8 @@ export function getDocument(id, cls, store) {
     if (id === 'recap') return { ...base, title: cls + ' Weekly Recap', file: slug + '-recap', parts: k.posts.map((p) => [p.title, p.body + ' (' + p.by + ')']) };
     return { ...base, title: cls + ' Supply List', file: slug + '-supplies', parts: [['Provided in class', 'All materials are included in the class fee.'], ['Bring from home', 'A water bottle and a labeled backpack.']] };
   }
-  return DOCS[id] || DOCS.handbook;
+  const doc = DOCS[id] || DOCS.handbook, edit = ((store.site || {}).docs || {})[DOCS[id] ? id : 'handbook'];
+  return edit && edit.parts ? { ...doc, parts: edit.parts } : doc;
 }
 /** The same document as pages of PDF lines, for `pdf` in files.js. */
 export function docPages(doc) {

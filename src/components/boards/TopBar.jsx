@@ -4,6 +4,8 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { TODAY, coopDates, shortDay } from '@/lib/co-op-dates';
+import { siteOf } from '@/lib/site-settings';
 import { CLASS_DATA } from '@/lib/class-data';
 import { docHref } from '@/lib/documents';
 import { bill, money } from '@/lib/family-bill';
@@ -25,7 +27,7 @@ if (e.key === 'Escape') this.close();
 onOutside = (e) => { const s = this.state; if ((s.open || s.bell || s.q) && !this.root.current.contains(e.target)) this.close(); };
 constructor(p) { super(p); this.state = { open: false, q: '', bell: false }; }
 renderVals() {
-const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ["Parent's Night Out", 'Event · Jan 9', 'Events.dc.html?event=pno'], ['Campus tour', 'Event · Jan 12', 'Events.dc.html?event=tour'], ['Valentine craft day', 'Event · Feb 11', 'Events.dc.html?event=valentine'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(CLASS_RESULTS);
+const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Spirit wear store', 'Store', siteOf(this.shared).links.store], ['Donate', 'Page', siteOf(this.shared).links.donate], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(coopDates(this.shared).filter(x => x.date >= TODAY).map(x => [x.title, { off: 'No school', event: 'Event', deadline: 'Deadline' }[x.type] + ' · ' + shortDay(x.date), x.type === 'off' ? '/calendar?on=' + x.date : '/events?event=' + x.id]), CLASS_RESULTS);
 const q = this.state.q.trim().toLowerCase();
 const res = q ? all.filter(([l, k]) => (l + ' ' + k).toLowerCase().includes(q)).slice(0, 8).map(([label, kind, href]) => ({ label, kind, href })) : [];
 const due = bill(this.shared).due, next = myShifts(this.shared)[0];
@@ -38,10 +40,10 @@ results: res, noResults: res.length === 0,
 bellOpen: this.state.bell ? 'true' : 'false', showBell: this.state.bell,
 toggleBell: () => { this.setState({ bell: !this.state.bell, open: false }); this.share({ seenNotes: true }); }, unread: !this.shared.seenNotes,
 onEnter: (e) => { if (e.key === 'Enter') { const hit = this.root.current.querySelector('[role=option]'); if (hit) hit.click(); } },
-notes: [
+notes: (this.shared.notices || []).concat([
 { title: 'Ms. Claire sent a message', sub: 'Marine Biology · Monday', href: 'Messages.dc.html?to=Ms.%20Claire' },
 { title: next.role + ' in 3 weeks', sub: 'Wed, Jan 6 · 11:45 AM', href: 'Volunteering.dc.html' }
-].concat(due > 0 ? [{ title: money(due) + ' is due', sub: 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
+], due > 0 ? [{ title: money(due) + ' is due', sub: 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
 actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Volunteering.dc.html'], ['Order lunch', 'LunchOrder.dc.html'], ['Message a teacher', 'Messages.dc.html'], ['See events', 'Events.dc.html'], ['Register for spring', 'Registration.dc.html'], ['Charter packet', 'CharterPacket.dc.html']].map(([label, href]) => ({ label, href }))
 };
 }

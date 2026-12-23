@@ -1,16 +1,16 @@
 'use client';
 // Settings and fields that remember what the visitor chose while they move between screens.
 import { useState, useSyncExternalStore, type CSSProperties } from 'react';
+import type { Shared } from '@/lib/shared';
 import { getStore, share, subscribe } from '@/lib/store';
 
-type Store = Record<string, unknown> & { saved?: Record<string, unknown> };
-const EMPTY: Store = {};
-export function useShared(): Store {
-  return useSyncExternalStore(subscribe, getStore as () => Store, () => EMPTY);
+const EMPTY: Shared = {};
+export function useShared(): Shared {
+  return useSyncExternalStore(subscribe, getStore as () => Shared, () => EMPTY);
 }
 function useSaved<T>(id: string, start: T): [T, (v: T) => void] {
   const v = useShared().saved?.[id];
-  return [v === undefined ? start : (v as T), (next) => share((d: Store) => ({ saved: { ...d.saved, [id]: next } }))];
+  return [v === undefined ? start : (v as T), (next) => share((d: Shared) => ({ saved: { ...d.saved, [id]: next } }))];
 }
 
 export function SavedCheck({ id, defaultChecked = false, style }: { id: string; defaultChecked?: boolean; style?: CSSProperties }) {

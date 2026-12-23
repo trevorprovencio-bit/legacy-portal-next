@@ -6,8 +6,11 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { saveIcs } from '@/lib/files';
 import { classPath } from '@/lib/routes';
-import { REG_START, pickedClasses } from '@/lib/spring-catalog';
+import { springSlots } from '@/lib/spring-catalog';
 import { CLASS_DATA } from '@/lib/class-data';
+import { TERMS, daysOf, daysOff } from '@/lib/co-op-dates';
+import { LUNCH, PERIODS, fallClasses, kidOf } from '@/lib/timetable';
+import KidSwitch from '@/components/KidSwitch';
 import { isoOf, myShifts } from '@/lib/shifts';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
@@ -17,36 +20,28 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { term: p.query.term === 'spring' ? 1 : 0, cal: false }; }
 renderVals() {
 const s = this.state;
-const R = {"Marine Biology": "Ms. Claire · Room 3", "Kidokinetics Sports Play": "Coach Dana · Gym", "Harmony Grove Ceramics": "Mrs. Ortiz · Art studio", "Wonderful World of Bugs": "Mr. Hale · Room 6", "Writing Lab": "Mrs. Kim · Room 2", "Spanish K–2": "Sra. Ruiz · Room 1", "Math Games 1–3": "Mrs. Patel · Room 4", "Beginner Martial Arts": "Sensei Cole · Gym", "Study Hall": "Mr. Grant · Library", "Countries & Cultures": "Mrs. Nguyen · Room 7", "Science Buddies": "Mr. Hale · Room 6", "Chess4Kidz": "Mr. Lowe · Room 8", "Homesteading & Gardening": "Mrs. Avery · Garden", "Art: Drawing & Painting": "Ms. Rivera · Art studio", "Creative Storytelling": "Mrs. Kim · Room 2"};
-const k = (name, meta) => ({ name, href: CLASS_DATA[name] ? classPath(name) : null, meta: meta || R[name], isClass: true, free: false, isLunch: false, bg: 'transparent' });
-const f = () => ({ free: true, isClass: false, isLunch: false, bg: 'transparent' });
-const l = () => ({ free: false, isClass: false, isLunch: true, bg: 'transparent' });
-const rows = [
-{ period: 'Period 1', time: '8:45 – 9:45', cells: [f(), k('Marine Biology'), k('Second Grade', 'Mrs. Bennett · Room 5'), f()] },
-{ period: 'Period 2', time: '9:55 – 10:55', cells: [f(), k('Kidokinetics Sports Play'), k('Second Grade', 'Mrs. Bennett · Room 5'), k('Study Hall')] },
-{ period: 'Period 3', time: '11:05 – 12:05', cells: [k('Spanish K–2'), k('Harmony Grove Ceramics'), k('Countries & Cultures'), k('Science Buddies')] },
-{ period: 'Lunch', time: '12:05 – 12:50', cells: [l(), l(), l(), l()] },
-{ period: 'Period 4', time: '12:50 – 1:50', cells: [k('Math Games 1–3'), k('Wonderful World of Bugs'), k('Chess4Kidz'), k('Homesteading & Gardening')] },
-{ period: 'Period 5', time: '2:00 – 3:00', cells: [k('Beginner Martial Arts'), k('Writing Lab'), k('Art: Drawing & Painting'), k('Creative Storytelling')] }
-];
-rows.forEach(r => { r.cells[1].bg = '#f5f6fe'; });
-const reg = { ...REG_START, ...this.shared.reg }, spring = s.term === 1, picked = reg.done ? pickedClasses(reg) : [];
-const springRows = rows.map(r => ({ period: r.period, time: r.time, cells: ['Mon', 'Tue', 'Wed', 'Thu'].map(d => { if (r.period === 'Lunch') return l(); const c = picked.find(p => p.day === d && p.period.includes(r.period.slice(-1))); return c ? k(c.name, c.teacher) : f(); }) }));
-// First class day, last day and days off for each weekday, for the calendar file.
-const DAYS = spring
-? { until: '20270521', first: ['2027-01-11', '2027-01-12', '2027-01-06', '2027-01-07'], off: [['2027-01-18', '2027-02-15', '2027-03-29'], ['2027-03-30'], ['2027-03-31'], ['2027-04-01']] }
-: { until: '20261218', first: ['2026-09-14', '2026-09-08', '2026-09-09', '2026-09-10'], off: [['2026-11-23'], ['2026-11-24'], ['2026-11-11', '2026-11-25'], ['2026-11-26']] };
-const show = spring ? springRows : rows;
-const at = (t) => { const [h, m] = t.trim().split(':'); return String(+h < 7 ? +h + 12 : +h).padStart(2, '0') + m; };
+const kid = kidOf(this.shared), spring = s.term === 1;
+const slots = spring ? springSlots(this.shared, kid.name) : fallClasses(kid.name);
+const cell = (period, day) => { const c = slots.find(x => x.day === day && x.periods.includes(period)); return { free: !c, isClass: !!c, isLunch: false, bg: !spring && day === 1 ? '#f5f6fe' : 'transparent', ...(c ? { name: c.name, href: CLASS_DATA[c.name] ? classPath(c.name) : null, meta: [c.teacher, c.room].filter(Boolean).join(' · ') } : {}) }; };
+const row = ([n, from, to]) => ({ period: 'Period ' + n, time: from + ' – ' + to, cells: [0, 1, 2, 3].map(day => cell(n, day)) });
+const rows = PERIODS.map(row);
+rows.splice(3, 0, { period: 'Lunch', time: LUNCH.join(' – '), cells: [0, 1, 2, 3].map(day => ({ free: false, isClass: false, isLunch: true, bg: !spring && day === 1 ? '#f5f6fe' : 'transparent' })) });
+const at = (t) => { const [h, m] = t.split(':'); return String(+h < 7 ? +h + 12 : +h).padStart(2, '0') + m; };
+// One repeating entry per class, from its first day to the last week, leaving out days off.
 const addCal = () => {
-saveIcs([].concat(...show.map(r => r.cells.map((c, i) => c.isClass && { uid: 'class-' + (spring ? 's' : 'f') + i + at(r.time.split('–')[0]), title: c.name, about: c.meta, date: DAYS.first[i], start: at(r.time.split('–')[0]), end: at(r.time.split('–')[1]), rrule: 'FREQ=WEEKLY;UNTIL=' + DAYS.until + 'T075959Z', exdates: DAYS.off[i] }).filter(Boolean))), 'lucy-' + (spring ? 'spring-2027' : 'fall-2026') + '.ics');
+const [from, to] = spring ? TERMS.spring : TERMS.fall, off = daysOff(this.shared), days = daysOf({ date: from, end: to });
+saveIcs(slots.map(c => {
+const mine = days.filter(day => new Date(day + 'T00:00:00Z').getUTCDay() === c.day + 1), first = mine.find(day => !off[day]);
+const start = PERIODS.find(([n]) => n === c.periods[0])[1], end = PERIODS.find(([n]) => n === c.periods[c.periods.length - 1])[2];
+return { uid: 'class-' + kid.name.toLowerCase() + (spring ? '-s' : '-f') + c.day + at(start), title: c.name, about: [kid.name, c.teacher, c.room].filter(Boolean).join(' · '), date: first, start: at(start), end: at(end), rrule: 'FREQ=WEEKLY;UNTIL=' + to.replace(/-/g, '') + 'T235959Z', exdates: mine.filter(day => day > first && off[day]) };
+}), kid.name.toLowerCase() + '-' + (spring ? 'spring-2027' : 'fall-2026') + '.ics');
 this.setState({ cal: true });
 };
 const nextShift = myShifts(this.shared).find(m => isoOf(m.mon, m.day) > '2026-12-15');
-return { rows: show, hasGrid: !spring || picked.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
+return { rows, kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
 shiftNote: 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
 terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false }) })),
-isSpring: spring && !picked.length,
+noClasses: !slots.length, isSpring: spring,
 calLabel: s.cal ? 'Calendar file saved ✓' : 'Add to my calendar', addCal,
 print: () => window.print()
 };
@@ -56,7 +51,7 @@ print: () => window.print()
 class Schedule extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, print, addCal, calLabel, isSpring, hasGrid, eyebrow, today, shiftNote, rows } = vals;
+    const { terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows } = vals;
     return (
       <div className="b-Schedule" style={{ display: 'contents' }}>
       <div style={{ minHeight: "950px", background: "#f3f4f7" }}>
@@ -68,8 +63,9 @@ class Schedule extends Component {
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "24px" }}>
                 <div>
                   <p className="eyebrow">{eyebrow}</p>{" "}
-                  <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Lucy's week"}</h1></div>{" "}
+                  <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{kid + "'s week"}</h1></div>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                  <KidSwitch />{" "}
                   <div role="group" aria-label="Semester" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
                     {L(terms).map((tm, $index) => (
                       <React.Fragment key={$index}>
@@ -77,10 +73,10 @@ class Schedule extends Component {
                     ))}</div>{" "}
                   {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
-              {isSpring ? (<>
+              {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
-                  <h2 style={{ fontSize: "20px" }}>{"Spring classes aren't picked yet"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{"Spring 2027 registration is open. Renew your membership, then choose Lucy's classes."}</p>{" "}
+                  <h2 style={{ fontSize: "20px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
                   <DcLink href={"/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "28px 0 16px" }}>

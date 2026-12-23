@@ -1,0 +1,36 @@
+// The shape of what store.js keeps. Every field is optional: a missing one means "still the sample data".
+import type { CoopDate } from './co-op-dates';
+import type { SpringClass, RegSetup, Registration } from './spring-catalog';
+import type { Family, Invoice } from './families';
+import type { SiteEdits } from './site-settings';
+
+export type NewKid = { name: string; grade: string; approved?: boolean };
+export type Notice = { title: string; sub: string; href: string };
+export type Shared = {
+  kid?: string;
+  dates?: CoopDate[];
+  dateLog?: { what: string; who: string }[];
+  notices?: Notice[];
+  seenNotes?: boolean;
+  catalog?: SpringClass[];
+  regSetup?: Partial<RegSetup>;
+  reg?: Partial<Registration>;
+  lunch?: Record<string, Record<string, number | null>>;
+  orders?: { id: string; label: string; amt: number }[];
+  donations?: { amt: number; fund: string }[];
+  forms?: { form: string; about: string }[];
+  payments?: { amt: number; label: string; reg?: boolean }[];
+  going?: Record<string, string[]>;
+  family?: { role: string; name: string; email: string; phone: string }[];
+  newKids?: NewKid[];
+  families?: Family[];
+  invoices?: Invoice[];
+  site?: SiteEdits;
+  saved?: Record<string, unknown>;
+};
+
+/** An id for something added in the portal. */
+export const newId = (kind: string) => kind + '-' + Date.now();
+
+/** Adds a line to the parent portal's notification bell. */
+export const notice = (d: Shared, n: Notice): Partial<Shared> => ({ notices: [n, ...(d.notices ?? [])].slice(0, 5), seenNotes: false });

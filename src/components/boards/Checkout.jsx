@@ -6,7 +6,8 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { allocate, bill, feeText, money } from '@/lib/family-bill';
-import { MEMBERSHIP, REG_START, pickedClasses, regBill } from '@/lib/spring-catalog';
+import { pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
+import { kidsOf } from '@/lib/timetable';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -25,8 +26,8 @@ return '';
 }
 renderVals() {
 const s = this.state, forReg = this.props.query.for === 'registration';
-const reg = { ...REG_START, ...this.shared.reg }, b = bill(this.shared), rb = regBill(reg);
-const due = forReg ? (reg.done ? 0 : rb.total) : b.due;
+const reg = regOf(this.shared), b = bill(this.shared), rb = regBill(this.shared), booked = pickedClasses(this.shared);
+const due = forReg ? (reg.done || !regIsOpen(this.shared) ? 0 : rb.total) : b.due;
 const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100));
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
@@ -35,10 +36,10 @@ const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266e
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3];
 let split, items;
 if (forReg) {
-const classes = reg.charter ? [] : pickedClasses(reg);
-const fees = [['Family membership', MEMBERSHIP]].concat(rb.track ? [['Shift buy-out', rb.track]] : []);
-split = classes.map(c => ({ ini: c.teacher.split(' ').pop()[0], who: c.teacher, what: c.name, n: c.price })).concat({ ini: 'CG', who: 'Cedar Grove Co-op', what: fees.map(x => x[0]).join(' and '), n: rb.extras });
-items = classes.map(c => [c.name, c.price]).concat(fees);
+const classes = rb.toCharter ? [] : booked;
+const fees = [['Family membership', rb.membership]].concat(rb.track ? [['Shift buy-out', rb.track]] : []);
+split = classes.map(c => ({ ini: c.teacher.split(' ').pop()[0], who: c.teacher, what: c.kid + ' · ' + c.name, n: c.price })).concat({ ini: 'CG', who: 'Cedar Grove Co-op', what: fees.map(x => x[0]).join(' and '), n: rb.extras });
+items = classes.map(c => [c.kid + ' · ' + c.name, c.price]).concat(fees);
 } else {
 const parts = allocate(b, pay), own = parts.filter(x => x.group !== 'classes'), fees = own.filter(x => x.group === 'fees').length;
 split = parts.filter(x => x.group === 'classes').map(x => ({ ini: x.ini, who: x.who, what: x.label, n: x.n }));
@@ -47,8 +48,9 @@ items = b.items.map(x => [x.label, x.left]);
 }
 const teachers = new Set(split.filter(x => x.ini !== 'CG').map(x => x.who)).size, co = split.some(x => x.ini === 'CG');
 const goesTo = [teachers ? teachers + (teachers === 1 ? ' teacher' : ' teachers') : '', co ? 'Cedar Grove' : ''].filter(Boolean).join(' and ');
+const inClass = kidsOf(this.shared).map(k => k.name).filter(n => booked.some(c => c.kid === n));
 return {
-forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? '← Registration' : '← Payments',
+registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? '← Registration' : '← Payments',
 paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
 amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k, error: '' }) })),
 methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, error: '' }) })),
@@ -63,7 +65,7 @@ if (error) { this.setState({ error }); return; }
 const digits = s.card.num.replace(/\D/g, '');
 const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? 'the bank account ending 0917' : M[0][0];
 this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: 'CG-' + (20418 + (this.shared.payments || []).length) } });
-this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true } } : {}) }));
+this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true, booked } } : {}) }));
 window.scrollTo(0, 0);
 }
 };
@@ -73,7 +75,7 @@ window.scrollTo(0, 0);
 class Checkout extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay } = vals;
+    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1400px", background: "#f3f4f7" }}>
@@ -169,7 +171,7 @@ class Checkout extends Component {
                       <path d="m5 12 5 5 9-10" /></svg></span>{" "}
                   <h1 style={{ marginTop: "20px", fontSize: "26px", fontWeight: "500" }}>{"Payment received"}</h1>{" "}
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{paid.amt}{" paid with "}{paid.method}{" on Dec 15 and sent to "}{paid.goesTo}{". Receipt #"}{paid.receipt}{" is in your email."}</p>{" "}
-                  <p style={{ marginTop: "4px", fontSize: "15px" }}>{forReg ? "Lucy is registered for spring 2027." : "Remaining balance: " + paid.remaining}</p>{" "}
+                  <p style={{ marginTop: "4px", fontSize: "15px" }}>{forReg ? registered : "Remaining balance: " + paid.remaining}</p>{" "}
                   <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "8px", marginTop: "28px" }}>
                     <DcLink href={"/"} className="btn btn-primary">{"Back to Home"}</DcLink>
                     <DcLink href={forReg ? "/schedule?term=spring" : "/payments"} className="btn">{forReg ? "See spring schedule" : "View payments"}</DcLink></div></section></>) : null}</main></div></div></div>

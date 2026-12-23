@@ -4,10 +4,22 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import Accounting from '@/components/admin/Accounting';
+import Catalog from '@/components/admin/Catalog';
+import FamilyRecords from '@/components/admin/FamilyRecords';
+import RegistrationSetup from '@/components/admin/RegistrationSetup';
+import WebsitePages from '@/components/admin/WebsitePages';
+import { TODAY, YEAR, coopDates, dayText, daysOf, rangeText, shortDay } from '@/lib/co-op-dates';
+import { accounts, FAMILY_COUNT } from '@/lib/families';
+import { money } from '@/lib/family-bill';
+import { newId, notice } from '@/lib/shared';
+import { regSetup } from '@/lib/spring-catalog';
 
+
+const DATE_LOG = [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }];
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { cal: [2026, 11], edit: null, toast: '', calLog: [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }], ev: [['2026-12-17', 'Winter showcase', 'event', '1:00 – 2:30 PM'], ['2026-12-18', 'Lunch orders close', 'deadline', '12:00 PM'], ['2026-12-18', 'Winter break begins', 'off', 'Through Jan 5'], ['2027-01-06', 'Spring classes begin', 'event', 'All day'], ['2027-01-09', "Parent's Night Out", 'event', '4:00 – 7:00 PM'], ['2027-01-12', 'Campus tour', 'event', '10:00 – 11:00 AM'], ['2027-01-15', 'Spring registration closes', 'deadline', '11:59 PM'], ['2027-01-15', 'Spring tuition due', 'deadline', '11:59 PM'], ['2027-01-18', 'MLK Day', 'off', 'No classes'], ['2027-01-25', 'Martial arts belt check', 'event', '2:00 – 3:00 PM'], ['2027-02-11', 'Valentine craft day', 'event', '12:05 – 12:50 PM'], ['2027-02-15', "Presidents' Day", 'off', 'No classes'], ['2027-02-19', 'PPC hours check-in', 'deadline', 'All day'], ['2027-03-11', 'Science fair', 'event', '1:00 – 3:00 PM'], ['2027-03-29', 'Spring break begins', 'off', 'Through Apr 2'], ['2027-05-19', 'Field day', 'event', '9:00 AM – 12:00 PM'], ['2027-05-20', 'Spring showcase and last day', 'event', '1:00 – 2:30 PM']].map(([date, title, type, time], i) => ({ id: i + 1, date, title, type, time })), role: 'owner', feed: [], tick: 0, fills: {}, regs: 96, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: 412, invited: {}, nudged: false }; }
+constructor(p) { super(p); this.state = { cal: [2026, 11], edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: 96, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: 412, invited: {}, nudged: false }; }
 componentDidMount() {
 super.componentDidMount();
 const Q = [
@@ -33,58 +45,62 @@ this.setState({ feed: [{ ...e, at: Date.now() }].concat(s.feed), tick: s.tick + 
 componentWillUnmount() { super.componentWillUnmount(); clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
 flash(msg, bad = false) { clearTimeout(this.toastTimer); this.setState({ toast: msg, toastBad: bad }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 3500); }
 calVals() {
-const s = this.state;
+const s = this.state, dates = coopDates(this.shared);
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const C = { event: ['Event', '#7c4dcc', '#f1eafb', '#5e34a8'], off: ['No school', '#d8473b', '#fdecea', '#a8322a'], deadline: ['Deadline', '#c28a1f', '#fdf3df', '#7a5310'] };
-const fmt = d => { const [y, m, dd] = d.split('-').map(Number); return MS[m - 1] + ' ' + dd; };
+const fmt = shortDay;
 const [y, m] = s.cal;
 const first = new Date(Date.UTC(y, m, 1)), sd = first.getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), total = Math.ceil((sd + days) / 7) * 7;
 const open = (e) => this.setState({ edit: { ...e }, notify: true });
 const cells = [];
 for (let i = 0; i < total; i++) {
 const dt = new Date(Date.UTC(y, m, 1 - sd + i)), key = dt.toISOString().slice(0, 10), inM = dt.getUTCMonth() === m, wk = dt.getUTCDay() % 6 === 0;
-const items = s.ev.filter(e => e.date === key);
+const items = dates.filter(e => daysOf(e).includes(key));
 const isOff = items.some(e => e.type === 'off');
-cells.push({ num: dt.getUTCDate(), op: inM ? 1 : 0.4, bg: isOff ? '#fbf6f5' : wk ? '#f7f8fa' : '#ffffff', line: key === '2026-12-15' ? '#5266eb' : '#eceef2', numColor: key === '2026-12-15' ? '#4555d9' : '#374151', addLabel: 'Add a date on ' + fmt(key), add: () => this.setState({ edit: { id: null, date: key, title: '', type: 'event', time: '' }, notify: true }),
+cells.push({ num: dt.getUTCDate(), op: inM ? 1 : 0.4, bg: isOff ? '#fbf6f5' : wk ? '#f7f8fa' : '#ffffff', line: key === TODAY ? '#5266eb' : '#eceef2', numColor: key === TODAY ? '#4555d9' : '#374151', addLabel: 'Add a date on ' + fmt(key), add: () => this.setState({ edit: { id: null, date: key, title: '', type: 'event', time: '' }, notify: true }),
 items: items.map(e => ({ title: e.title, bg: C[e.type][2], color: C[e.type][3], ring: s.edit && s.edit.id === e.id ? 'inset 0 0 0 2px ' + C[e.type][1] : 'none', pick: () => open(e) })) });
 }
 const move = d => { let yy = y, mm = m + d; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } if (yy * 12 + mm < 2026 * 12 + 7 || yy * 12 + mm > 2027 * 12 + 5) return; this.setState({ cal: [yy, mm] }); };
 const ed = s.edit || { title: '', date: '', time: '', type: 'event' };
 const upd = (k) => (e) => { const v = e && e.target ? e.target.value : e; this.setState({ edit: { ...this.state.edit, [k]: v } }); };
-const who = 'Amanda R. · just now';
+// Dates are kept in the shared store, so the parent calendar, events and home page show a change right away.
+const change = (list, what, n) => this.share(d => ({ dates: list, dateLog: [{ what, who: 'Amanda R. · just now' }].concat(d.dateLog || DATE_LOG), ...(s.notify ? notice(d, n) : {}) }));
+const told = s.notify ? ' · ' + FAMILY_COUNT + ' families notified' : ' · no one notified';
 const save = () => {
-const st = this.state, e = st.edit; if (!e || !e.title.trim() || !e.date) { this.flash('Add a title and a date first', true); return; }
-if (e.date < '2026-08-01' || e.date > '2027-06-30') { this.flash('Pick a date in this school year, Aug 2026 to Jun 2027', true); return; }
-const isNew = !e.id;
-const ev = isNew ? st.ev.concat([{ ...e, id: Date.now() }]) : st.ev.map(x => x.id === e.id ? { ...e } : x);
-const [yy, mm] = e.date.split('-').map(Number);
-this.setState({ ev, edit: null, cal: [yy, mm - 1], calLog: [{ what: (isNew ? 'Added' : 'Updated') + ' "' + e.title + '" on ' + fmt(e.date), who }].concat(st.calLog) });
-this.flash((isNew ? 'Added' : 'Saved') + ' “' + e.title + '”' + (st.notify ? ' · 128 families notified' : ' · no one notified'));
+const e = s.edit; if (!e || !e.title.trim() || !e.date) { this.flash('Add a title and a date first', true); return; }
+const off = e.type === 'off', end = off && e.end ? e.end : undefined;
+if (e.date < YEAR.first || (end || e.date) > YEAR.last) { this.flash('Pick a date in this school year, Aug 2026 to Jun 2027', true); return; }
+if (end && end < e.date) { this.flash('The last day must be on or after the first day', true); return; }
+const x = { ...e, id: e.id || newId('new'), title: e.title.trim(), about: (e.about || '').trim() || undefined, end, time: off ? 'No classes' : e.time.trim() || 'All day' };
+change(dates.filter(o => o.id !== x.id).concat(x), (e.id ? 'Updated' : 'Added') + ' "' + x.title + '" on ' + rangeText(x), { title: (e.id ? 'Date updated: ' : 'New date: ') + x.title, sub: (end ? rangeText(x) : dayText(x.date)) + ' · ' + x.time, href: '/calendar?on=' + x.date });
+this.setState({ edit: null, cal: [+x.date.slice(0, 4), +x.date.slice(5, 7) - 1] });
+this.flash((e.id ? 'Saved' : 'Added') + ' “' + x.title + '”' + told);
 };
-const del = () => { const st = this.state, e = st.edit; this.setState({ ev: st.ev.filter(x => x.id !== e.id), edit: null, calLog: [{ what: 'Removed "' + e.title + '" from ' + fmt(e.date), who }].concat(st.calLog) }); this.flash('Removed “' + e.title + '”' + (st.notify ? ' · families notified' : '')); };
-const up = s.ev.filter(e => e.date >= '2026-12-15').sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
+const del = () => { const e = dates.find(o => o.id === s.edit.id); change(dates.filter(o => o.id !== e.id), 'Removed "' + e.title + '" from ' + rangeText(e), { title: 'Removed: ' + e.title, sub: 'It was on ' + rangeText(e), href: '/calendar?on=' + e.date }); this.setState({ edit: null }); this.flash('Removed “' + e.title + '”' + told); };
+const up = dates.filter(e => e.date >= TODAY).slice(0, 5);
 return {
 calLabel: MN[m] + ' ' + y, calDow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], calCells: cells,
 calPrev: () => move(-1), calNext: () => move(1),
 addNew: () => this.setState({ edit: { id: null, date: '', title: '', type: 'event', time: '' }, notify: true }),
 editing: !!s.edit, editTitle: s.edit && s.edit.id ? 'Edit date' : 'Add a date', canDelete: !!(s.edit && s.edit.id), ed,
-edTitle: upd('title'), edDate: upd('date'), edTime: upd('time'), edType: upd('type'),
+edOff: ed.type === 'off', edEnd: upd('end'), edAbout: upd('about'), edTitle: upd('title'), edDate: upd('date'), edTime: upd('time'), edType: upd('type'),
 typeOpts: Object.keys(C).map(k => ({ label: C[k][0], on: ed.type === k ? 'true' : 'false', bg: ed.type === k ? C[k][2] : '#ffffff', line: ed.type === k ? C[k][1] : '#d5d9e0', color: ed.type === k ? C[k][3] : '#374151', pick: () => this.setState({ edit: { ...this.state.edit, type: k } }) })),
 notifyOn: s.notify ? 'true' : 'false', notifyBox: s.notify ? '#5266eb' : '#ffffff', notifyBorder: s.notify ? '1px solid #5266eb' : '2px solid #b8bdc8', notifyTick: s.notify ? '✓' : '',
 toggleNotify: () => this.setState({ notify: !this.state.notify }),
 saveEd: save, deleteEd: del, cancelEd: () => this.setState({ edit: null }),
 hasToast: !!s.toast, toastBad: s.toastBad, toast: s.toast,
-calUpcoming: up.map(e => ({ title: e.title, when: fmt(e.date) + ' · ' + (e.time || 'All day'), dot: C[e.type][1], pick: () => { const [yy, mm] = e.date.split('-').map(Number); this.setState({ cal: [yy, mm - 1] }); open(e); } })),
-calLog: s.calLog.slice(0, 4)
+calUpcoming: up.map(e => ({ title: e.title, when: rangeText(e) + ' · ' + (e.time || 'All day'), dot: C[e.type][1], pick: () => { const [yy, mm] = e.date.split('-').map(Number); this.setState({ cal: [yy, mm - 1] }); open(e); } })),
+calLog: (this.shared.dateLog || DATE_LOG).slice(0, 4)
 };
 }
 renderVals() {
 const s = this.state;
-const owner = s.role === 'owner';
-const I = {"home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", "msg": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", "pay": "M2 8a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM2 10h20", "vol": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "cal": "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4", "team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7"};
-const go = (v) => () => this.setState({ view: v });
-const AUD = [['All families', 128], ['Tuesday families', 74], ['Teachers', 18], ['Marine Biology', 14], ['Families short on hours', 31], ['Families past due', 14]];
+const owner = s.role === 'owner', books = accounts(this.shared), waitingKids = (this.shared.newKids || []).filter(k => !k.approved).length;
+const regs = s.regs + (this.shared.reg && this.shared.reg.done ? 1 : 0), closes = dayText(regSetup(this.shared).closes);
+const I = {"home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", "msg": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", "pay": "M2 8a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM2 10h20", "vol": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "cal": "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4", "book": "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h12v2H6", "reg": "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9", "web": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", "fam": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7"};
+// On a phone the menu sits above the page, so picking a section scrolls down to it.
+const go = (v) => () => { this.setState({ view: v }); if (window.innerWidth < 900) requestAnimationFrame(() => document.querySelector('.b-Admin main').scrollIntoView()); else window.scrollTo(0, 0); };
+const AUD = [['All families', 128], ['Tuesday families', 74], ['Teachers', 18], ['Marine Biology', 14], ['Families short on hours', 31], ['Families past due', books.lateFamilies]];
 const n = AUD[s.aud][1];
 const len = s.text.length, segs = Math.max(1, Math.ceil(len / 160));
 const T = [['Claire Dawson (Ms. Claire)', 'Marine Biology', true, '$4,200'], ['Coach Dana', 'Kidokinetics Sports Play', true, '$3,330'], ['Mrs. Ortiz', 'Harmony Grove Ceramics', true, '$3,600'], ['Mr. Hale', 'Bugs, Science Buddies', true, '$5,250'], ['Mrs. Kim', 'Writing Lab, Storytelling', false, '$0'], ['Sensei Cole', 'Beginner Martial Arts', true, '$2,775'], ['Mrs. Avery', 'Homesteading & Gardening', false, '$0']];
@@ -95,10 +111,10 @@ const waiting = T.filter(t => !t[2]).every(t => s.invited[t[0]]);
 const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]), blocked = !s.text.trim() || !WHERE.length;
 const entry = (when) => ({ msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when });
 return {
-nav: (owner ? [['Home', 'home', 0], ['Texts and announcements', 'msg', 1], ['Calendar', 'cal', 5], ['Teacher payouts', 'pay', 2], ['Shift coverage', 'vol', 3], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i]) => ({ label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: i === 3 && open > 0, badge: String(open), pick: go(i) })),
-v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
+nav: (owner ? [['Home', 'home', 0], ['Texts and announcements', 'msg', 1], ['Calendar', 'cal', 5], ['Teacher payouts', 'pay', 2], ['Shift coverage', 'vol', 3], ['Team and roles', 'team', 4], ['Classes and catalog', 'book', 6], ['Registration setup', 'reg', 7], ['Accounting and invoices', 'pay', 8], ['Website and pages', 'web', 9], ['Family records', 'fam', 10]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i]) => ({ label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids > 0), badge: String(i === 10 ? waitingKids : open), pick: go(i) })),
+view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
 ...this.calVals(),
-isOwner: owner, isCoord: !owner, msgTitle: owner ? 'Texts and announcements' : 'Shift reminders',
+isCoord: !owner, msgTitle: owner ? 'Texts and announcements' : 'Shift reminders',
 roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.setState(k === 'owner' ? { role: k, view: 0 } : { role: k, view: 3, aud: 4, sent: false, text: 'Shifts are still open next week. Grab one in the portal under Volunteering. Thank you!' }) })),
 me: owner ? { ini: 'AR', name: 'Amanda R.', title: 'Owner · full access', color: '#5266eb' } : { ini: 'LM', name: 'Lisa M.', title: 'Volunteer coordinator', color: '#0f8a6a' },
 covEyebrow: owner ? 'Week of Jan 4' : 'Hi Lisa · Week of Jan 4',
@@ -106,8 +122,8 @@ invite: () => this.setState({ invite: s.invite ? null : { name: '', email: '', r
 setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value } }), sendInv: (e) => { e.preventDefault(); this.setState({ invites: s.invites.concat(s.invite), invite: null }); },
 team: [['AR', 'Amanda R.', 'Owner', '#5266eb', ['Everything'], 'Active now'], ['LM', 'Lisa M.', 'Volunteer coordinator', '#0f8a6a', ['Shift coverage', 'Shift reminders'], 'Active 10 min ago'], ['KS', 'Kara S.', 'Treasurer', '#c28a1f', ['Payments', 'Teacher payouts', 'Accounting'], 'Active yesterday'], ['JB', 'Jon B.', 'Registrar', '#7c4dcc', ['Classes', 'Registration', 'Family records'], 'Active Mon']].concat(s.invites.map(p => [p.name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(), p.name, p.role, '#9aa0ad', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#9aa0ad' ? '#4d5564' : color })),
 roleCards: [['Owner', 'Everything, including billing, payouts and who has access.'], ['Volunteer coordinator', 'Shift coverage and shift reminders. No payments or family records.'], ['Treasurer', 'Payments, invoices and teacher payouts.'], ['Registrar', 'Classes, registration and family records.']].map(([name, body]) => ({ name, body })),
-kpis: [{ label: 'Member families', value: '128', note: '+6 since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(s.regs), note: (128 - s.regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: '$8,420', note: '14 families', color: '#b3261e' }, { label: 'Shifts filled next week', value: (46 - open) + ' / 46', note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
-alerts: (open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open next week', sub: openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat([{ title: '2 teachers not set up for payouts', sub: 'Mrs. Kim and Mrs. Avery ' + (waiting ? 'have been invited, not connected yet' : 'have not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }, { title: '14 families past due', sub: 'Oldest balance is 72 days', cta: 'Text reminder', go: () => this.setState({ view: 1, aud: 5, sent: false, text: 'Friendly reminder from Cedar Grove: you have a balance due. Pay in the portal under Payments. Thank you!' }) }, { title: 'Registration closes Fri, Jan 15', sub: (128 - s.regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes Fri, Jan 15. Renew your membership and pick classes in the portal.' }) }]),
+kpis: [{ label: 'Member families', value: '128', note: '+6 since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(regs), note: (128 - regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: money(books.pastDue).replace('.00', ''), note: books.lateFamilies + ' families', color: books.pastDue ? '#b3261e' : '#1d6b3a' }, { label: 'Shifts filled next week', value: (46 - open) + ' / 46', note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
+alerts: (open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open next week', sub: openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the Carter family', cta: 'Review', go: go(10) }] : []).concat([{ title: '2 teachers not set up for payouts', sub: 'Mrs. Kim and Mrs. Avery ' + (waiting ? 'have been invited, not connected yet' : 'have not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }, { title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (128 - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
 activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat([{ what: 'Carter family paid $248.75', when: '2 min' }, { what: '3 shifts picked up from the swap board', when: '1 hr' }, { what: 'Ms. Claire posted a class update', when: '3 hrs' }, { what: '6 spring registrations', when: 'Today' }, { what: 'Weekly update emailed to 128 families', when: 'Mon' }].map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i }) })).filter(a => owner || a.i === 4 || a.i === 0),
@@ -132,7 +148,7 @@ nudgeLabel: s.nudged ? 'Sent to 31 families ✓' : 'Text families short on hours
 export default class Admin extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { roles, me, nav, isOwner, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, teachers, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv } = vals;
+    const { edOff, edEnd, edAbout, view, flash, regs, roles, me, nav, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, teachers, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv } = vals;
     return (
       <div className="b-Admin" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1420px", background: "#f3f4f7", display: "flex", flexWrap: "wrap", alignItems: "stretch" }}>
@@ -161,18 +177,13 @@ export default class Admin extends Component {
                   {n?.hasBadge ? (<>
                     <span style={{ minWidth: "22px", height: "20px", padding: "0 6px", boxSizing: "border-box", borderRadius: "6px", background: "#5266eb", fontSize: "11px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>{T(n?.badge)}</span></>) : null}</button></React.Fragment>
             ))}</nav>{" "}
-          {isOwner ? (<>
-            <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Also in admin"}</p>{" "}
-            <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "2", color: "#c9cce0" }}>{"Classes and catalog"}
-              <br />{"Registration setup"}
-              <br />{"Accounting and invoices"}
-              <br />{"Website and pages"}
-              <br />{"Family records"}</p></>) : null}{" "}
           {isCoord ? (<>
             <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Not in your view"}</p>{" "}
             <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "1.6", color: "#c9cce0" }}>{"Payments, payouts, classes and family records. Ask Amanda if you need access."}</p></>) : null}{" "}
           <DcLink href={"/"} style={{ display: "block", margin: "28px 10px 0", fontSize: "13px", color: "#c9cce0" }}>{"← Parent view"}</DcLink></aside>{" "}
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px" }}>
+          {hasToast ? <p role="status" style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? "" : "✓ "}{T(toast)}</p> : null}
+          {view === 6 ? <Catalog flash={flash} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting flash={flash} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords flash={flash} /> : null}
           {v0 ? (<>
             <p className="eyebrow">{"Tuesday, Dec 15"}</p>
             <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, Amanda"}</h1>{" "}
@@ -317,8 +328,6 @@ export default class Admin extends Component {
                 <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Co-op calendar"}</h1>
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Changes show up on every family's calendar and phone right away."}</p></div>
               <button className="btn btn-primary" onClick={addNew}>{"+ Add a date"}</button></div>{" "}
-            {hasToast ? (<>
-              <p role="status" style={{ marginTop: "16px", padding: "12px 16px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", fontSize: "14px", fontWeight: "500" }}>{toastBad ? "" : "✓ "}{T(toast)}</p></>) : null}{" "}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", marginTop: "20px", alignItems: "flex-start" }}>
               <section className="card" style={{ flex: "3 1 520px", minWidth: "0", padding: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
@@ -358,8 +367,12 @@ export default class Admin extends Component {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "12px" }}>
                       <label className="field">{"Date"}
                         <input className="input" type="date" min="2026-08-01" max="2027-06-30" value={T(ed?.date)} onChange={edDate} /></label>{" "}
-                      <label className="field">{"Time"}
-                        <input className="input" value={T(ed?.time)} onChange={edTime} placeholder="All day" /></label></div>{" "}
+                      {edOff ? <label className="field">{"Last day (if longer)"}
+                        <input className="input" type="date" min={ed.date || YEAR.first} max={YEAR.last} value={T(ed?.end)} onChange={edEnd} /></label>
+                      : <label className="field">{"Time"}
+                        <input className="input" value={T(ed?.time)} onChange={edTime} placeholder="e.g. 4:00 – 7:00 PM" /></label>}</div>{" "}
+                    <label className="field" style={{ marginTop: "12px" }}>{"Details for parents (optional)"}
+                      <textarea className="input" rows={3} value={T(ed?.about)} onChange={edAbout} style={{ padding: "12px 14px", resize: "vertical" }} /></label>{" "}
                     <button role="checkbox" aria-checked={A(notifyOn)} onClick={toggleNotify} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", marginTop: "14px", padding: "10px 12px", borderRadius: "10px", border: "1px solid #e3e5eb", background: "#f7f8fa", font: "14px Inter, sans-serif", color: "#171a33", textAlign: "left", cursor: "pointer" }}>
                       <span style={{ width: "18px", height: "18px", flex: "none", borderRadius: "5px", background: `${T(notifyBox)}`, border: `${T(notifyBorder)}`, color: "#ffffff", fontSize: "12px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{T(notifyTick)}</span>{"Tell families by email and app"}</button>{" "}
                     <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>

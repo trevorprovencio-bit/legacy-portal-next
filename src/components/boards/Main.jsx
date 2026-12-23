@@ -4,6 +4,11 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { TODAY, coopDates, dateById, dayText, shortDay, weekday } from '@/lib/co-op-dates';
+import { classPath } from '@/lib/routes';
+import { PHOTOS, siteOf } from '@/lib/site-settings';
+import { regIsOpen } from '@/lib/spring-catalog';
+import { clock, dayPlan, fallClasses, kidOf, kidsOf } from '@/lib/timetable';
 import { docHref } from '@/lib/documents';
 import { bill, feeText, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
@@ -12,39 +17,24 @@ import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { view: 0, promo: true, cal: false, calMenu: false }; }
+constructor(p) { super(p); this.state = { all: false, promo: true, cal: false, calMenu: false }; }
 renderVals() {
-const s = this.state;
-const d = this.shared, b = bill(d), hours = hoursOf(myShifts(d)), registered = !!(d.reg && d.reg.done);
+const d = this.shared, kids = kidsOf(d), one = this.state.all ? null : kidOf(d);
+const s = this.state, site = siteOf(d), bannerDate = dateById(d, site.banner.date);
+const b = bill(d), hours = hoursOf(myShifts(d)), registered = !!(d.reg && d.reg.done);
 return {
 due: b.due > 0 ? money(b.due) + ' due' : null, dueNote: b.fees > 0 ? 'Includes ' + feeText(b.feeCount) + ' · past due' : 'See what it covers in Payments',
-registered, hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: d.lunch ? 'Ordered for Jan 11' : 'Closes Fri at noon', msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new',
-views: [['Lucy', '2nd grade', 'L', '#5266eb'], ['Owen', '6th grade', 'O', '#0f8a6a'], ['Whole family', '', 'C', '#171a33']].map(([n, g, ini, dot], i) => ({ label: g ? n + ' · ' + g : n, ini, dot, on: s.view === i ? 'true' : 'false', bg: s.view === i ? '#ffffff' : 'transparent', weight: s.view === i ? 600 : 500, shadow: s.view === i ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', pick: () => this.setState({ view: i }) })),
-todayTitle: ["Lucy's classes", "Owen's classes", "Today's classes"][s.view] || "Lucy's classes",
-updates: (() => { const L = [{ ini: 'C', bg: '#e4e7fc', color: '#5266eb', meta: 'Lucy · Marine Biology · Ms. Claire · Dec 14', title: 'Week 2 of our Penguin unit', body: 'Weekly recaps and photos are now on the class page.', href: 'ClassPage.dc.html' }, { ini: 'K', bg: '#f1f3f6', color: '#374151', meta: 'Lucy · Writing Lab · Mrs. Kim · Dec 10', title: 'Poetry week starts Tuesday', body: 'Bring a favorite short poem to read aloud.', href: 'Class-WritingLab.dc.html' }]; const O = [{ ini: 'I', bg: '#dff3ec', color: '#0f6b52', meta: 'Owen · Robotics · Ms. Ito · Dec 12', title: 'Robot challenge next Tuesday', body: 'Teams finish their bots this week. Families are welcome to watch.', href: 'Class-Robotics.dc.html' }, { ini: 'G', bg: '#f1f3f6', color: '#374151', meta: 'Owen · Pre-Algebra · Mr. Grant · Dec 9', title: 'Unit 4 quiz on Thursday', body: 'Practice set is on the class page.', href: 'Class-PreAlgebra.dc.html' }]; const strip = (x) => x.map(u => ({ ...u, meta: u.meta.replace(/^\w+ · /, '') })); return s.view === 0 ? strip(L) : s.view === 1 ? strip(O) : [L[0], O[0], L[1]]; })(),
+registered, hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for Jan 11' : 'Closes Fri at noon', msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new',
+views: kids.map(k => ({ label: k.name + ' · ' + k.grade, ini: k.ini, dot: k.dot, on: !!one && one.name === k.name, pick: () => { this.share({ kid: k.name }); this.setState({ all: false }); } })).concat({ label: 'Whole family', ini: 'C', dot: '#171a33', on: !one, pick: () => this.setState({ all: true }) }).map(v => ({ ...v, on: v.on ? 'true' : 'false', bg: v.on ? '#ffffff' : 'transparent', weight: v.on ? 600 : 500, shadow: v.on ? '0 1px 2px rgba(23,26,51,0.1)' : 'none' })),
+todayTitle: one ? one.name + "'s classes" : "Today's classes",
+updates: (() => { const L = [{ ini: 'C', bg: '#e4e7fc', color: '#5266eb', meta: 'Lucy · Marine Biology · Ms. Claire · Dec 14', title: 'Week 2 of our Penguin unit', body: 'Weekly recaps and photos are now on the class page.', href: 'ClassPage.dc.html' }, { ini: 'K', bg: '#f1f3f6', color: '#374151', meta: 'Lucy · Writing Lab · Mrs. Kim · Dec 10', title: 'Poetry week starts Tuesday', body: 'Bring a favorite short poem to read aloud.', href: 'Class-WritingLab.dc.html' }]; const O = [{ ini: 'I', bg: '#dff3ec', color: '#0f6b52', meta: 'Owen · Robotics · Ms. Ito · Dec 12', title: 'Robot challenge next Tuesday', body: 'Teams finish their bots this week. Families are welcome to watch.', href: 'Class-Robotics.dc.html' }, { ini: 'G', bg: '#f1f3f6', color: '#374151', meta: 'Owen · Pre-Algebra · Mr. Grant · Dec 9', title: 'Unit 4 quiz on Thursday', body: 'Practice set is on the class page.', href: 'Class-PreAlgebra.dc.html' }]; const strip = (x) => x.map(u => ({ ...u, meta: u.meta.replace(/^\w+ · /, '') })); return !one ? [L[0], O[0], L[1]] : one.name === 'Lucy' ? strip(L) : one.name === 'Owen' ? strip(O) : []; })(),
 showPromo: s.promo, hidePromo: () => this.setState({ promo: false }),
 sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added ✓' : 'Calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
-today: (() => { const LU = [
-{ time: '8:45 AM', name: 'Marine Biology', href: 'ClassPage.dc.html', where: 'Room 3' },
-{ time: '9:55 AM', name: 'Kidokinetics Sports Play', href: 'Class-KidokineticsSportsPlay.dc.html', where: 'Gym' },
-{ time: '11:05 AM', name: 'Harmony Grove Ceramics', href: 'Class-HarmonyGroveCeramics.dc.html', where: 'Art studio' },
-{ time: '12:05 PM', name: 'Lunch', href: 'LunchOrder.dc.html', where: 'Patio' },
-{ time: '12:50 PM', name: 'Wonderful World of Bugs', href: 'Class-WonderfulWorldofBugs.dc.html', where: 'Room 6' },
-{ time: '2:00 PM', name: 'Writing Lab', href: 'Class-WritingLab.dc.html', where: 'Room 2' }
-].map(c => ({ ...c, kid: 'Lucy', kidBg: '#eef0fd', kidColor: '#3a47b8' }));
-const OW = [
-{ time: '8:45 AM', name: 'Pre-Algebra', href: 'Class-PreAlgebra.dc.html', where: 'Room 8' },
-{ time: '9:55 AM', name: 'Earth Science', href: 'Class-EarthScience.dc.html', where: 'Lab' },
-{ time: '11:05 AM', name: 'Literature & Composition', href: 'Class-LiteratureAndComposition.dc.html', where: 'Room 2' },
-{ time: '12:05 PM', name: 'Lunch', href: 'LunchOrder.dc.html', where: 'Patio' },
-{ time: '12:50 PM', name: 'Robotics', href: 'Class-Robotics.dc.html', where: 'Room 9' },
-{ time: '2:00 PM', name: 'PE', href: 'Class-PE.dc.html', where: 'Gym' }
-].map(c => ({ ...c, kid: 'Owen', kidBg: '#dff3ec', kidColor: '#0f6b52' }));
-const toMin = (x) => { const m = /(\d+):(\d+) (AM|PM)/.exec(x); let h = +m[1] % 12; if (m[3] === 'PM') h += 12; return h * 60 + +m[2]; };
-if (s.view === 0) return LU.map(c => ({ ...c, showKid: false }));
-if (s.view === 1) return OW.map(c => ({ ...c, showKid: false }));
-return LU.concat(OW).filter(c => !(c.name === 'Lunch' && c.kid === 'Owen')).map(c => ({ ...c, showKid: c.name !== 'Lunch', kid: c.name === 'Lunch' ? '' : c.kid })).sort((a, b) => toMin(a.time) - toMin(b.time));
-})(),
+today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
+.filter((c, i, all) => !c.lunch || all.findIndex(x => x.lunch) === i).sort((a, b) => a.first - b.first),
+bar: site.bar, banner: site.banner, bannerAlt: (PHOTOS.find(x => x[0] === site.banner.photo) || PHOTOS[0])[1],
+bannerWhen: bannerDate ? [dayText(bannerDate.date), bannerDate.time, bannerDate.id === 'pno' ? '$25 per student' : ''].filter(Boolean).join(' · ') : '', bannerHref: bannerDate ? '/events?event=' + bannerDate.id : '',
+regOpen: regIsOpen(d), coming: coopDates(d).filter(x => x.type !== 'off' && x.date > TODAY).slice(0, 5).map(x => ({ ...x, mon: shortDay(x.date).slice(0, 3).toUpperCase(), day: shortDay(x.date).slice(4), when: [weekday(x.date).slice(0, 3), x.time].filter(Boolean).join(' · ') })),
 links: [
 { label: 'Order lunch', kind: 'Page', href: 'LunchOrder.dc.html' },
 { label: 'Academic calendar', kind: 'View', href: 'Calendar.dc.html' },
@@ -58,7 +48,7 @@ links: [
 export default class Main extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { views, showPromo, hidePromo, todayTitle, today, updates, sh, links, due, dueNote, registered, hours, hoursPct, openNow, lunchNote, msgNote } = vals;
+    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, links, due, dueNote, registered, hours, hoursPct, openNow, lunchNote, msgNote } = vals;
     return (
       <div className="b-Main" style={{ display: 'contents' }}>
       <div style={{ minHeight: "2580px", background: "#f3f4f7" }}>
@@ -67,10 +57,10 @@ export default class Main extends Component {
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              <DcLink href={"/registration"} style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "44px", padding: "12px 18px", borderRadius: "999px", background: "#2e2466", textDecoration: "none", color: "#ffffff", fontSize: "14px", boxShadow: "0 6px 20px rgba(46, 36, 102, 0.25)" }}>
+              {bar.on ? <DcLink href={bar.href} style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "44px", padding: "12px 18px", borderRadius: "999px", background: "#2e2466", textDecoration: "none", color: "#ffffff", fontSize: "14px", boxShadow: "0 6px 20px rgba(46, 36, 102, 0.25)" }}>
                 <span style={{ flex: "none", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "rgba(255, 255, 255, 0.16)", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span>{" "}
-                <span style={{ flex: "1" }}>{"Spring 2027 registration is open · Next campus tour Tue, Jan 12 at 10:00 AM"}</span>{" "}
-                <span style={{ flex: "none", color: "#ffffff", fontWeight: "600" }}>{"Register →"}</span></DcLink>{" "}
+                <span style={{ flex: "1" }}>{bar.text}</span>{" "}
+                <span style={{ flex: "none", color: "#ffffff", fontWeight: "600" }}>{bar.button + " →"}</span></DcLink> : null}{" "}
               <header>
                 <p className="eyebrow">{"Tuesday, December 15"}</p>{" "}
                 <h1 style={{ marginTop: "6px", fontSize: "32px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Welcome back, Daniel"}</h1>{" "}
@@ -116,36 +106,36 @@ export default class Main extends Component {
                       <path d="M9 11l3 3 8-8" />
                       <path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Register for spring"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{registered ? "Done" : "Open now"}</span></DcLink>{" "}
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{registered ? "Done" : regOpen ? "Open now" : "Closed"}</span></DcLink>{" "}
                 <DcLink href={"/resources/charter-packet"} className="tile">
                   <span className="tile-ic">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4555d9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Charter packet"}</span>
                   <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"For your charter teacher"}</span></DcLink></nav>{" "}
-              {due || !registered ? <><h2 style={{ margin: "0 0 14px", fontSize: "18px" }}>{"Needs your attention"}</h2>{" "}
+              {due || (!registered && regOpen) ? <><h2 style={{ margin: "0 0 14px", fontSize: "18px" }}>{"Needs your attention"}</h2>{" "}
               <section aria-label="To do" className="card" style={{ display: "flex", flexWrap: "wrap", gap: "16px", padding: "20px", marginBottom: "40px" }}>
                 {due ? <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "16px 18px", borderRadius: "12px", background: "#fff7e6" }}>
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{due}</p>
                     <p style={{ marginTop: "4px", fontSize: "14px", color: "#6b4a00" }}>{dueNote}</p></div>{" "}
                   <DcLink href={"/payments"} className="btn btn-primary">{"Pay now"}</DcLink></div> : null}{" "}
-                {registered ? null : <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "16px 18px", borderRadius: "12px", background: "#f3f4f7" }}>
+                {registered || !regOpen ? null : <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "16px 18px", borderRadius: "12px", background: "#f3f4f7" }}>
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{"Spring 2027 registration is open"}</p>
                     <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Renew membership, then pick classes"}</p></div>{" "}
                   <DcLink href={"/registration"} className="btn">{"Start"}</DcLink></div>}</section></> : null}{" "}
-              {showPromo ? (<>
+              {showPromo && banner.on ? (<>
                 <section aria-label="Featured" style={{ position: "relative", overflow: "hidden", marginBottom: "40px", borderRadius: "16px", minHeight: "300px", display: "flex", alignItems: "flex-end", background: "#171a33" }}>
-                  <img src={P("img/popcorn.jpg")} alt="Cups of popcorn" style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />{" "}
+                  <img src={P(banner.photo)} alt={bannerAlt} style={{ position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }} />{" "}
                   <div aria-hidden="true" style={{ position: "absolute", inset: "0", background: "linear-gradient(90deg, rgba(14,16,34,0.88) 0%, rgba(14,16,34,0.7) 45%, rgba(14,16,34,0.15) 100%)" }}></div>{" "}
                   <div style={{ position: "relative", maxWidth: "460px", padding: "40px 40px 32px", color: "#ffffff" }}>
                     <p style={{ fontSize: "13px", fontWeight: "500", color: "#c9cff7" }}>{"Featured event"}</p>{" "}
-                    <h2 style={{ marginTop: "8px", fontSize: "32px", letterSpacing: "-0.02em", color: "#ffffff" }}>{"Parent's Night Out"}</h2>{" "}
-                    <p style={{ marginTop: "10px", fontSize: "16px", lineHeight: "1.55", color: "#e7e8f2" }}>{"Drop the kids off for dinner, snacks and treats on campus."}</p>{" "}
-                    <p style={{ marginTop: "6px", fontSize: "14px", color: "#d3d5e4" }}>{"Sat, Jan 9 · 4:00 – 7:00 PM · $25 per student"}</p>{" "}
+                    <h2 style={{ marginTop: "8px", fontSize: "32px", letterSpacing: "-0.02em", color: "#ffffff" }}>{banner.title}</h2>{" "}
+                    <p style={{ marginTop: "10px", fontSize: "16px", lineHeight: "1.55", color: "#e7e8f2" }}>{banner.text}</p>{" "}
+                    <p style={{ marginTop: "6px", fontSize: "14px", color: "#d3d5e4" }}>{bannerWhen}</p>{" "}
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "22px" }}>
-                      <DcLink href={"/events?event=pno"} className="btn" style={{ background: "#ffffff", borderColor: "#ffffff", color: "#171a33" }}>{"Register"}</DcLink>
+                      {bannerHref ? <DcLink href={bannerHref} className="btn" style={{ background: "#ffffff", borderColor: "#ffffff", color: "#171a33" }}>{banner.date === "pno" ? "Register" : "See details"}</DcLink> : null}
                       <DcLink href={"/events"} className="btn" style={{ background: "transparent", borderColor: "rgba(255,255,255,0.5)", color: "#ffffff" }}>{"All events"}</DcLink></div>{" "}
                     <div aria-hidden="true" style={{ display: "flex", gap: "6px", marginTop: "24px" }}>
                       <span style={{ width: "18px", height: "6px", borderRadius: "999px", background: "#ffffff" }}></span>
@@ -161,6 +151,7 @@ export default class Main extends Component {
                         <p className="eyebrow">{"Today"}</p>
                         <h2 style={{ marginTop: "4px", fontSize: "18px", fontWeight: "500" }}>{T(todayTitle)}</h2></div>{" "}
                       <DcLink href={"/schedule"} className="link">{"Full week →"}</DcLink></div>{" "}
+                    {today.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"No classes today."}</p>}
                     {L(today).map((c, $index) => (
                       <React.Fragment key={$index}>
                         <DcLink href={R(c?.href)} className="row" style={{ textDecoration: "none", color: "#171a33" }}>
@@ -210,22 +201,17 @@ export default class Main extends Component {
                       <DcLink href={"/volunteering"} className="link" style={{ display: "inline-block", marginTop: "14px" }}>{"Find a shift →"}</DcLink></div></section>{" "}
                   <section aria-label="Events" className="card">
                     <p className="eyebrow">{"Coming up"}</p>{" "}
-                    <div style={{ display: "flex", gap: "14px", marginTop: "16px" }}>
-                      <div style={{ width: "52px", flex: "none", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
-                        <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{"JAN"}</p>
-                        <p style={{ fontSize: "20px", fontWeight: "700" }}>{"9"}</p></div>{" "}
-                      <div>
-                        <p style={{ fontSize: "16px", fontWeight: "600" }}>{"Parent's Night Out"}</p>
-                        <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"Sat · 4:00 – 7:00 PM · $25 per student"}</p>
-                        <DcLink href={"/events?event=pno"} className="link" style={{ display: "inline-block", marginTop: "6px" }}>{"Register →"}</DcLink></div></div>{" "}
-                    <div style={{ display: "flex", gap: "14px", marginTop: "20px" }}>
-                      <div style={{ width: "52px", flex: "none", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
-                        <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{"JAN"}</p>
-                        <p style={{ fontSize: "20px", fontWeight: "700" }}>{"12"}</p></div>{" "}
-                      <div>
-                        <p style={{ fontSize: "16px", fontWeight: "600" }}>{"Campus tour"}</p>
-                        <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"Tue · 10:00 AM"}</p>
-                        <DcLink href={"/events?event=tour"} className="link" style={{ display: "inline-block", marginTop: "6px" }}>{"RSVP →"}</DcLink></div></div></section>{" "}
+                    {coming.map((e) => (
+                      <div key={e.id} style={{ display: "flex", gap: "14px", marginTop: "16px" }}>
+                        <div style={{ width: "52px", flex: "none", alignSelf: "flex-start", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
+                          <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{e.mon}</p>
+                          <p style={{ fontSize: "20px", fontWeight: "700" }}>{e.day}</p></div>{" "}
+                        <div style={{ minWidth: "0" }}>
+                          <p style={{ fontSize: "16px", fontWeight: "600" }}>{e.title}</p>
+                          <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{e.when}</p>
+                          {e.href ? <DcLink href={e.href} className="link" style={{ display: "inline-block", marginTop: "6px" }}>{(e.cta || "See details") + " →"}</DcLink> : null}</div></div>
+                    ))}{" "}
+                    <DcLink href={"/calendar"} className="link" style={{ display: "inline-block", marginTop: "18px" }}>{"Full calendar →"}</DcLink></section>{" "}
                   <section aria-label="Quick links" className="card" style={{ padding: "20px 28px" }}>
                     <p className="eyebrow" style={{ marginBottom: "4px" }}>{"Quick links"}</p>{" "}
                     {L(links).map((l, $index) => (

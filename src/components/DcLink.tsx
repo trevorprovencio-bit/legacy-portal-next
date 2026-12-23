@@ -15,9 +15,12 @@ export default function DcLink({ href, children, onClick, ...rest }: AnchorHTMLA
     );
   }
   const placeholder = !href || href === '#';
+  // Other sites open in their own tab.
+  const outside = href?.startsWith('https://') ? { target: '_blank', rel: 'noopener' } : {};
   return (
     <a
       href={href}
+      {...outside}
       onClick={(e) => {
         if (placeholder) {
           e.preventDefault();

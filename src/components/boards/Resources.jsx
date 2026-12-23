@@ -4,6 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { siteOf } from '@/lib/site-settings';
 import { docHref } from '@/lib/documents';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -12,13 +13,15 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { q: '' }; }
 renderVals() {
 const q = this.state.q.trim().toLowerCase();
-const go = { 'Academic calendar 2026–27': 'Calendar.dc.html', 'Printable class schedule': 'Schedule.dc.html', 'Lunch café ordering': 'LunchOrder.dc.html', 'TK–3rd lanyard schedule': docHref('lanyard'), 'Campus map': docHref('campus-map'), 'Yearbook orders': docHref('yearbook'), 'Membership handbook 2026–27': docHref('handbook'), 'FAQs': docHref('faqs'), 'Homeschooling options': docHref('homeschooling-options'), 'Newsletter archive': docHref('newsletters') };
+const site = siteOf(this.shared), links = site.links;
+const go = { 'Academic calendar 2026–27': 'Calendar.dc.html', 'Printable class schedule': 'Schedule.dc.html', 'Lunch café ordering': 'LunchOrder.dc.html', 'TK–3rd lanyard schedule': docHref('lanyard'), 'Campus map': docHref('campus-map'), 'Yearbook orders': docHref('yearbook'), 'Membership handbook 2026–27': docHref('handbook'), 'FAQs': docHref('faqs'), 'Homeschooling options': docHref('homeschooling-options'), 'Newsletter archive': docHref('newsletters'), 'Birthday package': links.birthday, 'Scholarship application': links.scholarship, 'Spiritwear': links.store, 'How-to videos': links.videos };
+const hidden = Object.keys(site.docs).filter(id => site.docs[id].hidden).map(docHref);
 const groups = [
 { title: 'Schedules and calendars', items: [{ label: 'Academic calendar 2026–27', kind: 'Page' }, { label: 'Printable class schedule', kind: 'PDF' }, { label: 'TK–3rd lanyard schedule', kind: 'PDF' }, { label: 'Campus map', kind: 'PDF' }] },
-{ title: 'Forms and orders', items: [{ label: 'Lunch café ordering', kind: 'Page' }, { label: 'Birthday package', kind: 'Form ↗' }, { label: 'Scholarship application', kind: 'Form ↗' }, { label: 'Yearbook orders', kind: 'PDF' }, { label: 'Spiritwear', kind: 'Store ↗' }] },
-{ title: 'Policies and help', items: [{ label: 'Membership handbook 2026–27', kind: 'PDF' }, { label: 'FAQs', kind: 'Page' }, { label: 'How-to videos', kind: 'Videos ↗' }, { label: 'Homeschooling options', kind: 'Page' }, { label: 'Newsletter archive', kind: 'Page' }] }
+{ title: 'Forms and orders', items: [{ label: 'Lunch café ordering', kind: 'Page' }, { label: 'Birthday package', kind: 'Form' }, { label: 'Scholarship application', kind: 'Form' }, { label: 'Yearbook orders', kind: 'PDF' }, { label: 'Spiritwear', kind: 'Store' }] },
+{ title: 'Policies and help', items: [{ label: 'Membership handbook 2026–27', kind: 'PDF' }, { label: 'FAQs', kind: 'Page' }, { label: 'How-to videos', kind: 'Videos' }, { label: 'Homeschooling options', kind: 'Page' }, { label: 'Newsletter archive', kind: 'Page' }] }
 ];
-const shown = groups.map(g => ({ ...g, items: g.items.filter(x => !q || (x.label + ' ' + g.title).toLowerCase().includes(q)).map(x => ({ ...x, href: go[x.label] || '#' })) })).filter(g => g.items.length);
+const shown = groups.map(g => ({ ...g, items: g.items.filter(x => !hidden.includes(go[x.label]) && (!q || (x.label + ' ' + g.title).toLowerCase().includes(q))).map(x => ({ ...x, href: go[x.label] || '#' })) })).filter(g => g.items.length);
 return { groups: shown, none: shown.length === 0, q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }) };
 }
 }

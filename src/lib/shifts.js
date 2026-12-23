@@ -1,4 +1,6 @@
 // Volunteer shifts (sample data) and the family's own list, used by the web and phone screens.
+import { dateById, shortDay, weekday } from './co-op-dates';
+
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 export const isoOf = (mon, day) => { const m = MON[mon]; return (m >= 7 ? 2026 : 2027) + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'); };
 
@@ -32,9 +34,10 @@ export const POOL = [
 
 /** The family's spring shifts: the ones they had, plus any picked up in the portal. */
 export function myShifts(d) {
+  const craftDay = dateById(d, 'valentine');
   const added = (d.added || []).map(({ src, who }) => { const o = POOL.find((x) => x.id === src); return { id: 'a' + src, src, mon: o.mon, day: o.day, role: o.role, when: o.dow + ' · ' + o.time, who, hrs: o.hrs }; });
   const swap = d.took ? [{ id: 'sw', mon: 'FEB', day: '10', role: 'Hallway Monitor', when: 'Wed · 7:45 AM – 1:00 PM', who: 'Daniel', hrs: 5.25 }] : [];
-  const craft = ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: 'FEB', day: '11', role: 'Valentine craft day helper', when: 'Thu · 12:05 – 12:50 PM', who, hrs: 1 }));
+  const craft = craftDay ? ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: shortDay(craftDay.date).slice(0, 3).toUpperCase(), day: shortDay(craftDay.date).slice(4), role: 'Valentine craft day helper', when: weekday(craftDay.date).slice(0, 3) + ' · ' + craftDay.time, who, hrs: 1 })) : [];
   return SPRING.concat(added, swap, craft).sort((a, b) => isoOf(a.mon, a.day).localeCompare(isoOf(b.mon, b.day)));
 }
 export const openShifts = (d) => POOL.filter((o) => !(d.added || []).some((a) => a.src === o.id));

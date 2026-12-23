@@ -1,0 +1,128 @@
+'use client';
+// Admin > Family records. The Carters' record is the one they edit themselves under Account.
+import { useState, type FormEvent } from 'react';
+import { useShared } from '@/components/Saved';
+import { Badge } from '@/components/ui';
+import { FAMILY_COUNT, familiesOf, invoicesOf, storedFamilies, type Family } from '@/lib/families';
+import { money } from '@/lib/family-bill';
+import { newId, notice, type NewKid, type Shared } from '@/lib/shared';
+import { share } from '@/lib/store';
+import { GRADES } from '@/lib/timetable';
+import { Field, Title, type Flash } from './ui';
+
+const BLANK: Family = { id: '', name: '', parents: [{ name: '', email: '', phone: '' }], address: '', students: [{ name: '', grade: '1st grade' }], hours: 0, spring: false, note: '' };
+
+export default function FamilyRecords({ flash }: { flash: Flash }) {
+  const d = useShared(), families = familiesOf(d);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Family | null>(null);
+  const waiting = (d.newKids ?? []).filter((k) => !k.approved), find = q.trim().toLowerCase();
+  const shown = families.filter((f) => !find || [f.name, ...f.parents.flatMap((p) => [p.name, p.email]), ...f.students.map((s) => s.name)].join(' ').toLowerCase().includes(find));
+  const owed = (id: string) => invoicesOf(d).filter((x) => x.family === id && x.status !== 'Paid').reduce((a, x) => a + x.amt, 0);
+
+  const decide = (kid: NewKid, yes: boolean) => {
+    const taken = familiesOf(d).find((f) => f.id === 'carter')?.students.some((s) => s.name.toLowerCase() === kid.name.toLowerCase());
+    if (yes && taken) return flash('The Carters already have a student called ' + kid.name, true);
+    share((s: Shared) => ({
+      newKids: (s.newKids ?? []).flatMap((k) => (k !== kid ? [k] : yes ? [{ ...k, approved: true }] : [])),
+      ...notice(s, yes ? { title: kid.name + ' was approved', sub: 'Pick spring classes now', href: '/registration' } : { title: kid.name + ' was not added', sub: 'Message the office with questions', href: '/messages' }),
+    }));
+    flash(yes ? kid.name + ' is now a student in the Carter family' : 'Declined · the family was told');
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!draft) return;
+    const x: Family = { ...draft, name: draft.name.trim(), students: draft.students.filter((s) => s.name.trim()) };
+    if (!x.id && families.some((f) => f.name.toLowerCase() === x.name.toLowerCase())) return flash('There is already a ' + x.name + ' family', true);
+    if (!x.students.length) return flash('Add at least one student', true);
+    if (!x.id) x.id = newId('new');
+    share((s: Shared) => {
+      const list = storedFamilies(s), next = list.some((f) => f.id === x.id) ? list.map((f) => (f.id === x.id ? x : f)) : [...list, x];
+      return x.id === 'carter'
+        ? { families: next, family: x.parents.map((p, i) => ({ role: i ? 'Secondary' : 'Primary', name: p.name, email: p.email, phone: p.phone })), saved: { ...s.saved, address: x.address } }
+        : { families: next };
+    });
+    setDraft(null); setOpen(x.id); setQ('');
+    flash('Saved the ' + x.name + ' family');
+  };
+
+  return (
+    <>
+      <Title title="Family records" sub={families.length + ' families are loaded in this sample, out of ' + FAMILY_COUNT + '.'}>
+        <button type="button" className="btn btn-primary" onClick={() => { setDraft(BLANK); setOpen(null); }}>Add a family</button>
+      </Title>
+      {waiting.length > 0 && (
+        <section className="card mb-6" aria-label="Waiting for approval">
+          <h2 className="text-lg">Waiting for approval</h2>
+          {waiting.map((k, i) => (
+            <div key={i} className="line flex-wrap items-center">
+              <span className="min-w-0 flex-[1_1_220px]"><span className="block font-medium">{k.name}</span><span className="muted block text-[13px]">{k.grade} · added by the Carter family</span></span>
+              <span className="flex gap-2"><button type="button" className="btn" onClick={() => decide(k, false)}>Decline</button><button type="button" className="btn btn-primary" onClick={() => decide(k, true)}>Approve</button></span>
+            </div>
+          ))}
+        </section>
+      )}
+      {draft && !draft.id && <section className="card mb-6"><Editor draft={draft} setDraft={setDraft} save={save} /></section>}
+      <input className="input" aria-label="Search families" placeholder="Search by parent, student or email" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 360, margin: '0 0 16px' }} />
+      <section className="card" style={{ paddingTop: 12, paddingBottom: 12 }} aria-label="Families">
+        {shown.map((f) => {
+          const due = owed(f.id), on = open === f.id;
+          return (
+            <div key={f.id} className="border-0 border-t border-solid border-[#eef0f3] first:border-t-0">
+              <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : f.id); setDraft(null); }} className="flex w-full cursor-pointer flex-wrap items-center gap-3 border-0 bg-transparent py-3.5 text-left font-sans text-[15px] text-ink">
+                <span className="min-w-0 flex-[1_1_240px]"><span className="block font-medium">{f.name}</span><span className="muted block text-[13px]">{f.students.map((s) => s.name + ', ' + s.grade).join(' · ')}</span></span>
+                <Badge tone={f.spring ? 'success' : 'neutral'}>{f.spring ? 'Registered for spring' : 'Not registered'}</Badge>
+                <span className="w-24 text-right text-sm" style={{ color: due ? '#b3261e' : '#4d5564' }}>{due ? money(due) : 'Paid up'}</span>
+                <span aria-hidden="true" className="muted w-4 text-center">{on ? '–' : '+'}</span>
+              </button>
+              {on && <div className="mb-4 rounded-xl bg-surface p-5">{draft ? <Editor draft={draft} setDraft={setDraft} save={save} /> : <>
+                <div className="stack grid grid-cols-2 gap-5 text-sm">
+                  {f.parents.map((p) => <div key={p.name} className="[overflow-wrap:anywhere]"><p className="font-semibold">{p.name}</p><p className="muted">{p.email}</p><p className="muted">{p.phone}</p></div>)}
+                  <div><p className="font-semibold">Address</p><p className="muted">{f.address || 'None on file'}</p></div>
+                  <div><p className="font-semibold">Volunteer hours, spring</p><p className="muted">{f.hours} of 18 signed up</p></div>
+                  <div><p className="font-semibold">Office note</p><p className="muted">{f.note || 'None'}</p></div>
+                </div>
+                {f.id === 'carter' && (d.forms ?? []).length > 0 && <div className="mt-5 text-sm"><p className="font-semibold">Forms sent in</p>{(d.forms ?? []).map((x, i) => <p key={i} className="muted" style={{ marginTop: 4 }}>{x.form} · {x.about}</p>)}</div>}
+                <button type="button" className="btn mt-5" onClick={() => setDraft(f)}>Edit record</button>
+              </>}</div>}
+            </div>
+          );
+        })}
+        {!shown.length && <p className="muted py-4 text-[15px]">No families match.</p>}
+      </section>
+    </>
+  );
+}
+
+function Editor({ draft, setDraft, save }: { draft: Family; setDraft: (f: Family | null) => void; save: (e: FormEvent) => void }) {
+  const parent = (i: number, k: 'name' | 'email' | 'phone', v: string) => setDraft({ ...draft, parents: draft.parents.map((p, j) => (j === i ? { ...p, [k]: v } : p)) });
+  const student = (i: number, k: 'name' | 'grade', v: string) => setDraft({ ...draft, students: draft.students.map((s, j) => (j === i ? { ...s, [k]: v } : s)) });
+  const carter = draft.id === 'carter';
+  return (
+    <form onSubmit={save} aria-label="Family record">
+      <h2 className="text-lg">{draft.id ? draft.name + ' family' : 'Add a family'}</h2>
+      {!draft.id && <div className="mt-4 flex"><Field label="Family name"><input className="input" required autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field></div>}
+      {draft.parents.map((p, i) => (
+        <div key={i} className="mt-3 flex flex-wrap gap-3">
+          <Field label={'Parent ' + (i + 1)}><input className="input" required value={p.name} onChange={(e) => parent(i, 'name', e.target.value)} /></Field>
+          <Field label="Email"><input className="input" required type="email" value={p.email} onChange={(e) => parent(i, 'email', e.target.value)} /></Field>
+          <Field label="Phone"><input className="input" value={p.phone} onChange={(e) => parent(i, 'phone', e.target.value)} /></Field>
+        </div>
+      ))}
+      {!carter && draft.parents.length < 2 && <button type="button" className="btn mt-3" onClick={() => setDraft({ ...draft, parents: [...draft.parents, { name: '', email: '', phone: '' }] })}>Add a second parent</button>}
+      <div className="mt-3 flex"><Field label="Home address" wide><input className="input" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></Field></div>
+      {carter ? <p className="muted text-[13px]" style={{ marginTop: 12 }}>Parents add students under Account, and you approve them at the top of this page.</p> : <>
+        {draft.students.map((s, i) => (
+          <div key={i} className="mt-3 flex flex-wrap items-end gap-3">
+            <Field label={'Student ' + (i + 1)}><input className="input" value={s.name} onChange={(e) => student(i, 'name', e.target.value)} /></Field>
+            <Field label="Grade"><select className="input" value={s.grade} onChange={(e) => student(i, 'grade', e.target.value)}>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></Field>
+          </div>
+        ))}
+        <button type="button" className="btn mt-3" onClick={() => setDraft({ ...draft, students: [...draft.students, { name: '', grade: '1st grade' }] })}>Add a student</button>
+      </>}
+      <div className="mt-3 flex"><Field label="Office note (parents don't see this)" wide><input className="input" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} /></Field></div>
+      <div className="mt-5 flex gap-2"><button type="submit" className="btn btn-primary">Save record</button><button type="button" className="btn" onClick={() => setDraft(null)}>Cancel</button></div>
+    </form>
+  );
+}

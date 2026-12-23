@@ -4,66 +4,42 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
-import { docHref } from '@/lib/documents';
+import withQuery from '@/components/WithQuery';
+import { TERMS, coopDates, daysOf, daysOff, rangeText, shortDay, timesOf } from '@/lib/co-op-dates';
+import { springSlots } from '@/lib/spring-catalog';
+import { fallClasses, kidsOf } from '@/lib/timetable';
 import { saveIcs } from '@/lib/files';
 import { FALL, isoOf, myShifts } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { ym: [2026, 11], show: { class: true, off: true, event: true, deadline: true, shift: true }, pick: null, sub: false, add: false }; }
+constructor(p) { super(p); const on = p.query.on; this.state = { ym: on ? [+on.slice(0, 4), +on.slice(5, 7) - 1] : [2026, 11], show: { class: true, off: true, event: true, deadline: true, shift: true }, pick: on ? undefined : null, sub: false, add: false }; }
+// Everything on the calendar: the co-op's dates (edited in Admin), class days and the family's shifts.
 items() {
-const shifts = FALL.concat(myShifts(this.shared)), key = shifts.map(m => m.id + m.who).join();
-if (this._key === key) return this._items;
-this._key = key;
-const D = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
-const iso = dt => dt.toISOString().slice(0, 10);
-const range = (a, b) => { const out = []; for (let t = new Date(a); t <= b; t = new Date(t.getTime() + 864e5)) out.push(new Date(t)); return out; };
-const OFF = [['2026-09-07', '2026-09-07', 'Labor Day'], ['2026-11-11', '2026-11-11', 'Veterans Day'], ['2026-11-23', '2026-11-27', 'Thanksgiving break'], ['2026-12-18', '2027-01-05', 'Winter break'], ['2027-01-18', '2027-01-18', 'MLK Day'], ['2027-02-15', '2027-02-15', "Presidents' Day"], ['2027-03-29', '2027-04-02', 'Spring break'], ['2027-05-31', '2027-05-31', 'Memorial Day']];
-const P = s => { const [y, m, d] = s.split('-').map(Number); return D(y, m, d); };
-const offDays = {};
-OFF.forEach(([a, b, name]) => range(P(a), P(b)).forEach(dt => { offDays[iso(dt)] = name; }));
-const L = [];
-OFF.forEach(([a, b, name]) => range(P(a), P(b)).forEach(dt => { const w = dt.getUTCDay(); if (w > 0 && w < 6) L.push({ iso: iso(dt), cat: 'off', title: name, time: 'No classes', about: a === b ? 'Campus is closed. No classes or volunteer shifts.' : 'Campus is closed ' + this.fmtRange(P(a), P(b)) + '. No classes or volunteer shifts.' }); }));
-const per = { Lucy: [3, 5, 4, 4], Owen: [1, 5, 1, 1] };
-[[P('2026-09-08'), P('2026-12-17')], [P('2027-01-06'), P('2027-05-20')]].forEach(([a, b]) => range(a, b).forEach(dt => { const w = dt.getUTCDay(); if (w >= 1 && w <= 4 && !offDays[iso(dt)]) L.push({ iso: iso(dt), cat: 'class', title: 'Class day', time: '8:45 AM – 3:00 PM', start: '0845', end: '1500', about: 'Lucy has ' + per.Lucy[w - 1] + ' classes and Owen has ' + per.Owen[w - 1] + (per.Owen[w - 1] === 1 ? ' class' : ' classes') + '. Drop-off opens at 8:30 AM.', href: 'Schedule.dc.html', cta: 'See the schedule' }); }));
-const E = [
-['2026-09-04', 'event', 'Back-to-school picnic', '5:00 – 7:00 PM', 'Park lawn. Bring a blanket and a dish to share.'],
-['2026-09-08', 'event', 'First day of fall classes', 'All day', 'Drop-off opens at 8:30 AM. Pick up lanyards at the front desk.', 'Schedule.dc.html', 'See the schedule'],
-['2026-10-29', 'event', 'Fall festival', '12:00 – 3:00 PM', 'Games, a costume parade and a bake sale on the patio.'],
-['2026-12-17', 'event', 'Winter showcase', '1:00 – 2:30 PM', 'Classes share songs, art and projects in the main hall. Last day before winter break.'],
-['2027-01-06', 'event', 'Spring classes begin', 'All day', 'First day of the spring semester. Check your schedule for room changes.', 'Schedule.dc.html', 'See the schedule'],
-['2027-01-09', 'event', "Parent's Night Out", '4:00 – 7:00 PM', 'Drop the kids off for dinner, snacks and a movie. $25 per student.', 'Events.dc.html?event=pno', 'RSVP'],
-['2027-01-12', 'event', 'Campus tour for new families', '10:00 – 11:00 AM', 'Invite a family to tour classrooms and meet teachers.', 'Events.dc.html?event=tour', 'See events'],
-['2027-01-25', 'event', 'Martial arts belt check', '2:00 – 3:00 PM', 'Families are welcome to watch in the gym.', 'Events.dc.html?event=belt', 'See events'],
-['2027-02-11', 'event', 'Valentine craft day', '12:05 – 12:50 PM', 'Kids make cards during lunch. All supplies provided.', 'Events.dc.html?event=valentine', 'See events'],
-['2027-03-11', 'event', 'Science fair', '1:00 – 3:00 PM', 'Projects from every science class, judged by parent volunteers.'],
-['2027-05-19', 'event', 'Field day', '9:00 AM – 12:00 PM', 'Relay races and water games on the field. Wear sneakers.'],
-['2027-05-20', 'event', 'Spring showcase and last day', '1:00 – 2:30 PM', 'End-of-year performances and a farewell for graduating students.'],
-['2026-12-18', 'deadline', 'Lunch orders close for January', '12:00 PM', 'Order January lunches by noon.', 'LunchOrder.dc.html', 'Order lunch'],
-['2027-01-15', 'deadline', 'Spring registration closes', '11:59 PM', 'Renew your membership and choose spring classes.', 'Registration.dc.html', 'Register now'],
-['2027-01-15', 'deadline', 'Spring tuition due', '11:59 PM', 'Pay spring class fees, or set up a payment plan.', 'Payments.dc.html', 'Pay now'],
-['2027-02-19', 'deadline', 'PPC hours check-in', 'All day', 'Each family needs at least 6 spring hours signed up.', 'Volunteering.dc.html', 'Sign up for a shift'],
-['2027-03-05', 'deadline', 'Yearbook orders due', '11:59 PM', 'Order a printed yearbook for $30.', docHref('yearbook'), 'Open the order form']
-];
-E.forEach(([d, cat, title, time, about, href, cta]) => L.push({ iso: d, cat, title, time, about, href, cta }));
-const S = shifts.map(m => [isoOf(m.mon, m.day), m.role, m.when.split(' · ')[1], m.who]);
-S.forEach(([d, role, time, who]) => L.push({ iso: d, cat: 'shift', title: role + ' · ' + who, time, about: who + ' is signed up. Sign in at the coordinator desk to get credit.', href: 'Volunteering.dc.html', cta: 'See shifts' }));
+const d = this.shared;
+if (this._from === d) return this._items;
+const list = [], off = daysOff(d), dayOfWeek = (day) => new Date(day + 'T00:00:00Z').getUTCDay();
+coopDates(d).forEach(x => {
+if (x.type !== 'off') { list.push({ id: x.id, iso: x.date, cat: x.type, title: x.title, time: x.time || 'All day', about: x.about || (x.type === 'event' ? 'Added by the co-op office.' : 'A deadline set by the co-op office.'), href: x.href, cta: x.cta }); return; }
+const days = daysOf(x), about = x.about || (days.length > 1 ? 'Campus is closed ' + rangeText(x) + '. No classes or volunteer shifts.' : 'Campus is closed. No classes or volunteer shifts.');
+days.forEach(day => { if (days.length === 1 || dayOfWeek(day) % 6) list.push({ id: x.id + day, iso: day, cat: 'off', group: x.id, title: x.title, time: 'No classes', about }); });
+});
+Object.entries(TERMS).forEach(([term, [from, to]]) => {
+const kids = kidsOf(d).map(k => ({ name: k.name, slots: term === 'fall' ? fallClasses(k.name) : springSlots(d, k.name) })).filter(k => k.slots.length);
+daysOf({ date: from, end: to }).forEach(day => {
+const w = dayOfWeek(day); if (w < 1 || w > 4 || off[day]) return;
+const has = kids.map(k => { const n = k.slots.filter(c => c.day === w - 1).length; return k.name + ' has ' + (n || 'no') + (n === 1 ? ' class' : ' classes'); });
+list.push({ id: 'class' + day, iso: day, cat: 'class', title: 'Class day', time: '8:45 AM – 3:00 PM', about: (has.length ? has.join(' and ') + '. ' : 'Spring classes are picked in Registration. ') + 'Drop-off opens at 8:30 AM.', href: '/schedule' + (term === 'spring' ? '?term=spring' : ''), cta: 'See the schedule' });
+});
+});
+FALL.concat(myShifts(d)).forEach(m => list.push({ id: 'shift' + m.id + m.who, iso: isoOf(m.mon, m.day), cat: 'shift', title: m.role + ' · ' + m.who, time: m.when.split(' · ')[1], about: m.who + ' is signed up. Sign in at the coordinator desk to get credit.', href: '/volunteering', cta: 'See shifts' }));
 const rank = { off: 0, deadline: 1, event: 2, shift: 3, class: 4 };
-L.sort((a, b) => a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : rank[a.cat] - rank[b.cat]);
-L.forEach((x, i) => { x.id = i; });
-this._items = L; return L;
-}
-fmtRange(a, b) { const f = d => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + d.getUTCDate(); return f(a) + ' – ' + f(b); }
-times(x) {
-const m = /(\d+):(\d+)\s*(AM|PM)?\s*–\s*(\d+):(\d+)\s*(AM|PM)/.exec(x.time) || /(\d+):(\d+)\s*(AM|PM)/.exec(x.time);
-if (!m) return null;
-const to = (h, mm, ap) => { h = +h; if (ap === 'PM' && h !== 12) h += 12; if (ap === 'AM' && h === 12) h = 0; return String(h).padStart(2, '0') + mm; };
-if (m.length > 4) return [to(m[1], m[2], m[3] || m[6]), to(m[4], m[5], m[6])];
-const a = to(m[1], m[2], m[3]); return [a, a];
+list.sort((a, b) => a.iso.localeCompare(b.iso) || rank[a.cat] - rank[b.cat]);
+this._from = d; this._items = list; return list;
 }
 saveIcs(list, name) {
-saveIcs(list.map(x => { const t = this.times(x) || []; return { uid: x.iso + '-' + x.title.replace(/\W+/g, ''), title: x.title, date: x.iso, start: t[0], end: t[1], about: x.about }; }), name);
+saveIcs(list.map(x => { const t = timesOf(x.time) || []; return { uid: 'co-op-' + x.id.replace(/\W+/g, ''), title: x.title, date: x.iso, start: t[0], end: t[1], about: x.about }; }), name);
 }
 renderVals() {
 const s = this.state, L = this.items();
@@ -76,6 +52,7 @@ const [y, m] = s.ym;
 const vis = L.filter(x => s.show[x.cat]);
 const byDay = {}; vis.forEach(x => { (byDay[x.iso] = byDay[x.iso] || []).push(x); });
 const first = new Date(Date.UTC(y, m, 1)), startDow = first.getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+const p = (s.pick === undefined ? L.find(x => x.iso === this.props.query.on && x.cat !== 'class') : L.find(x => x.id === s.pick)) || null;
 const cells = [];
 const total = Math.ceil((startDow + days) / 7) * 7;
 for (let i = 0; i < total; i++) {
@@ -87,14 +64,13 @@ cells.push({
 num: dt.getUTCDate(), op: inMonth ? 1 : 0.45,
 bg: isOff ? '#fbf6f5' : wk ? '#f7f8fa' : '#ffffff', line: key === TODAY ? '#5266eb' : '#eceef2',
 numBg: key === TODAY ? '#5266eb' : 'transparent', numColor: key === TODAY ? '#ffffff' : '#374151',
-events: shown.map(e => ({ label: e.cat === 'class' ? 'Classes' : e.cat === 'off' ? 'No school' : e.title, title: e.title + ' · ' + e.time, bg: C[e.cat][2], color: C[e.cat][3], weight: e.cat === 'class' ? 500 : 600, ring: s.pick === e.id ? 'inset 0 0 0 2px ' + C[e.cat][1] : 'none', pick: () => this.setState({ pick: e.id, add: false }) })).concat(evs.length > 3 ? [{ label: '+' + (evs.length - 3) + ' more', title: evs.slice(3).map(e => e.title).join(', '), bg: 'transparent', color: '#4d5564', weight: 500, ring: 'none', pick: () => this.setState({ pick: evs[3].id, add: false }) }] : [])
+events: shown.map(e => ({ label: e.cat === 'class' ? 'Classes' : e.cat === 'off' ? 'No school' : e.title, title: e.title + ' · ' + e.time, bg: C[e.cat][2], color: C[e.cat][3], weight: e.cat === 'class' ? 500 : 600, ring: p && p.id === e.id ? 'inset 0 0 0 2px ' + C[e.cat][1] : 'none', pick: () => this.setState({ pick: e.id, add: false }) })).concat(evs.length > 3 ? [{ label: '+' + (evs.length - 3) + ' more', title: evs.slice(3).map(e => e.title).join(', '), bg: 'transparent', color: '#4d5564', weight: 500, ring: 'none', pick: () => this.setState({ pick: evs[3].id, add: false }) }] : [])
 });
 }
-const p = s.pick !== null ? L[s.pick] : null;
 const pd = p ? new Date(Date.UTC(+p.iso.slice(0, 4), +p.iso.slice(5, 7) - 1, +p.iso.slice(8, 10))) : null;
 let pv = {};
 if (p) {
-const t = this.times(p), d = p.iso.replace(/-/g, '');
+const t = timesOf(p.time), d = p.iso.replace(/-/g, '');
 const nx = new Date(pd.getTime() + 864e5).toISOString().slice(0, 10).replace(/-/g, '');
 pv = { title: p.title, about: p.about, catLabel: C[p.cat][0].replace(/s$/, '').replace('Clas', 'Class'), dot: C[p.cat][1], when: DW[pd.getUTCDay()] + ', ' + MN[pd.getUTCMonth()] + ' ' + pd.getUTCDate() + ', ' + pd.getUTCFullYear() + ' · ' + p.time, hasLink: !!p.href, href: p.href || '#', cta: p.cta || '',
 gcal: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(p.title) + '&dates=' + (t ? d + 'T' + t[0] + '00/' + d + 'T' + t[1] + '00' : d + '/' + nx) + '&ctz=America/Los_Angeles&details=' + encodeURIComponent(p.about) + '&location=' + encodeURIComponent('Co-op campus') };
@@ -102,7 +78,7 @@ pv.catLabel = { class: 'Class day', off: 'No school', event: 'Event', deadline: 
 }
 const from = (y > 2026 || (y === 2026 && m > 11)) ? new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10) : TODAY;
 const seen = {};
-const up = L.filter(x => x.iso >= from && x.cat !== 'class' && s.show[x.cat]).filter(x => { if (x.cat !== 'off') return true; if (seen[x.title]) return false; seen[x.title] = 1; return true; }).slice(0, 6);
+const up = L.filter(x => x.iso >= from && x.cat !== 'class' && s.show[x.cat]).filter(x => { if (x.cat !== 'off') return true; if (seen[x.group]) return false; seen[x.group] = 1; return true; }).slice(0, 6);
 const go = x => { const dt = new Date(Date.UTC(+x.iso.slice(0, 4), +x.iso.slice(5, 7) - 1, 1)); this.setState({ ym: [dt.getUTCFullYear(), dt.getUTCMonth()], pick: x.id, add: false }); };
 const clampMove = (dir) => { let yy = y, mm = m + dir; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } if (yy * 12 + mm < 2026 * 12 + 7 || yy * 12 + mm > 2027 * 12 + 5) return; this.setState({ ym: [yy, mm], pick: null, add: false }); };
 return {
@@ -117,12 +93,13 @@ addIcs: () => { if (p) this.saveIcs([p], p.title.replace(/\W+/g, '-') + '.ics');
 subOpen: s.sub ? 'true' : 'false', subMenu: s.sub, subToggle: () => this.setState({ sub: !s.sub }), subClose: () => this.setState({ sub: false }),
 subIcs: () => { this.saveIcs(L.filter(x => s.show[x.cat]), 'co-op-calendar-2026-27.ics'); this.setState({ sub: false }); },
 upcoming: up.map(x => { const dt = new Date(Date.UTC(+x.iso.slice(0, 4), +x.iso.slice(5, 7) - 1, +x.iso.slice(8, 10))); return { mon: MS[dt.getUTCMonth()], day: dt.getUTCDate(), title: x.title, sub: { off: 'No school', event: 'Event', deadline: 'Deadline', shift: 'Your shift' }[x.cat] + ' · ' + x.time, dot: C[x.cat][1], pick: () => go(x) }; }),
-glance: [['Fall semester', 'Sep 8 – Dec 17'], ['Thanksgiving break', 'Nov 23 – 27'], ['Winter break', 'Dec 18 – Jan 5'], ['Spring semester', 'Jan 6 – May 20'], ['Spring break', 'Mar 29 – Apr 2'], ['Class days', 'Monday – Thursday']].map(([label, when]) => ({ label, when }))
+glance: [['Fall semester', TERMS.fall[0], TERMS.fall], ['Spring semester', TERMS.spring[0], TERMS.spring]].map(([label, at, [a, b]]) => ({ label, at, when: shortDay(a) + ' – ' + shortDay(b) }))
+.concat(coopDates(this.shared).filter(x => x.type === 'off' && x.end > x.date).map(x => ({ label: x.title, at: x.date, when: rangeText(x) }))).sort((a, b) => a.at.localeCompare(b.at)).concat({ label: 'Class days', when: 'Monday – Thursday' })
 };
 }
 }
 
-export default class Calendar extends Component {
+class Calendar extends Component {
   render() {
     const vals = this.renderVals() || {};
     const { subToggle, subOpen, subMenu, subClose, subIcs, cats, monthLabel, today, prev, next, dow, cells, hasPicked, p, addToggle, addOpen, addLabel, addMenu, addDone, addIcs, closePick, upcoming, glance } = vals;
@@ -221,3 +198,5 @@ export default class Calendar extends Component {
     );
   }
 }
+
+export default withQuery(Calendar);
