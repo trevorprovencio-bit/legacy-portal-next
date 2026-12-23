@@ -45,7 +45,49 @@
   .app-sidebar, .b-Admin aside[aria-label="Admin menu"] { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
   .b-TopBar > div { position: sticky; top: 0; z-index: 50; }
 }
+button:disabled { opacity: 0.5; cursor: not-allowed !important; }
+
+/* Below 900px the menu folds away and the pages use the full width. The ported screens style
+   themselves inline, so these rules need !important. */
+@media (min-width: 900px) {
+  .menu-button { display: none; }
+}
+@media (max-width: 899px) {
+  :has(> .app-sidebar) { align-content: flex-start; }
+  .b-Promos .sec { flex-wrap: wrap; }
+  .b-Promos .sec > div { flex: 1 1 100% !important; flex-wrap: wrap; }
+  .b-Promos .sec > div[style*="grid-template"] { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; }
+  .app-sidebar { width: 100% !important; min-height: 0 !important; padding: 8px 12px !important; border-right: 0 !important; }
+  .app-menu[data-open="false"] { display: none; }
+  .b-Admin aside[aria-label="Admin menu"] { flex: 1 1 100% !important; }
+  main { padding: 24px 16px 96px !important; }
+  main .stack { grid-template-columns: minmax(0, 1fr) !important; }
+  main .two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  main aside { position: static !important; }
+  .wide-row { min-width: 640px; }
+  .topbar { flex-wrap: wrap; gap: 8px !important; padding: 10px 16px !important; }
+  .topbar > span:first-child { flex: 1 1 100% !important; max-width: none !important; }
+  .topbar .keys { display: none !important; }
+  .b-ClassPage main > aside { order: 2; flex-basis: 100% !important; max-width: none !important; }
+  .b-Account main nav { flex-basis: 100% !important; max-width: none !important; }
+  .b-Messages .threads { flex-basis: 100% !important; max-width: none !important; border-right: 0 !important; }
+  .b-Schedule main > div:first-child { gap: 16px !important; }
+}
+@media (max-width: 479px) {
+  main .card { padding-left: 18px !important; padding-right: 18px !important; }
+  main .two { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Phone screens fill the phone frame, with room for the tab bar under the Screens button. */
+.phone [class^="b-"] > div { min-height: 100vh; }
+@media (min-width: 640px) {
+  .phone [class^="b-"] > div { min-height: 844px; }
+}
+@media (max-width: 639px) {
+  body:has(.phone) .screens-button { bottom: 100px; }
+  body:has(.phone) .screens-panel { bottom: 156px; }
+}
+
 @media print {
-  .app-sidebar, .b-TopBar > div { position: static; height: auto; }
-  .screens-menu { display: none; }
+  .app-sidebar, .b-TopBar, .screens-button, .screens-panel { display: none !important; }
 }

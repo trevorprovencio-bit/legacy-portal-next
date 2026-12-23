@@ -4,14 +4,31 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { CLASS_DATA } from '@/lib/class-data';
+import { docHref } from '@/lib/documents';
+import { bill, money } from '@/lib/family-bill';
+import { classPath } from '@/lib/routes';
+import { myShifts } from '@/lib/shifts';
 
+
+const CLASS_RESULTS = Object.values(CLASS_DATA).map(c => [c.name, 'Class · ' + c.day.slice(0, 3) + ' · ' + c.kid, classPath(c.name)]);
 
 class Component extends DCLogic {
+root = React.createRef();
+componentDidMount() { super.componentDidMount(); document.addEventListener('keydown', this.onKeys); document.addEventListener('mousedown', this.onOutside); }
+componentWillUnmount() { super.componentWillUnmount(); document.removeEventListener('keydown', this.onKeys); document.removeEventListener('mousedown', this.onOutside); }
+close = () => this.setState({ open: false, bell: false, q: '' });
+onKeys = (e) => {
+if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.root.current.querySelector('input').focus(); }
+if (e.key === 'Escape') this.close();
+};
+onOutside = (e) => { const s = this.state; if ((s.open || s.bell || s.q) && !this.root.current.contains(e.target)) this.close(); };
 constructor(p) { super(p); this.state = { open: false, q: '', bell: false }; }
 renderVals() {
-const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ["Parent's Night Out", 'Event · Jan 9', 'Events.dc.html'], ['Campus tour', 'Event · Jan 12', 'Events.dc.html'], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', 'Resources.dc.html'], ['Account settings', 'Page', 'Account.dc.html'], ['Marine Biology', 'Class · Tue', 'ClassPage.dc.html'], ['Writing Lab', 'Class · Tue', 'ClassPage.dc.html'], ['Wonderful World of Bugs', 'Class · Tue', 'ClassPage.dc.html'], ['Harmony Grove Ceramics', 'Class · Tue', 'ClassPage.dc.html'], ['Kidokinetics Sports Play', 'Class · Tue', 'ClassPage.dc.html'], ['Spanish K–2', 'Class · Mon', 'ClassPage.dc.html'], ['Chess4Kidz', 'Class · Wed', 'ClassPage.dc.html'], ['Science Buddies', 'Class · Thu', 'ClassPage.dc.html']];
+const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ["Parent's Night Out", 'Event · Jan 9', 'Events.dc.html?event=pno'], ['Campus tour', 'Event · Jan 12', 'Events.dc.html?event=tour'], ['Valentine craft day', 'Event · Feb 11', 'Events.dc.html?event=valentine'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(CLASS_RESULTS);
 const q = this.state.q.trim().toLowerCase();
-const res = q ? all.filter(([l, k]) => (l + ' ' + k).toLowerCase().includes(q)).slice(0, 6).map(([label, kind, href]) => ({ label, kind, href })) : [];
+const res = q ? all.filter(([l, k]) => (l + ' ' + k).toLowerCase().includes(q)).slice(0, 8).map(([label, kind, href]) => ({ label, kind, href })) : [];
+const due = bill(this.shared).due, next = myShifts(this.shared)[0];
 return {
 isOpen: this.state.open, open: this.state.open ? 'true' : 'false',
 toggle: () => this.setState({ open: !this.state.open, bell: false }),
@@ -19,12 +36,12 @@ q: this.state.q, onQ: (e) => this.setState({ q: e.target.value, open: false, bel
 searching: this.state.q.trim().length > 0,
 results: res, noResults: res.length === 0,
 bellOpen: this.state.bell ? 'true' : 'false', showBell: this.state.bell,
-toggleBell: () => this.setState({ bell: !this.state.bell, open: false }),
+toggleBell: () => { this.setState({ bell: !this.state.bell, open: false }); this.share({ seenNotes: true }); }, unread: !this.shared.seenNotes,
+onEnter: (e) => { if (e.key === 'Enter') { const hit = this.root.current.querySelector('[role=option]'); if (hit) hit.click(); } },
 notes: [
-{ title: 'Ms. Claire sent a message', sub: 'Marine Biology · Monday', href: 'Messages.dc.html' },
-{ title: 'Lunch Monitor in 3 weeks', sub: 'Wed, Jan 6 · 11:45 AM', href: 'Volunteering.dc.html' },
-{ title: '$248.75 is past due', sub: 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }
-],
+{ title: 'Ms. Claire sent a message', sub: 'Marine Biology · Monday', href: 'Messages.dc.html?to=Ms.%20Claire' },
+{ title: next.role + ' in 3 weeks', sub: 'Wed, Jan 6 · 11:45 AM', href: 'Volunteering.dc.html' }
+].concat(due > 0 ? [{ title: money(due) + ' is due', sub: 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
 actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Volunteering.dc.html'], ['Order lunch', 'LunchOrder.dc.html'], ['Message a teacher', 'Messages.dc.html'], ['See events', 'Events.dc.html'], ['Register for spring', 'Registration.dc.html'], ['Charter packet', 'CharterPacket.dc.html']].map(([label, href]) => ({ label, href }))
 };
 }
@@ -33,24 +50,24 @@ actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Voluntee
 export default class TopBar extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { q, onQ, searching, results, noResults, toggle, open, isOpen, actions, toggleBell, bellOpen, showBell, notes } = vals;
+    const { q, onQ, searching, results, noResults, toggle, open, isOpen, actions, toggleBell, bellOpen, showBell, notes, unread, onEnter } = vals;
     return (
       <div className="b-TopBar" style={{ display: 'contents' }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", padding: "0 40px", background: "#ffffff", borderBottom: "1px solid #e3e5eb", fontFamily: "Inter, system-ui, sans-serif", color: "#171a33" }}>
+      <div ref={this.root} className="topbar" style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", padding: "0 40px", background: "#ffffff", borderBottom: "1px solid #e3e5eb", fontFamily: "Inter, system-ui, sans-serif", color: "#171a33" }}>
         <span style={{ position: "relative", flex: "1 1 280px", maxWidth: "520px", display: "flex" }}>
           <label style={{ flex: "1", display: "flex", alignItems: "center", gap: "10px", height: "40px", padding: "0 12px", borderRadius: "10px", border: "1px solid #e3e5eb", background: "#ffffff" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7080" strokeWidth="2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" /></svg>{" "}
-            <input aria-label="Search or jump to" placeholder="Search or jump to" value={T(q)} onChange={onQ} style={{ flex: "1", minWidth: "0", border: "none", outline: "none", font: "14px Inter, sans-serif", color: "#171a33" }} />{" "}
-            <span style={{ display: "flex", gap: "4px" }} aria-hidden="true">
+            <input aria-label="Search or jump to" placeholder="Search or jump to" value={T(q)} onChange={onQ} onKeyDown={onEnter} style={{ flex: "1", minWidth: "0", border: "none", outline: "none", font: "14px Inter, sans-serif", color: "#171a33" }} />{" "}
+            <span className="keys" style={{ display: "flex", gap: "4px" }} aria-hidden="true">
               <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#6b7080", display: "flex", alignItems: "center", justifyContent: "center" }}>{"⌘"}</span>
               <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#6b7080", display: "flex", alignItems: "center", justifyContent: "center" }}>{"K"}</span></span></label>{" "}
           {searching ? (<>
             <span role="listbox" style={{ position: "absolute", zIndex: "20", top: "48px", left: "0", right: "0", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
               {L(results).map((x, $index) => (
                 <React.Fragment key={$index}>
-                  <DcLink role="option" href={R(x?.href)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", minHeight: "44px", padding: "0 12px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>
+                  <DcLink role="option" href={R(x?.href)} onClick={this.close} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", minHeight: "44px", padding: "0 12px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>
                     <span>{T(x?.label)}</span>
                     <span style={{ fontSize: "12px", color: "#555b6c" }}>{T(x?.kind)}</span></DcLink></React.Fragment>
               ))}{" "}
@@ -65,19 +82,19 @@ export default class TopBar extends Component {
             <span role="menu" style={{ position: "absolute", zIndex: "20", top: "48px", right: "0", width: "240px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
               {L(actions).map((q, $index) => (
                 <React.Fragment key={$index}>
-                  <DcLink role="menuitem" href={R(q?.href)} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 12px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{T(q?.label)}</DcLink></React.Fragment>
+                  <DcLink role="menuitem" href={R(q?.href)} onClick={this.close} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 12px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{T(q?.label)}</DcLink></React.Fragment>
               ))}</span></>) : null}</span>{" "}
         <span style={{ position: "relative" }}>
-          <button onClick={toggleBell} aria-expanded={A(bellOpen)} aria-label="Notifications, 3 new" style={{ position: "relative", width: "40px", height: "40px", border: "none", background: "transparent", borderRadius: "999px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+          <button onClick={toggleBell} aria-expanded={A(bellOpen)} aria-label={unread ? "Notifications, " + notes.length + " new" : "Notifications"} style={{ position: "relative", width: "40px", height: "40px", border: "none", background: "transparent", borderRadius: "999px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6072" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
-            <span style={{ position: "absolute", top: "9px", right: "10px", width: "7px", height: "7px", borderRadius: "50%", background: "#e5484d" }}></span></button>{" "}
+            {unread ? <span style={{ position: "absolute", top: "9px", right: "10px", width: "7px", height: "7px", borderRadius: "50%", background: "#e5484d" }}></span> : null}</button>{" "}
           {showBell ? (<>
             <span style={{ position: "absolute", zIndex: "20", top: "48px", right: "0", width: "320px", padding: "8px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
               <span style={{ padding: "8px 10px", fontSize: "13px", fontWeight: "600", color: "#555b6c" }}>{"Notifications"}</span>{" "}
               {L(notes).map((n, $index) => (
                 <React.Fragment key={$index}>
-                  <DcLink href={R(n?.href)} style={{ display: "block", padding: "10px", borderRadius: "10px", color: "#171a33", textDecoration: "none" }}>
+                  <DcLink href={R(n?.href)} onClick={this.close} style={{ display: "block", padding: "10px", borderRadius: "10px", color: "#171a33", textDecoration: "none" }}>
                     <span style={{ display: "block", fontSize: "14px", fontWeight: "600" }}>{T(n?.title)}</span>
                     <span style={{ display: "block", marginTop: "2px", fontSize: "13px", color: "#555b6c" }}>{T(n?.sub)}</span></DcLink></React.Fragment>
               ))}</span></>) : null}</span>{" "}

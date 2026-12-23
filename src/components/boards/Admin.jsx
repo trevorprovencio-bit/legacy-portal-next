@@ -7,8 +7,9 @@ import DcLink from '@/components/DcLink';
 
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { cal: [2026, 11], edit: null, toast: '', calLog: [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }], ev: [['2026-12-17', 'Winter showcase', 'event', '1:00 – 2:30 PM'], ['2026-12-18', 'Lunch orders close', 'deadline', '12:00 PM'], ['2026-12-18', 'Winter break begins', 'off', 'Through Jan 5'], ['2027-01-06', 'Spring classes begin', 'event', 'All day'], ['2027-01-09', "Parent's Night Out", 'event', '4:00 – 7:00 PM'], ['2027-01-12', 'Campus tour', 'event', '10:00 – 11:00 AM'], ['2027-01-15', 'Spring registration closes', 'deadline', '11:59 PM'], ['2027-01-15', 'Spring tuition due', 'deadline', '11:59 PM'], ['2027-01-18', 'MLK Day', 'off', 'No classes'], ['2027-01-25', 'Martial arts belt check', 'event', '2:00 – 3:00 PM'], ['2027-02-11', 'Valentine craft day', 'event', '12:05 – 12:50 PM'], ['2027-02-15', "Presidents' Day", 'off', 'No classes'], ['2027-02-19', 'PPC hours check-in', 'deadline', 'All day'], ['2027-03-11', 'Science fair', 'event', '1:00 – 3:00 PM'], ['2027-03-29', 'Spring break begins', 'off', 'Through Apr 2'], ['2027-05-19', 'Field day', 'event', '9:00 AM – 12:00 PM'], ['2027-05-20', 'Spring showcase and last day', 'event', '1:00 – 2:30 PM']].map(([date, title, type, time], i) => ({ id: i + 1, date, title, type, time })), role: 'owner', feed: [], tick: 0, fills: {}, regs: 96, invitedTeam: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: false, used: 412, invited: {}, nudged: false }; }
+constructor(p) { super(p); this.state = { cal: [2026, 11], edit: null, toast: '', calLog: [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }], ev: [['2026-12-17', 'Winter showcase', 'event', '1:00 – 2:30 PM'], ['2026-12-18', 'Lunch orders close', 'deadline', '12:00 PM'], ['2026-12-18', 'Winter break begins', 'off', 'Through Jan 5'], ['2027-01-06', 'Spring classes begin', 'event', 'All day'], ['2027-01-09', "Parent's Night Out", 'event', '4:00 – 7:00 PM'], ['2027-01-12', 'Campus tour', 'event', '10:00 – 11:00 AM'], ['2027-01-15', 'Spring registration closes', 'deadline', '11:59 PM'], ['2027-01-15', 'Spring tuition due', 'deadline', '11:59 PM'], ['2027-01-18', 'MLK Day', 'off', 'No classes'], ['2027-01-25', 'Martial arts belt check', 'event', '2:00 – 3:00 PM'], ['2027-02-11', 'Valentine craft day', 'event', '12:05 – 12:50 PM'], ['2027-02-15', "Presidents' Day", 'off', 'No classes'], ['2027-02-19', 'PPC hours check-in', 'deadline', 'All day'], ['2027-03-11', 'Science fair', 'event', '1:00 – 3:00 PM'], ['2027-03-29', 'Spring break begins', 'off', 'Through Apr 2'], ['2027-05-19', 'Field day', 'event', '9:00 AM – 12:00 PM'], ['2027-05-20', 'Spring showcase and last day', 'event', '1:00 – 2:30 PM']].map(([date, title, type, time], i) => ({ id: i + 1, date, title, type, time })), role: 'owner', feed: [], tick: 0, fills: {}, regs: 96, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: 412, invited: {}, nudged: false }; }
 componentDidMount() {
+super.componentDidMount();
 const Q = [
 { what: 'Jen K. signed up for Tuesday Lunch Monitor', dot: '#1d8a4a', fill: 'Tuesday|Lunch Monitor|Jen K.' },
 { what: 'Rivera family registered for spring', dot: '#5266eb', reg: 1 },
@@ -29,8 +30,8 @@ if (e.fill) { const [d, r, who] = e.fill.split('|'); fills[d + '|' + r] = who; }
 this.setState({ feed: [{ ...e, at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
 }, 4000);
 }
-componentWillUnmount() { clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
-flash(msg) { clearTimeout(this.toastTimer); this.setState({ toast: msg }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 3500); }
+componentWillUnmount() { super.componentWillUnmount(); clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
+flash(msg, bad = false) { clearTimeout(this.toastTimer); this.setState({ toast: msg, toastBad: bad }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 3500); }
 calVals() {
 const s = this.state;
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -53,7 +54,8 @@ const ed = s.edit || { title: '', date: '', time: '', type: 'event' };
 const upd = (k) => (e) => { const v = e && e.target ? e.target.value : e; this.setState({ edit: { ...this.state.edit, [k]: v } }); };
 const who = 'Amanda R. · just now';
 const save = () => {
-const st = this.state, e = st.edit; if (!e || !e.title.trim() || !e.date) { this.flash('Add a title and a date first'); return; }
+const st = this.state, e = st.edit; if (!e || !e.title.trim() || !e.date) { this.flash('Add a title and a date first', true); return; }
+if (e.date < '2026-08-01' || e.date > '2027-06-30') { this.flash('Pick a date in this school year, Aug 2026 to Jun 2027', true); return; }
 const isNew = !e.id;
 const ev = isNew ? st.ev.concat([{ ...e, id: Date.now() }]) : st.ev.map(x => x.id === e.id ? { ...e } : x);
 const [yy, mm] = e.date.split('-').map(Number);
@@ -72,7 +74,7 @@ typeOpts: Object.keys(C).map(k => ({ label: C[k][0], on: ed.type === k ? 'true' 
 notifyOn: s.notify ? 'true' : 'false', notifyBox: s.notify ? '#5266eb' : '#ffffff', notifyBorder: s.notify ? '1px solid #5266eb' : '2px solid #b8bdc8', notifyTick: s.notify ? '✓' : '',
 toggleNotify: () => this.setState({ notify: !this.state.notify }),
 saveEd: save, deleteEd: del, cancelEd: () => this.setState({ edit: null }),
-hasToast: !!s.toast, toast: s.toast,
+hasToast: !!s.toast, toastBad: s.toastBad, toast: s.toast,
 calUpcoming: up.map(e => ({ title: e.title, when: fmt(e.date) + ' · ' + (e.time || 'All day'), dot: C[e.type][1], pick: () => { const [yy, mm] = e.date.split('-').map(Number); this.setState({ cal: [yy, mm - 1] }); open(e); } })),
 calLog: s.calLog.slice(0, 4)
 };
@@ -82,13 +84,16 @@ const s = this.state;
 const owner = s.role === 'owner';
 const I = {"home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", "msg": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", "pay": "M2 8a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM2 10h20", "vol": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "cal": "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4", "team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7"};
 const go = (v) => () => this.setState({ view: v });
-const AUD = [['All families', 128], ['Tuesday families', 74], ['Teachers', 18], ['Marine Biology', 14], ['Families short on hours', 31]];
+const AUD = [['All families', 128], ['Tuesday families', 74], ['Teachers', 18], ['Marine Biology', 14], ['Families short on hours', 31], ['Families past due', 14]];
 const n = AUD[s.aud][1];
 const len = s.text.length, segs = Math.max(1, Math.ceil(len / 160));
 const T = [['Claire Dawson (Ms. Claire)', 'Marine Biology', true, '$4,200'], ['Coach Dana', 'Kidokinetics Sports Play', true, '$3,330'], ['Mrs. Ortiz', 'Harmony Grove Ceramics', true, '$3,600'], ['Mr. Hale', 'Bugs, Science Buddies', true, '$5,250'], ['Mrs. Kim', 'Writing Lab, Storytelling', false, '$0'], ['Sensei Cole', 'Beginner Martial Arts', true, '$2,775'], ['Mrs. Avery', 'Homesteading & Gardening', false, '$0']];
 const connected = 16 + Object.keys(s.invited).length * 0;
 const W = [['Monday', [['Campus Setup', '7:15 – 8:15 AM', 'Daniel C.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]], ['Tuesday', [['Front Desk', '11:45 AM – 3:45 PM', 'Kara S.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', 'Jon B.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', null], ['Teardown', '2:30 – 4:00 PM', 'Mia T.']]], ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', 'Paul D.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Daniel C.'], ['Teardown', '2:30 – 4:00 PM', null]]], ['Thursday', [['Front Desk', '11:45 AM – 3:45 PM', 'Beth K.'], ['Study Hall Monitor', '11:45 AM – 3:45 PM', 'Nate W.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Gina L.'], ['Teardown', '2:30 – 4:00 PM', 'Daniel C.']]]];
-const open = W.reduce((a, d) => a + d[1].filter(x => !x[2] && !s.fills[d[0] + '|' + x[0]]).length, 0);
+const openList = [].concat(...W.map(([day, list]) => list.filter(x => !x[2] && !s.fills[day + '|' + x[0]]).map(x => day + ' ' + x[0].toLowerCase()))), open = openList.length;
+const waiting = T.filter(t => !t[2]).every(t => s.invited[t[0]]);
+const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]), blocked = !s.text.trim() || !WHERE.length;
+const entry = (when) => ({ msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when });
 return {
 nav: (owner ? [['Home', 'home', 0], ['Texts and announcements', 'msg', 1], ['Calendar', 'cal', 5], ['Teacher payouts', 'pay', 2], ['Shift coverage', 'vol', 3], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i]) => ({ label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: i === 3 && open > 0, badge: String(open), pick: go(i) })),
 v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
@@ -97,27 +102,29 @@ isOwner: owner, isCoord: !owner, msgTitle: owner ? 'Texts and announcements' : '
 roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.setState(k === 'owner' ? { role: k, view: 0 } : { role: k, view: 3, aud: 4, sent: false, text: 'Shifts are still open next week. Grab one in the portal under Volunteering. Thank you!' }) })),
 me: owner ? { ini: 'AR', name: 'Amanda R.', title: 'Owner · full access', color: '#5266eb' } : { ini: 'LM', name: 'Lisa M.', title: 'Volunteer coordinator', color: '#0f8a6a' },
 covEyebrow: owner ? 'Week of Jan 4' : 'Hi Lisa · Week of Jan 4',
-invite: () => this.setState({ invitedTeam: true }), inviteLabel: s.invitedTeam ? 'Invite sent ✓' : 'Invite someone',
-team: [['AR', 'Amanda R.', 'Owner', '#5266eb', ['Everything'], 'Active now'], ['LM', 'Lisa M.', 'Volunteer coordinator', '#0f8a6a', ['Shift coverage', 'Shift reminders'], 'Active 10 min ago'], ['KS', 'Kara S.', 'Treasurer', '#c28a1f', ['Payments', 'Teacher payouts', 'Accounting'], 'Active yesterday'], ['JB', 'Jon B.', 'Registrar', '#7c4dcc', ['Classes', 'Registration', 'Family records'], 'Active Mon']].concat(s.invitedTeam ? [['?', 'New team member', 'Invited', '#9aa0ad', ['Waiting to accept'], 'Invite sent just now']] : []).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#9aa0ad' ? '#4d5564' : color })),
+invite: () => this.setState({ invite: s.invite ? null : { name: '', email: '', role: 'Volunteer coordinator' } }), inviteLabel: s.invite ? 'Cancel' : 'Invite someone', inv: s.invite,
+setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value } }), sendInv: (e) => { e.preventDefault(); this.setState({ invites: s.invites.concat(s.invite), invite: null }); },
+team: [['AR', 'Amanda R.', 'Owner', '#5266eb', ['Everything'], 'Active now'], ['LM', 'Lisa M.', 'Volunteer coordinator', '#0f8a6a', ['Shift coverage', 'Shift reminders'], 'Active 10 min ago'], ['KS', 'Kara S.', 'Treasurer', '#c28a1f', ['Payments', 'Teacher payouts', 'Accounting'], 'Active yesterday'], ['JB', 'Jon B.', 'Registrar', '#7c4dcc', ['Classes', 'Registration', 'Family records'], 'Active Mon']].concat(s.invites.map(p => [p.name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(), p.name, p.role, '#9aa0ad', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#9aa0ad' ? '#4d5564' : color })),
 roleCards: [['Owner', 'Everything, including billing, payouts and who has access.'], ['Volunteer coordinator', 'Shift coverage and shift reminders. No payments or family records.'], ['Treasurer', 'Payments, invoices and teacher payouts.'], ['Registrar', 'Classes, registration and family records.']].map(([name, body]) => ({ name, body })),
 kpis: [{ label: 'Member families', value: '128', note: '+6 since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(s.regs), note: (128 - s.regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: '$8,420', note: '14 families', color: '#b3261e' }, { label: 'Shifts filled next week', value: (46 - open) + ' / 46', note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
-alerts: [{ title: open + ' volunteer shifts open next week', sub: 'Monday hallway, Tuesday lunch, Wednesday teardown', cta: 'See shifts', go: go(3) }, { title: '2 teachers not set up for payouts', sub: 'Mrs. Kim and Mrs. Avery have not connected an account', cta: 'Send invite', go: go(2) }, { title: '14 families past due', sub: 'Oldest balance is 72 days', cta: 'Text reminder', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Friendly reminder from Cedar Grove: you have a balance due. Pay in the portal under Payments. Thank you!' }) }, { title: 'Registration closes Fri, Jan 15', sub: '32 families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes Fri, Jan 15. Renew your membership and pick classes in the portal.' }) }],
+alerts: (open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open next week', sub: openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat([{ title: '2 teachers not set up for payouts', sub: 'Mrs. Kim and Mrs. Avery ' + (waiting ? 'have been invited, not connected yet' : 'have not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }, { title: '14 families past due', sub: 'Oldest balance is 72 days', cta: 'Text reminder', go: () => this.setState({ view: 1, aud: 5, sent: false, text: 'Friendly reminder from Cedar Grove: you have a balance due. Pay in the portal under Payments. Thank you!' }) }, { title: 'Registration closes Fri, Jan 15', sub: (128 - s.regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes Fri, Jan 15. Renew your membership and pick classes in the portal.' }) }]),
 activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat([{ what: 'Carter family paid $248.75', when: '2 min' }, { what: '3 shifts picked up from the swap board', when: '1 hr' }, { what: 'Ms. Claire posted a class update', when: '3 hrs' }, { what: '6 spring registrations', when: 'Today' }, { what: 'Weekly update emailed to 128 families', when: 'Mon' }].map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i }) })).filter(a => owner || a.i === 4 || a.i === 0),
 channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ ch: { ...s.ch, [i]: !s.ch[i] } }) })),
-text: s.text, onText: (e) => this.setState({ text: e.target.value }),
+text: s.text, onText: (e) => this.setState({ text: e.target.value, sched: null }),
 chars: String(len), segments: segs === 1 ? '1 text' : segs + ' texts each', recipients: String(n), cost: String(s.ch[0] ? n * segs : 0),
 preview: s.text || 'Your message shows here.', used: String(s.used),
-send: () => this.setState({ sent: true, used: s.used + (s.ch[0] ? n * segs : 0) }), again: () => this.setState({ sent: false, sched: false }),
-schedLabel: s.sched ? 'Scheduled for 7:00 AM ✓' : 'Schedule for tomorrow 7 AM', schedule: () => this.setState({ sched: true }),
-sentWhere: ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]).join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
-history: [{ msg: 'Campus closed today for weather. Stay safe!', meta: 'All families · Text, email, app', when: 'Dec 3' }, { msg: 'Lunch shift still open tomorrow 11:45. Grab it in the portal!', meta: 'Families short on hours · Text', when: 'Nov 18' }, { msg: 'Picture day is Thursday. Dress your best!', meta: 'All families · Email, app', when: 'Nov 2' }],
+blocked, blockedWhy: !s.text.trim() ? 'Write a message first.' : !WHERE.length ? 'Pick at least one way to send it.' : '',
+send: () => this.setState({ sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }), again: () => this.setState({ sent: false, text: '' }),
+schedLabel: s.sched ? 'Scheduled for 7:00 AM ✓ · Cancel' : 'Schedule for tomorrow 7 AM', schedule: () => { if (s.sched) { this.setState({ log: s.log.filter(x => x !== s.sched), sched: null }); return; } const x = entry('Tomorrow 7 AM'); this.setState({ sched: x, log: [x].concat(s.log) }); },
+sentWhere: WHERE.join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
+history: s.log.concat([{ msg: 'Campus closed today for weather. Stay safe!', meta: 'All families · Text, email, app', when: 'Dec 3' }, { msg: 'Lunch shift still open tomorrow 11:45. Grab it in the portal!', meta: 'Families short on hours · Text', when: 'Nov 18' }, { msg: 'Picture day is Thursday. Dress your best!', meta: 'All families · Email, app', when: 'Nov 2' }]),
 connected: String(16 + Object.values(s.invited).filter(Boolean).length * 0),
 teachers: T.map(([name, classes, ok, paid]) => ({ name, classes, paid, needs: !ok, status: ok ? 'Connected' : (s.invited[name] ? 'Invite sent' : 'Not set up'), color: ok ? '#1d6b3a' : '#9a5b00', inviteLabel: s.invited[name] ? 'Resend' : 'Send invite', invite: () => this.setState({ invited: { ...s.invited, [name]: true } }) })),
 filled: String(46 - open), openCount: String(open),
 days: W.map(([day, list]) => ({ day, shifts: list.map(([role, time, who0]) => { const live = !who0 && s.fills[day + '|' + role]; const who = who0 || live; return { role, time, who: who ? (live ? who + ' · just signed up' : who) : 'Open', whoColor: who ? '#1d6b3a' : '#9a5b00', bg: live ? '#e3f5ec' : who ? '#ffffff' : '#fff7e6', line: live ? '#b9e4cf' : who ? '#e3e5eb' : '#f6e3b8', cls: live ? 'fresh' : '' }; }) })),
-nudgeLabel: s.nudged ? 'Sent to 31 families ✓' : 'Text families short on hours', nudge: () => this.setState({ nudged: true })
+nudgeLabel: s.nudged ? 'Sent to 31 families ✓' : 'Text families short on hours', nudge: () => { if (!s.nudged) this.setState({ nudged: true, used: s.used + 31, log: [{ msg: 'Shifts are still open next week. Grab one in the portal under Volunteering.', meta: 'Families short on hours · Text message', when: 'Just now' }].concat(s.log) }); }
 };
 }
 }
@@ -125,7 +132,7 @@ nudgeLabel: s.nudged ? 'Sent to 31 families ✓' : 'Text families short on hours
 export default class Admin extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { roles, me, nav, isOwner, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, teachers, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards } = vals;
+    const { roles, me, nav, isOwner, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, teachers, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv } = vals;
     return (
       <div className="b-Admin" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1420px", background: "#f3f4f7", display: "flex", flexWrap: "wrap", alignItems: "stretch" }}>
@@ -169,7 +176,7 @@ export default class Admin extends Component {
           {v0 ? (<>
             <p className="eyebrow">{"Tuesday, Dec 15"}</p>
             <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, Amanda"}</h1>{" "}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
+            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(kpis).map((k, $index) => (
                 <React.Fragment key={$index}>
                   <div className="card" style={{ padding: "20px" }}>
@@ -224,8 +231,8 @@ export default class Admin extends Component {
                     <span className="muted">{T(chars)}{" of 160 characters · "}{T(segments)}</span>
                     <span className="muted">{T(recipients)}{" recipients · uses "}{T(cost)}{" texts"}</span></div>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
-                    <button className="btn btn-primary" onClick={send}>{"Send now"}</button>
-                    <button className="btn" onClick={schedule}>{T(schedLabel)}</button></div></section>{" "}
+                    <button className="btn btn-primary" onClick={send} disabled={blocked}>{"Send now"}</button>
+                    <button className="btn" onClick={schedule} disabled={blocked}>{T(schedLabel)}</button></div>{blockedWhy ? <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{blockedWhy}</p> : null}</section>{" "}
                 <aside style={{ flex: "1 1 260px", minWidth: "0" }}>
                   <div style={{ width: "260px", maxWidth: "100%", margin: "0 auto", padding: "18px 14px 28px", borderRadius: "32px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 6px 20px rgba(23,26,51,0.06)" }}>
                     <p style={{ textAlign: "center", fontSize: "12px", color: "#555b6c" }}>{"Cedar Grove Co-op · Text"}</p>{" "}
@@ -250,7 +257,7 @@ export default class Admin extends Component {
           {v2 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Teacher payouts"}</h1>{" "}
             <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Families pay once. Each teacher's share is sent to their own account every Friday."}</p>{" "}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
+            <div className="stack" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Paid to teachers this semester"}</p>
                 <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{"$41,860"}</p></div>{" "}
@@ -260,8 +267,8 @@ export default class Admin extends Component {
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Teachers connected"}</p>
                 <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{T(connected)}{" of 18"}</p></div></div>{" "}
-            <section className="card" style={{ marginTop: "24px", padding: "8px 28px 16px" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.4fr 1fr 1.2fr", gap: "12px", padding: "14px 0", fontSize: "13px", color: "#555b6c" }}>
+            <section className="card" style={{ marginTop: "24px", padding: "8px 28px 16px", overflowX: "auto" }}>
+              <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.4fr 1fr 1.2fr", gap: "12px", padding: "14px 0", fontSize: "13px", color: "#555b6c" }}>
                 <span>{"Teacher"}</span>
                 <span>{"Classes"}</span>
                 <span>{"Payout account"}</span>
@@ -269,7 +276,7 @@ export default class Admin extends Component {
                 <span></span></div>{" "}
               {L(teachers).map((t, $index) => (
                 <React.Fragment key={$index}>
-                  <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.4fr 1fr 1.2fr", gap: "12px", alignItems: "center", minHeight: "56px", borderTop: "1px solid #eef0f3", fontSize: "14px" }}>
+                  <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.4fr 1fr 1.2fr", gap: "12px", alignItems: "center", minHeight: "56px", borderTop: "1px solid #eef0f3", fontSize: "14px" }}>
                     <span style={{ fontWeight: "500" }}>{T(t?.name)}</span>
                     <span className="muted">{T(t?.classes)}</span>{" "}
                     <span style={{ color: `${T(t?.color)}`, fontWeight: "600" }}>{T(t?.status)}</span>
@@ -286,7 +293,7 @@ export default class Admin extends Component {
                 <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Shift coverage"}</h1></div>
               <span style={{ fontSize: "15px" }}>
                 <strong>{T(filled)}</strong>{" of 46 shifts filled"}</span></div>{" "}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
+            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(days).map((d, $index) => (
                 <React.Fragment key={$index}>
                   <section className="card" style={{ padding: "18px" }}>
@@ -301,7 +308,7 @@ export default class Admin extends Component {
               ))}</div>{" "}
             <section className="card" style={{ marginTop: "24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px" }}>
               <span style={{ flex: "1 1 320px" }}>
-                <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{T(openCount)}{" shifts still open"}</span>
+                <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{T(openCount)}{openCount === "1" ? " shift still open" : " shifts still open"}</span>
                 <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{"Text families who still need spring hours. They sign up from the link."}</span></span>{" "}
               <button className="btn btn-primary" onClick={nudge}>{T(nudgeLabel)}</button></section></>) : null}{" "}
           {v5 ? (<>
@@ -311,7 +318,7 @@ export default class Admin extends Component {
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Changes show up on every family's calendar and phone right away."}</p></div>
               <button className="btn btn-primary" onClick={addNew}>{"+ Add a date"}</button></div>{" "}
             {hasToast ? (<>
-              <p role="status" style={{ marginTop: "16px", padding: "12px 16px", borderRadius: "12px", background: "#e3f5ec", color: "#0b5d45", fontSize: "14px", fontWeight: "500" }}>{"✓ "}{T(toast)}</p></>) : null}{" "}
+              <p role="status" style={{ marginTop: "16px", padding: "12px 16px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", fontSize: "14px", fontWeight: "500" }}>{toastBad ? "" : "✓ "}{T(toast)}</p></>) : null}{" "}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", marginTop: "20px", alignItems: "flex-start" }}>
               <section className="card" style={{ flex: "3 1 520px", minWidth: "0", padding: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
@@ -350,7 +357,7 @@ export default class Admin extends Component {
                       ))}</div>{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "12px" }}>
                       <label className="field">{"Date"}
-                        <input className="input" type="date" value={T(ed?.date)} onChange={edDate} /></label>{" "}
+                        <input className="input" type="date" min="2026-08-01" max="2027-06-30" value={T(ed?.date)} onChange={edDate} /></label>{" "}
                       <label className="field">{"Time"}
                         <input className="input" value={T(ed?.time)} onChange={edTime} placeholder="All day" /></label></div>{" "}
                     <button role="checkbox" aria-checked={A(notifyOn)} onClick={toggleNotify} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", marginTop: "14px", padding: "10px 12px", borderRadius: "10px", border: "1px solid #e3e5eb", background: "#f7f8fa", font: "14px Inter, sans-serif", color: "#171a33", textAlign: "left", cursor: "pointer" }}>
@@ -384,7 +391,15 @@ export default class Admin extends Component {
               <div>
                 <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Team and roles"}</h1>
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Each person sees only the parts of admin their role needs."}</p></div>
-              <button className="btn btn-primary" onClick={invite}>{T(inviteLabel)}</button></div>{" "}
+              <button className={inv ? "btn" : "btn btn-primary"} onClick={invite}>{T(inviteLabel)}</button></div>{" "}
+            {inv ? <form onSubmit={sendInv} className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "12px", marginTop: "24px", padding: "20px" }}>
+              <label className="field" style={{ flex: "1 1 180px" }}>{"Name"}
+                <input className="input" required autoFocus value={inv.name} onChange={setInv("name")} placeholder="e.g. Sam O." /></label>
+              <label className="field" style={{ flex: "1 1 220px" }}>{"Email"}
+                <input className="input" type="email" required value={inv.email} onChange={setInv("email")} placeholder="sam@example.com" /></label>
+              <label className="field" style={{ flex: "1 1 180px" }}>{"Role"}
+                <select className="input" value={inv.role} onChange={setInv("role")}>{L(roleCards).map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
+              <button type="submit" className="btn btn-primary">{"Send invite"}</button></form> : null}{" "}
             <section className="card" style={{ marginTop: "24px", padding: "8px 28px" }}>
               {L(team).map((m, $index) => (
                 <React.Fragment key={$index}>
@@ -401,7 +416,7 @@ export default class Admin extends Component {
                           <span style={{ padding: "4px 10px", borderRadius: "8px", background: "#f3f4f7", fontSize: "12px", color: "#374151" }}>{T(x)}</span></React.Fragment>
                       ))}</span></div></React.Fragment>
               ))}</section>{" "}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "24px" }}>
+            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "24px" }}>
               {L(roleCards).map((c, $index) => (
                 <React.Fragment key={$index}>
                   <section className="card" style={{ padding: "20px" }}>

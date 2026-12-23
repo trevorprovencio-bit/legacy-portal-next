@@ -4,37 +4,76 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { SavedCheck } from '@/components/Saved';
+import { allocate, bill, feeText, money } from '@/lib/family-bill';
+import { MEMBERSHIP, REG_START, pickedClasses, regBill } from '@/lib/spring-catalog';
+import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { amt: 0, other: '100.00', method: 0, paid: false }; }
+constructor(p) { super(p); this.state = { amt: p.query.amount === 'part' ? 'part' : 'full', other: '100.00', method: 0, card: { num: '', exp: '', cvc: '', zip: '' }, error: '', paid: null }; }
+/** The card form is only checked, never saved. */
+cardError() {
+const c = this.state.card, digits = c.num.replace(/\D/g, ''), m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(c.exp.trim());
+if (digits.length < 13 || digits.length > 19) return 'Enter the full card number.';
+if (!m || +m[1] < 1 || +m[1] > 12) return 'Enter the expiry date as MM / YY.';
+if (+m[2] * 12 + +m[1] < 26 * 12 + 12) return 'This card has expired.';
+if (!/^\d{3,4}$/.test(c.cvc.trim())) return 'Enter the 3 or 4 digit CVC.';
+if (!/^\d{5}$/.test(c.zip.trim())) return 'Enter a 5-digit ZIP code.';
+return '';
+}
 renderVals() {
-const s = this.state;
-const due = 248.75;
-const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const otherN = Math.max(0, Math.min(due, parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0));
-const A = [['Full balance', 'Everything due today', due], ['Make-up fees only', '3 volunteer shift fees', 123.75], ['Other amount', 'Pay part now, the rest later', otherN]];
+const s = this.state, forReg = this.props.query.for === 'registration';
+const reg = { ...REG_START, ...this.shared.reg }, b = bill(this.shared), rb = regBill(reg);
+const due = forReg ? (reg.done ? 0 : rb.total) : b.due;
+const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100));
+const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
+.concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
 const M = [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account (ACH)', 'Checking ending 0917 · no fee']];
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
-const pay = A[s.amt][2];
+const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3];
+let split, items;
+if (forReg) {
+const classes = reg.charter ? [] : pickedClasses(reg);
+const fees = [['Family membership', MEMBERSHIP]].concat(rb.track ? [['Shift buy-out', rb.track]] : []);
+split = classes.map(c => ({ ini: c.teacher.split(' ').pop()[0], who: c.teacher, what: c.name, n: c.price })).concat({ ini: 'CG', who: 'Cedar Grove Co-op', what: fees.map(x => x[0]).join(' and '), n: rb.extras });
+items = classes.map(c => [c.name, c.price]).concat(fees);
+} else {
+const parts = allocate(b, pay), own = parts.filter(x => x.group !== 'classes'), fees = own.filter(x => x.group === 'fees').length;
+split = parts.filter(x => x.group === 'classes').map(x => ({ ini: x.ini, who: x.who, what: x.label, n: x.n }));
+if (own.length) split.push({ ini: 'CG', who: 'Cedar Grove Co-op', what: (fees ? [feeText(fees)] : []).concat(own.filter(x => x.group === 'extras').map(x => x.label)).join(', '), n: own.reduce((t, x) => t + x.n, 0) });
+items = b.items.map(x => [x.label, x.left]);
+}
+const teachers = new Set(split.filter(x => x.ini !== 'CG').map(x => x.who)).size, co = split.some(x => x.ini === 'CG');
+const goesTo = [teachers ? teachers + (teachers === 1 ? ' teacher' : ' teachers') : '', co ? 'Cedar Grove' : ''].filter(Boolean).join(' and ');
 return {
-paying: !s.paid, paid: s.paid,
-amounts: A.map(([label, note, n], i) => ({ label, note, amt: money(n), ...sel(i === s.amt), pick: () => this.setState({ amt: i }) })),
-methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i }) })),
-isOther: s.amt === 2, isNewCard: s.method === 1,
+forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? '← Registration' : '← Payments',
+paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
+amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k, error: '' }) })),
+methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, error: '' }) })),
+isOther: chosen[0] === 'part', isNewCard: s.method === 1,
 other: s.other, setOther: (e) => this.setState({ other: e.target.value }),
-split: [['C', 'Ms. Claire', 'Marine Biology, spring balance', 45], ['D', 'Coach Dana', 'Kidokinetics Sports Play, spring balance', 40], ['O', 'Mrs. Ortiz', 'Harmony Grove Ceramics, spring balance', 40], ['LA', 'Cedar Grove Co-op', '3 make-up shift fees', 123.75]].map(([ini, who, what, n]) => ({ ini, who, what, amt: money(n) })),
-payAmt: money(pay), payLabel: 'Pay ' + money(pay), remaining: money(due - pay), methodName: M[s.method][0],
-pay: () => this.setState({ paid: true })
+card: s.card, setCard: (k) => (e) => this.setState({ card: { ...s.card, [k]: e.target.value }, error: '' }), error: s.error,
+split: split.map(x => ({ ...x, amt: money(x.n) })), items: items.map(([label, n]) => ({ label, amt: money(n) })), total: money(due),
+payAmt: money(pay), payLabel: 'Pay ' + money(pay), cantPay: pay <= 0,
+pay: () => {
+const error = s.method === 1 ? this.cardError() : '';
+if (error) { this.setState({ error }); return; }
+const digits = s.card.num.replace(/\D/g, '');
+const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? 'the bank account ending 0917' : M[0][0];
+this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: 'CG-' + (20418 + (this.shared.payments || []).length) } });
+this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true } } : {}) }));
+window.scrollTo(0, 0);
+}
 };
 }
 }
 
-export default class Checkout extends Component {
+class Checkout extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, methodName, remaining } = vals;
+    const { paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1400px", background: "#f3f4f7" }}>
@@ -44,7 +83,7 @@ export default class Checkout extends Component {
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
               {paying ? (<>
-                <DcLink href={"/payments"} className="link">{"← Payments"}</DcLink>{" "}
+                <DcLink href={back} className="link">{backLabel}</DcLink>{" "}
                 <h1 style={{ marginTop: "12px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Make a payment"}</h1>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <div style={{ flex: "2 1 480px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
@@ -77,15 +116,15 @@ export default class Checkout extends Component {
                       {isNewCard ? (<>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "16px" }}>
                           <label className="field" style={{ gridColumn: "span 3" }}>{"Card number"}
-                            <input className="input" placeholder="1234 1234 1234 1234" /></label>{" "}
+                            <input className="input" placeholder="1234 1234 1234 1234" value={card.num} onChange={setCard("num")} inputMode="numeric" autoComplete="off" /></label>{" "}
                           <label className="field">{"Expires"}
-                            <input className="input" placeholder="MM / YY" /></label>{" "}
+                            <input className="input" placeholder="MM / YY" value={card.exp} onChange={setCard("exp")} inputMode="numeric" autoComplete="off" /></label>{" "}
                           <label className="field">{"CVC"}
-                            <input className="input" placeholder="123" /></label>{" "}
+                            <input className="input" placeholder="123" value={card.cvc} onChange={setCard("cvc")} inputMode="numeric" autoComplete="off" /></label>{" "}
                           <label className="field">{"ZIP"}
-                            <input className="input" placeholder="92078" /></label></div></>) : null}{" "}
+                            <input className="input" placeholder="92078" value={card.zip} onChange={setCard("zip")} inputMode="numeric" autoComplete="off" /></label></div></>) : null}{" "}
                       <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>
-                        <input type="checkbox" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Use autopay for class fees each month"}</label></section>{" "}
+                        <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Use autopay for class fees each month"}</label></section>{" "}
                     <section className="card">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
                         <h2 style={{ fontSize: "18px" }}>{"Where your payment goes"}</h2>
@@ -104,35 +143,39 @@ export default class Checkout extends Component {
                         ))}</div></section></div>{" "}
                   <aside className="card" style={{ flex: "1 1 300px", minWidth: "0" }}>
                     <h2 style={{ fontSize: "18px" }}>{"Summary"}</h2>{" "}
-                    <div className="line" style={{ marginTop: "16px" }}>
-                      <span>{"Lunch shift, Sep 21 · late"}</span>
-                      <span>{"$22.50"}</span></div>{" "}
+                    {L(items).map((x, i) => (
+                      <div className="line" key={i}>
+                        <span>{x.label}</span>
+                        <span>{x.amt}</span></div>
+                    ))}{" "}
                     <div className="line">
-                      <span>{"Lunch shift, Oct 27 · missed"}</span>
-                      <span>{"$56.25"}</span></div>{" "}
-                    <div className="line">
-                      <span>{"Setup shift, Nov 9 · missed"}</span>
-                      <span>{"$45.00"}</span></div>{" "}
-                    <div className="line">
-                      <span>{"Class registration balance"}</span>
-                      <span>{"$125.00"}</span></div>{" "}
+                      <span>{"Total due"}</span>
+                      <span>{total}</span></div>{" "}
                     <div className="line" style={{ fontSize: "17px", fontWeight: "600" }}>
                       <span>{"Paying today"}</span>
                       <span>{T(payAmt)}</span></div>{" "}
-                    <button className="btn btn-primary" onClick={pay} style={{ width: "100%", minHeight: "52px", marginTop: "16px", fontSize: "16px" }}>{T(payLabel)}</button>{" "}
+                    {error ? <p role="alert" style={{ marginTop: "12px", fontSize: "14px", color: "#b3261e" }}>{error}</p> : null}{" "}
+                    <button className="btn btn-primary" onClick={pay} disabled={cantPay} style={{ width: "100%", minHeight: "52px", marginTop: "16px", fontSize: "16px" }}>{T(payLabel)}</button>{" "}
                     <p className="muted" style={{ marginTop: "12px", fontSize: "13px", lineHeight: "1.5" }}>{"You'll get an emailed receipt. Charter-funded classes are billed to your school, not here."}</p></aside></div></>) : null}{" "}
+              {nothing ? (<>
+                <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
+                  <h1 style={{ fontSize: "26px", fontWeight: "500" }}>{"Nothing to pay"}</h1>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{forReg ? "Spring registration is already paid." : "Your balance is $0.00."}</p>{" "}
+                  <DcLink href={"/payments"} className="btn btn-primary" style={{ marginTop: "28px" }}>{"View payments"}</DcLink></section></>) : null}{" "}
               {paid ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
                   <span style={{ width: "56px", height: "56px", margin: "0 auto", borderRadius: "50%", background: "#e7f6ec", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d6b3a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="m5 12 5 5 9-10" /></svg></span>{" "}
                   <h1 style={{ marginTop: "20px", fontSize: "26px", fontWeight: "500" }}>{"Payment received"}</h1>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{T(payAmt)}{" paid with "}{T(methodName)}{" on Dec 15 and split to 3 teachers and Cedar Grove. Receipt #LA-20418 is in your email."}</p>{" "}
-                  <p style={{ marginTop: "4px", fontSize: "15px" }}>{"Remaining balance: "}{T(remaining)}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{paid.amt}{" paid with "}{paid.method}{" on Dec 15 and sent to "}{paid.goesTo}{". Receipt #"}{paid.receipt}{" is in your email."}</p>{" "}
+                  <p style={{ marginTop: "4px", fontSize: "15px" }}>{forReg ? "Lucy is registered for spring 2027." : "Remaining balance: " + paid.remaining}</p>{" "}
                   <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "8px", marginTop: "28px" }}>
                     <DcLink href={"/"} className="btn btn-primary">{"Back to Home"}</DcLink>
-                    <DcLink href={"/payments"} className="btn">{"View payments"}</DcLink></div></section></>) : null}</main></div></div></div>
+                    <DcLink href={forReg ? "/schedule?term=spring" : "/payments"} className="btn">{forReg ? "See spring schedule" : "View payments"}</DcLink></div></section></>) : null}</main></div></div></div>
       </div>
     );
   }
 }
+
+export default withQuery(Checkout);

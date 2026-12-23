@@ -4,6 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { useRouter } from 'next/navigation';
 
 
 class Component extends DCLogic {
@@ -11,7 +12,7 @@ constructor(p) { super(p); this.state = { forgot: false }; }
 renderVals() { return { forgot: this.state.forgot, reset: () => this.setState({ forgot: true }) }; }
 }
 
-export default class SignIn extends Component {
+class SignIn extends Component {
   render() {
     const vals = this.renderVals() || {};
     const { forgot, reset } = vals;
@@ -28,18 +29,23 @@ export default class SignIn extends Component {
           <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px", fontSize: "13px", color: "#6b7080" }}>
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span>{"or use your email"}
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span></div>{" "}
+          <form onSubmit={(e) => { e.preventDefault(); this.props.router.push("/"); }}>
           <label className="field" style={{ marginTop: "16px" }}>{"Email"}
-            <input className="input" type="email" defaultValue={"daniel.c@example.com"} autoComplete="username" /></label>{" "}
+            <input className="input" type="email" required defaultValue={"daniel.c@example.com"} autoComplete="username" /></label>{" "}
           <label className="field" style={{ marginTop: "16px" }}>{"Password"}
-            <input className="input" type="password" defaultValue={"sample-password"} autoComplete="current-password" /></label>{" "}
+            <input className="input" type="password" required defaultValue={"sample-password"} autoComplete="current-password" /></label>{" "}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", fontSize: "14px" }}>
             <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <input type="checkbox" defaultChecked={true} style={{ width: "18px", height: "18px", accentColor: "#5266eb" }} />{"Keep me signed in"}</label>{" "}
-            <button onClick={reset} style={{ border: "none", background: "none", padding: "0", font: "600 14px Inter, sans-serif", color: "#4555d9", cursor: "pointer" }}>{"Forgot password?"}</button></div>{" "}
-          <DcLink href={"/"} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "16px" }}>{"Sign in"}</DcLink>{" "}
+            <button type="button" onClick={reset} style={{ border: "none", background: "none", padding: "0", font: "600 14px Inter, sans-serif", color: "#4555d9", cursor: "pointer" }}>{"Forgot password?"}</button></div>{" "}
+          <button type="submit" className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "16px" }}>{"Sign in"}</button></form>{" "}
           <p className="muted" style={{ marginTop: "20px", fontSize: "14px", textAlign: "center" }}>{"New to Cedar Grove? "}
-            <DcLink href={"/events"} className="link">{"Book a campus tour"}</DcLink></p></main></div>
+            <DcLink href={"/events?event=tour"} className="link">{"Book a campus tour"}</DcLink></p></main></div>
       </div>
     );
   }
+}
+
+export default function SignInPage() {
+  return <SignIn router={useRouter()} />;
 }

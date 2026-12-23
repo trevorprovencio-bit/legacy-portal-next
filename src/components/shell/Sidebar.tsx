@@ -1,9 +1,13 @@
-// The parent portal's left menu. Built with Tailwind and the UI kit.
+'use client';
+// The parent portal's left menu. Built with Tailwind and the UI kit. On phones it folds behind a Menu button.
+import { useState } from 'react';
 import DcLink from '@/components/DcLink';
+import { useShared } from '@/components/Saved';
 import { Badge, Icon, ICONS } from '@/components/ui';
+import { bill } from '@/lib/family-bill';
 
 type Key = 'home' | 'schedule' | 'calendar' | 'classes' | 'volunteering' | 'payments' | 'messages' | 'resources' | 'registration' | 'account';
-type Item = { key: Key; label: string; href: string; icon: string; badge?: string };
+type Item = { key: Key; label: string; href: string; icon: string };
 
 const MAIN: Item[] = [
   { key: 'home', label: 'Home', href: '/', icon: ICONS.home },
@@ -11,7 +15,7 @@ const MAIN: Item[] = [
   { key: 'calendar', label: 'Calendar', href: '/calendar', icon: ICONS.calendar },
   { key: 'classes', label: 'Classes', href: '/classes', icon: ICONS.book },
   { key: 'volunteering', label: 'Volunteering', href: '/volunteering', icon: ICONS.heart },
-  { key: 'payments', label: 'Payments', href: '/payments', icon: ICONS.card, badge: 'Due' },
+  { key: 'payments', label: 'Payments', href: '/payments', icon: ICONS.card },
   { key: 'messages', label: 'Messages', href: '/messages', icon: ICONS.chat },
   { key: 'resources', label: 'Resources', href: '/resources', icon: ICONS.file },
 ];
@@ -21,6 +25,8 @@ const FAMILY: Item[] = [
 ];
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
+  const due = bill(useShared()).due > 0;
+  const badge = item.key === 'payments' && due ? 'Due' : undefined;
   return (
     <DcLink
       href={item.href}
@@ -29,19 +35,25 @@ function NavItem({ item, active }: { item: Item; active: boolean }) {
     >
       <Icon d={item.icon} className="text-[#5b6072]" />
       <span className="flex-1">{item.label}</span>
-      {item.badge && <Badge>{item.badge}</Badge>}
+      {badge && <Badge>{badge}</Badge>}
     </DcLink>
   );
 }
 
 export default function Sidebar({ active = 'home' }: { active?: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <aside aria-label="Main menu" className="app-sidebar box-border shrink-0 min-h-full w-[248px] border-r border-line bg-panel px-3 py-4 font-sans text-ink">
-      <button type="button" className="flex min-h-12 w-full items-center gap-2.5 rounded-control border-0 bg-transparent px-2.5 text-left text-sm font-medium text-ink">
+      <div className="flex items-center">
+      <DcLink href="/" className="flex min-h-12 flex-1 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium text-ink no-underline">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-[11px] font-bold text-white">CG</span>
         <span className="flex-1">Cedar Grove Co-op</span>
-        <Icon d="m8 9 4-4 4 4M8 15l4 4 4-4" size={14} strokeWidth={2} className="text-ink-subtle" />
+      </DcLink>
+      <button type="button" aria-expanded={open} aria-controls="app-menu" onClick={() => setOpen(!open)} className="menu-button min-h-11 cursor-pointer rounded-full border border-line-strong bg-panel px-4 font-sans text-sm font-medium text-ink">
+        {open ? 'Close' : 'Menu'}
       </button>
+      </div>
+      <div id="app-menu" className="app-menu" data-open={open}>
       <nav className="mt-4 flex flex-col gap-0.5">
         {MAIN.map((i) => (
           <NavItem key={i.key} item={i} active={i.key === active} />
@@ -53,19 +65,20 @@ export default function Sidebar({ active = 'home' }: { active?: string }) {
           <NavItem key={i.key} item={i} active={i.key === active} />
         ))}
       </nav>
-      <a href="#" className="mx-1 mt-7 block rounded-xl border border-line bg-[#f7f7f9] p-4 text-ink no-underline">
+      <DcLink href="#" className="mx-1 mt-7 block rounded-xl border border-line bg-[#f7f7f9] p-4 text-ink no-underline">
         <span className="block text-xs font-medium text-brand-ink">Spirit wear</span>
         <span className="mt-1.5 block text-sm leading-snug font-medium">Cedar Grove shirts and hoodies</span>
         <span className="mt-2 block text-[13px] text-[#4555d9]">Shop the store ↗</span>
-      </a>
+      </DcLink>
       <div className="mx-2 mt-4 flex gap-2">
-        <a href="#" aria-label="Cedar Grove Co-op on YouTube" className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-[#5b6072]">
+        <DcLink href="#" aria-label="Cedar Grove Co-op on YouTube" className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-[#5b6072]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3z" /></svg>
-        </a>
-        <a href="#" aria-label="Cedar Grove Co-op on Instagram" className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-[#5b6072]">
+        </DcLink>
+        <DcLink href="#" aria-label="Cedar Grove Co-op on Instagram" className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-[#5b6072]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
-        </a>
-        <a href="#" className="flex h-9 flex-1 items-center justify-center rounded-full border border-line text-[13px] font-medium text-ink no-underline">Donate</a>
+        </DcLink>
+        <DcLink href="#" className="flex h-9 flex-1 items-center justify-center rounded-full border border-line text-[13px] font-medium text-ink no-underline">Donate</DcLink>
+      </div>
       </div>
     </aside>
   );

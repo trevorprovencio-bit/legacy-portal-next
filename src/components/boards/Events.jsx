@@ -4,16 +4,24 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { NIGHT_OUT_PRICE } from '@/lib/family-bill';
+import { saveIcs } from '@/lib/files';
+import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
+// The name each event has in links (?event=pno), in the order they are listed below.
+const KEYS = ['spring', 'pno', 'tour', 'closes', 'belt', 'valentine', 'hours'];
+const TIMES = [['2027-01-06'], ['2027-01-09', '1600', '1900'], ['2027-01-12', '1000', '1100'], ['2027-01-15'], ['2027-01-25', '1400', '1500'], ['2027-02-11', '1205', '1250'], ['2027-02-19']];
+const KIDS = [['Lucy', 'Lucy · 2nd grade'], ['Owen', 'Owen · 6th grade']], PARENTS = [['Daniel', 'Daniel'], ['Rachel', 'Rachel']];
+
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { sel: 1, filter: 'all', going: {}, sub: false }; }
+constructor(p) { super(p); this.state = { sel: Math.max(0, KEYS.indexOf(p.query.event || 'pno')), filter: 'all', who: {}, sub: false }; }
 renderVals() {
 const s = this.state;
 const E = [
 { id: 0, mon: 'JAN', day: '6', name: 'Spring classes begin', when: 'Wed · all day', tag: 'Campus', group: 'campus', long: 'Wednesday, Jan 6', about: 'First day of the spring semester. Drop-off opens at 8:30 AM. Check your schedule for room changes.', reg: false },
-{ id: 1, mon: 'JAN', day: '9', name: "Parent's Night Out", when: 'Sat · 4:00 – 7:00 PM · $25', tag: 'Featured event', group: 'family', long: 'Saturday, Jan 9 · 4:00 – 7:00 PM · Main hall', about: 'Drop the kids off for dinner, snacks, a movie and crafts on campus, run by our high school volunteers. Pizza and popcorn included. Pick-up is by 7:00 PM.', reg: true, cta: 'Register · $25', price: '$25 per student, added to your balance', done: '$25 was added to your balance. Pick-up is by 7:00 PM.', photo: true },
+{ id: 1, mon: 'JAN', day: '9', name: "Parent's Night Out", when: 'Sat · 4:00 – 7:00 PM · $25', tag: 'Featured event', group: 'family', long: 'Saturday, Jan 9 · 4:00 – 7:00 PM · Main hall', about: 'Drop the kids off for dinner, snacks, a movie and crafts on campus, run by our high school volunteers. Pizza and popcorn included. Pick-up is by 7:00 PM.', reg: true, price: '$25 per student, added to your balance', photo: true },
 { id: 2, mon: 'JAN', day: '12', name: 'Campus tour for new families', when: 'Tue · 10:00 AM', tag: 'Campus', group: 'campus', long: 'Tuesday, Jan 12 · 10:00 – 11:00 AM', about: 'Know a family thinking about Cedar Grove? Invite them to tour classrooms and meet teachers. Tours start at the front desk.', reg: true, cta: 'RSVP', price: 'Free', done: "We'll see you at the front desk at 10:00 AM." },
 { id: 3, mon: 'JAN', day: '15', name: 'Spring registration closes', when: 'Fri · 11:59 PM', tag: 'Deadline', group: 'deadline', long: 'Friday, Jan 15 · 11:59 PM', about: "Finish renewing your membership and choosing classes before registration closes. Classes with open seats stay open after that.", reg: false },
 { id: 4, mon: 'JAN', day: '25', name: 'Martial arts belt check', when: 'Mon · 2:00 PM', tag: 'Family event', group: 'family', long: 'Monday, Jan 25 · 2:00 – 3:00 PM · Gym', about: 'Families are welcome to watch Beginner Martial Arts students test for their first belt.', reg: false },
@@ -23,24 +31,29 @@ const E = [
 const chips = [['all', 'All'], ['family', 'Family events'], ['campus', 'Campus'], ['deadline', 'Deadlines']];
 const list = E.filter(e => s.filter === 'all' || e.group === s.filter);
 const ev = E[s.sel];
-const g = !!s.going[ev.id];
+const going = (i) => (this.shared.going || {})[KEYS[i]] || [];
+const names = going(ev.id), g = names.length > 0;
+const people = ev.id === 1 ? KIDS : PARENTS, chosen = people.map(([n], i) => n).filter((n, i) => (s.who[ev.id + n] === undefined ? i === 0 : s.who[ev.id + n]));
+const rsvp = (list) => this.share(d => ({ going: { ...d.going, [KEYS[ev.id]]: list } }));
+if (ev.id === 1) { ev.cta = 'Register · $' + NIGHT_OUT_PRICE * chosen.length; ev.done = '$' + NIGHT_OUT_PRICE * names.length + ' was added to your balance. Pick-up is by 7:00 PM.'; }
 return {
-chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k }) })),
-list: list.map(e => ({ ...e, going: !!s.going[e.id], cur: e.id === s.sel ? 'true' : 'false', bg: e.id === s.sel ? '#f5f6fe' : '#ffffff', pick: () => this.setState({ sel: e.id }) })),
+chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, sel: (E.find(e => k === 'all' || e.group === k) || ev).id }) })),
+list: list.map(e => ({ ...e, going: going(e.id).length > 0, cur: e.id === s.sel ? 'true' : 'false', bg: e.id === s.sel ? '#f5f6fe' : '#ffffff', pick: () => this.setState({ sel: e.id }) })),
 empty: list.length === 0,
 ev, hasPhoto: !!ev.photo,
 canRegister: ev.reg && !g, registered: ev.reg && g, infoOnly: !ev.reg,
-register: () => this.setState({ going: { ...s.going, [ev.id]: true } }),
-undo: () => this.setState({ going: { ...s.going, [ev.id]: false } }),
-subLabel: s.sub ? 'Added to your calendar ✓' : 'Add all to my calendar', subscribe: () => this.setState({ sub: true })
+people: people.map(([n, label]) => ({ label, on: chosen.includes(n), toggle: () => this.setState({ who: { ...s.who, [ev.id + n]: !chosen.includes(n) } }) })), noOne: chosen.length === 0,
+signedUp: names.join(' and ') + (names.length === 1 ? ' is' : ' are') + ' signed up.', next: ev.id === 1 ? ['/payments', 'View balance'] : ev.id === 5 ? ['/volunteering', 'See your shifts'] : null,
+register: () => rsvp(chosen), undo: () => rsvp([]),
+subLabel: s.sub ? 'Calendar file saved ✓' : 'Add all to my calendar', subscribe: () => { saveIcs(E.map((e, i) => ({ uid: 'event-' + KEYS[i], title: e.name, date: TIMES[i][0], start: TIMES[i][1], end: TIMES[i][2], about: e.about })), 'co-op-events.ics'); this.setState({ sub: true }); }
 };
 }
 }
 
-export default class Events extends Component {
+class Events extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { subscribe, subLabel, chips, list, empty, hasPhoto, ev, canRegister, register, registered, undo, infoOnly } = vals;
+    const { subscribe, subLabel, chips, list, empty, hasPhoto, ev, canRegister, register, registered, undo, infoOnly, people, noOne, signedUp, next } = vals;
     return (
       <div className="b-Events" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1040px", background: "#f3f4f7" }}>
@@ -86,17 +99,19 @@ export default class Events extends Component {
                     {canRegister ? (<>
                       <div style={{ marginTop: "24px", padding: "20px", borderRadius: "12px", background: "#f3f4f7" }}>
                         <p style={{ fontSize: "15px", fontWeight: "600" }}>{"Who's coming?"}</p>{" "}
-                        <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "48px", fontSize: "15px" }}>
-                          <input type="checkbox" defaultChecked={true} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Lucy · 2nd grade"}</label>{" "}
+                        {L(people).map((p) => (
+                          <label key={p.label} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "48px", fontSize: "15px" }}>
+                            <input type="checkbox" checked={p.on} onChange={p.toggle} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{p.label}</label>
+                        ))}{" "}
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", marginTop: "8px" }}>
-                          <button className="btn btn-primary" onClick={register}>{T(ev?.cta)}</button>{" "}
+                          <button className="btn btn-primary" onClick={register} disabled={noOne}>{T(ev?.cta)}</button>{" "}
                           <span className="muted" style={{ fontSize: "14px" }}>{T(ev?.price)}</span></div></div></>) : null}{" "}
                     {registered ? (<>
                       <div style={{ marginTop: "24px", padding: "20px", borderRadius: "12px", background: "#e7f6ec", color: "#1d4d2f" }}>
-                        <p style={{ fontSize: "15px", fontWeight: "600" }}>{"You're signed up."}</p>{" "}
+                        <p style={{ fontSize: "15px", fontWeight: "600" }}>{signedUp}</p>{" "}
                         <p style={{ marginTop: "4px", fontSize: "14px" }}>{T(ev?.done)}</p>{" "}
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-                          <DcLink href={"/payments"} className="btn" style={{ background: "#ffffff" }}>{"View balance"}</DcLink>
+                          {next ? <DcLink href={next[0]} className="btn" style={{ background: "#ffffff" }}>{next[1]}</DcLink> : null}
                           <button className="btn" style={{ background: "#ffffff" }} onClick={undo}>{"Cancel sign-up"}</button></div></div></>) : null}{" "}
                     {infoOnly ? (<>
                       <p className="muted" style={{ marginTop: "24px", fontSize: "14px" }}>{"No sign-up needed. It's on your calendar if you subscribed."}</p></>) : null}</div></section></div></main></div></div></div>
@@ -104,3 +119,5 @@ export default class Events extends Component {
     );
   }
 }
+
+export default withQuery(Events);

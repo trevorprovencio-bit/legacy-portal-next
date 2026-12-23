@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { SCREENS, CLASSES } from '@/lib/routes';
+import { resetStore } from '@/lib/store';
 
 const GROUPS = ['Parent', 'Admin', 'Phone', 'Design'] as const;
 
@@ -17,12 +18,12 @@ export default function ScreensMenu() {
         aria-expanded={open}
         aria-controls="screens-panel"
         onClick={() => setOpen(!open)}
-        className="fixed bottom-4 left-4 z-[1000] inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border-0 bg-ink px-[18px] text-sm font-semibold text-white shadow-[0_8px_24px_rgba(23,26,51,0.25)]"
+        className="screens-button fixed bottom-4 left-4 z-[1000] inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border-0 bg-ink px-[18px] text-sm font-semibold text-white ring-1 ring-white/25 shadow-[0_8px_24px_rgba(23,26,51,0.25)]"
       >
         {open ? '✕ Close' : '☰ All screens'}
       </button>
       {open && (
-        <nav id="screens-panel" aria-label="All screens" className="fixed bottom-[72px] left-4 z-[1000] max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-line bg-panel p-3 shadow-[0_16px_40px_rgba(23,26,51,0.18)]">
+        <nav id="screens-panel" aria-label="All screens" className="screens-panel fixed bottom-[72px] left-4 z-[1000] max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-line bg-panel p-3 shadow-[0_16px_40px_rgba(23,26,51,0.18)]">
           {GROUPS.map((g) => (
             <div key={g} className="mb-2">
               <p className="m-0 px-2 pt-2 pb-1 text-xs font-semibold text-ink-subtle">{g}</p>
@@ -34,8 +35,8 @@ export default function ScreensMenu() {
               {g === 'Parent' && (
                 <details className="px-2 py-1 text-sm">
                   <summary className="cursor-pointer py-1 text-ink-muted">Class pages ({CLASSES.length + 1})</summary>
-                  {CLASSES.map((c) => (
-                    <DcLink key={c.slug} href={`/classes/${c.slug}`} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-1.5 text-[13px] text-ink no-underline hover:bg-hover">
+                  {[{ slug: '', cls: 'Marine Biology' }, ...CLASSES].map((c) => (
+                    <DcLink key={c.slug} href={c.slug ? `/classes/${c.slug}` : '/classes'} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-1.5 text-[13px] text-ink no-underline hover:bg-hover">
                       {c.cls}
                     </DcLink>
                   ))}
@@ -43,6 +44,9 @@ export default function ScreensMenu() {
               )}
             </div>
           ))}
+          <button type="button" onClick={() => { resetStore(); window.location.reload(); }} className="block w-full cursor-pointer rounded-lg border-0 border-t border-line bg-transparent px-2 py-2 text-left font-sans text-sm text-ink-muted hover:bg-hover">
+            Start over with the sample data
+          </button>
         </nav>
       )}
     </div>

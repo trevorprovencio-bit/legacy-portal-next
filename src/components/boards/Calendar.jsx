@@ -4,13 +4,18 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { docHref } from '@/lib/documents';
+import { saveIcs } from '@/lib/files';
+import { FALL, isoOf, myShifts } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { ym: [2026, 11], show: { class: true, off: true, event: true, deadline: true, shift: true }, pick: null, sub: false, add: false }; }
 items() {
-if (this._items) return this._items;
+const shifts = FALL.concat(myShifts(this.shared)), key = shifts.map(m => m.id + m.who).join();
+if (this._key === key) return this._items;
+this._key = key;
 const D = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
 const iso = dt => dt.toISOString().slice(0, 10);
 const range = (a, b) => { const out = []; for (let t = new Date(a); t <= b; t = new Date(t.getTime() + 864e5)) out.push(new Date(t)); return out; };
@@ -23,26 +28,26 @@ OFF.forEach(([a, b, name]) => range(P(a), P(b)).forEach(dt => { const w = dt.get
 const per = { Lucy: [3, 5, 4, 4], Owen: [1, 5, 1, 1] };
 [[P('2026-09-08'), P('2026-12-17')], [P('2027-01-06'), P('2027-05-20')]].forEach(([a, b]) => range(a, b).forEach(dt => { const w = dt.getUTCDay(); if (w >= 1 && w <= 4 && !offDays[iso(dt)]) L.push({ iso: iso(dt), cat: 'class', title: 'Class day', time: '8:45 AM – 3:00 PM', start: '0845', end: '1500', about: 'Lucy has ' + per.Lucy[w - 1] + ' classes and Owen has ' + per.Owen[w - 1] + (per.Owen[w - 1] === 1 ? ' class' : ' classes') + '. Drop-off opens at 8:30 AM.', href: 'Schedule.dc.html', cta: 'See the schedule' }); }));
 const E = [
-['2026-09-04', 'event', 'Back-to-school picnic', '5:00 – 7:00 PM', 'Park lawn. Bring a blanket and a dish to share.', 'Events.dc.html', 'See events'],
+['2026-09-04', 'event', 'Back-to-school picnic', '5:00 – 7:00 PM', 'Park lawn. Bring a blanket and a dish to share.'],
 ['2026-09-08', 'event', 'First day of fall classes', 'All day', 'Drop-off opens at 8:30 AM. Pick up lanyards at the front desk.', 'Schedule.dc.html', 'See the schedule'],
-['2026-10-29', 'event', 'Fall festival', '12:00 – 3:00 PM', 'Games, a costume parade and a bake sale on the patio.', 'Events.dc.html', 'See events'],
-['2026-12-17', 'event', 'Winter showcase', '1:00 – 2:30 PM', 'Classes share songs, art and projects in the main hall. Last day before winter break.', 'Events.dc.html', 'See events'],
+['2026-10-29', 'event', 'Fall festival', '12:00 – 3:00 PM', 'Games, a costume parade and a bake sale on the patio.'],
+['2026-12-17', 'event', 'Winter showcase', '1:00 – 2:30 PM', 'Classes share songs, art and projects in the main hall. Last day before winter break.'],
 ['2027-01-06', 'event', 'Spring classes begin', 'All day', 'First day of the spring semester. Check your schedule for room changes.', 'Schedule.dc.html', 'See the schedule'],
-['2027-01-09', 'event', "Parent's Night Out", '4:00 – 7:00 PM', 'Drop the kids off for dinner, snacks and a movie. $25 per student.', 'Events.dc.html', 'RSVP'],
-['2027-01-12', 'event', 'Campus tour for new families', '10:00 – 11:00 AM', 'Invite a family to tour classrooms and meet teachers.', 'Events.dc.html', 'See events'],
-['2027-01-25', 'event', 'Martial arts belt check', '2:00 – 3:00 PM', 'Families are welcome to watch in the gym.', 'Events.dc.html', 'See events'],
-['2027-02-11', 'event', 'Valentine craft day', '12:05 – 12:50 PM', 'Kids make cards during lunch. All supplies provided.', 'Events.dc.html', 'See events'],
-['2027-03-11', 'event', 'Science fair', '1:00 – 3:00 PM', 'Projects from every science class, judged by parent volunteers.', 'Events.dc.html', 'See events'],
-['2027-05-19', 'event', 'Field day', '9:00 AM – 12:00 PM', 'Relay races and water games on the field. Wear sneakers.', 'Events.dc.html', 'See events'],
-['2027-05-20', 'event', 'Spring showcase and last day', '1:00 – 2:30 PM', 'End-of-year performances and a farewell for graduating students.', 'Events.dc.html', 'See events'],
+['2027-01-09', 'event', "Parent's Night Out", '4:00 – 7:00 PM', 'Drop the kids off for dinner, snacks and a movie. $25 per student.', 'Events.dc.html?event=pno', 'RSVP'],
+['2027-01-12', 'event', 'Campus tour for new families', '10:00 – 11:00 AM', 'Invite a family to tour classrooms and meet teachers.', 'Events.dc.html?event=tour', 'See events'],
+['2027-01-25', 'event', 'Martial arts belt check', '2:00 – 3:00 PM', 'Families are welcome to watch in the gym.', 'Events.dc.html?event=belt', 'See events'],
+['2027-02-11', 'event', 'Valentine craft day', '12:05 – 12:50 PM', 'Kids make cards during lunch. All supplies provided.', 'Events.dc.html?event=valentine', 'See events'],
+['2027-03-11', 'event', 'Science fair', '1:00 – 3:00 PM', 'Projects from every science class, judged by parent volunteers.'],
+['2027-05-19', 'event', 'Field day', '9:00 AM – 12:00 PM', 'Relay races and water games on the field. Wear sneakers.'],
+['2027-05-20', 'event', 'Spring showcase and last day', '1:00 – 2:30 PM', 'End-of-year performances and a farewell for graduating students.'],
 ['2026-12-18', 'deadline', 'Lunch orders close for January', '12:00 PM', 'Order January lunches by noon.', 'LunchOrder.dc.html', 'Order lunch'],
 ['2027-01-15', 'deadline', 'Spring registration closes', '11:59 PM', 'Renew your membership and choose spring classes.', 'Registration.dc.html', 'Register now'],
 ['2027-01-15', 'deadline', 'Spring tuition due', '11:59 PM', 'Pay spring class fees, or set up a payment plan.', 'Payments.dc.html', 'Pay now'],
 ['2027-02-19', 'deadline', 'PPC hours check-in', 'All day', 'Each family needs at least 6 spring hours signed up.', 'Volunteering.dc.html', 'Sign up for a shift'],
-['2027-03-05', 'deadline', 'Yearbook orders due', '11:59 PM', 'Order a printed yearbook for $30.', 'Resources.dc.html', 'Open resources']
+['2027-03-05', 'deadline', 'Yearbook orders due', '11:59 PM', 'Order a printed yearbook for $30.', docHref('yearbook'), 'Open the order form']
 ];
 E.forEach(([d, cat, title, time, about, href, cta]) => L.push({ iso: d, cat, title, time, about, href, cta }));
-const S = [['2026-09-14', 'Campus Setup', '7:15 – 8:15 AM', 'Daniel'], ['2026-10-08', 'Front Desk', '11:45 AM – 3:45 PM', 'Rachel'], ['2026-11-04', 'Study Hall Monitor', '7:45 AM – 1:00 PM', 'Rachel'], ['2026-12-02', 'Hallway Monitor', '7:45 AM – 1:00 PM', 'Daniel'], ['2026-12-10', 'Lunch Monitor', '11:45 AM – 1:00 PM', 'Daniel'], ['2026-12-10', 'Campus Teardown', '2:30 – 4:00 PM', 'Daniel'], ['2027-01-06', 'Lunch Monitor', '11:45 AM – 1:00 PM', 'Daniel'], ['2027-02-04', 'Study Hall Monitor', '11:45 AM – 3:00 PM', 'Rachel'], ['2027-04-22', 'Campus Teardown', '2:30 – 4:00 PM', 'Daniel'], ['2027-04-29', 'Campus Teardown', '2:30 – 4:00 PM', 'Daniel']];
+const S = shifts.map(m => [isoOf(m.mon, m.day), m.role, m.when.split(' · ')[1], m.who]);
 S.forEach(([d, role, time, who]) => L.push({ iso: d, cat: 'shift', title: role + ' · ' + who, time, about: who + ' is signed up. Sign in at the coordinator desk to get credit.', href: 'Volunteering.dc.html', cta: 'See shifts' }));
 const rank = { off: 0, deadline: 1, event: 2, shift: 3, class: 4 };
 L.sort((a, b) => a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : rank[a.cat] - rank[b.cat]);
@@ -57,14 +62,8 @@ const to = (h, mm, ap) => { h = +h; if (ap === 'PM' && h !== 12) h += 12; if (ap
 if (m.length > 4) return [to(m[1], m[2], m[3] || m[6]), to(m[4], m[5], m[6])];
 const a = to(m[1], m[2], m[3]); return [a, a];
 }
-vevent(x) {
-const d = x.iso.replace(/-/g, ''), t = this.times(x);
-const next = new Date(Date.UTC(+x.iso.slice(0, 4), +x.iso.slice(5, 7) - 1, +x.iso.slice(8, 10) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
-return ['BEGIN:VEVENT', 'UID:' + d + '-' + x.id + '@coop-prototype', 'DTSTAMP:20261215T120000Z'].concat(t ? ['DTSTART;TZID=America/Los_Angeles:' + d + 'T' + t[0] + '00', 'DTEND;TZID=America/Los_Angeles:' + d + 'T' + t[1] + '00'] : ['DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + next]).concat(['SUMMARY:' + x.title, 'LOCATION:Co-op campus', 'DESCRIPTION:' + x.about, 'END:VEVENT']);
-}
 saveIcs(list, name) {
-const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Co-op portal prototype//EN', 'X-WR-CALNAME:Co-op calendar 2026-27'].concat(...list.map(x => this.vevent(x))).concat(['END:VCALENDAR']).join('\r\n');
-try { const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); const el = document.createElement('a'); el.href = url; el.download = name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } catch (e) {}
+saveIcs(list.map(x => { const t = this.times(x) || []; return { uid: x.iso + '-' + x.title.replace(/\W+/g, ''), title: x.title, date: x.iso, start: t[0], end: t[1], about: x.about }; }), name);
 }
 renderVals() {
 const s = this.state, L = this.items();

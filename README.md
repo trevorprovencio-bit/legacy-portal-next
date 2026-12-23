@@ -37,6 +37,9 @@ src/
     shell/                Sidebar (Tailwind + kit), All screens menu
     boards/               the screens, ported from the clickable prototype
   lib/
+    store.js            what the visitor has done so far, kept in this browser tab only
+    family-bill.js, shifts.js, spring-catalog.js, class-data.js   sample data shared by several screens
+    documents.js, files.js   sample documents, and the PDF, ZIP and calendar files
     routes.ts             every screen and its URL
     dc.js                 small base class the ported screens use for state
   app/globals.css         Tailwind and the design tokens (colors, radii, shadows)

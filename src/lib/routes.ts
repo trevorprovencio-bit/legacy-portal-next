@@ -42,11 +42,17 @@ const BY_NAME: Record<string, string> = Object.fromEntries([
   ...CLASSES.map((c) => [c.board, `/classes/${c.slug}`]),
 ]);
 
+/** The page for a class, by name. Marine Biology is the one at /classes. */
+export const classPath = (cls: string) => {
+  const c = CLASSES.find((x) => x.cls === cls);
+  return c ? `/classes/${c.slug}` : '/classes';
+};
+
 /** Turn a prototype link ("Volunteering.dc.html", "Class-PE.dc.html#x") into an app route. */
 export function toRoute(href: unknown): string | undefined {
   if (href == null || href === false) return undefined;
   const h = String(href);
-  const m = /^([A-Za-z0-9-]+)\.dc\.html(#.*)?$/.exec(h);
+  const m = /^([A-Za-z0-9-]+)\.dc\.html([?#].*)?$/.exec(h);
   if (!m) return h;
   return (BY_NAME[m[1]] ?? '/') + (m[2] ?? '');
 }

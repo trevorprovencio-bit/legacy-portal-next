@@ -4,27 +4,29 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { docHref } from '@/lib/documents';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
+constructor(p) { super(p); this.state = { q: '' }; }
 renderVals() {
-const go = { 'Academic calendar 2026–27': 'Calendar.dc.html', 'Printable class schedule': 'Schedule.dc.html', 'Lunch café ordering': 'LunchOrder.dc.html' };
+const q = this.state.q.trim().toLowerCase();
+const go = { 'Academic calendar 2026–27': 'Calendar.dc.html', 'Printable class schedule': 'Schedule.dc.html', 'Lunch café ordering': 'LunchOrder.dc.html', 'TK–3rd lanyard schedule': docHref('lanyard'), 'Campus map': docHref('campus-map'), 'Yearbook orders': docHref('yearbook'), 'Membership handbook 2026–27': docHref('handbook'), 'FAQs': docHref('faqs'), 'Homeschooling options': docHref('homeschooling-options'), 'Newsletter archive': docHref('newsletters') };
 const groups = [
 { title: 'Schedules and calendars', items: [{ label: 'Academic calendar 2026–27', kind: 'Page' }, { label: 'Printable class schedule', kind: 'PDF' }, { label: 'TK–3rd lanyard schedule', kind: 'PDF' }, { label: 'Campus map', kind: 'PDF' }] },
 { title: 'Forms and orders', items: [{ label: 'Lunch café ordering', kind: 'Page' }, { label: 'Birthday package', kind: 'Form ↗' }, { label: 'Scholarship application', kind: 'Form ↗' }, { label: 'Yearbook orders', kind: 'PDF' }, { label: 'Spiritwear', kind: 'Store ↗' }] },
 { title: 'Policies and help', items: [{ label: 'Membership handbook 2026–27', kind: 'PDF' }, { label: 'FAQs', kind: 'Page' }, { label: 'How-to videos', kind: 'Videos ↗' }, { label: 'Homeschooling options', kind: 'Page' }, { label: 'Newsletter archive', kind: 'Page' }] }
 ];
-return {
-groups: groups.map(g => ({ ...g, items: g.items.map(x => ({ ...x, href: go[x.label] || (/PDF|Image|Page/.test(x.kind) ? 'DocViewer.dc.html' : '#') })) }))
-};
+const shown = groups.map(g => ({ ...g, items: g.items.filter(x => !q || (x.label + ' ' + g.title).toLowerCase().includes(q)).map(x => ({ ...x, href: go[x.label] || '#' })) })).filter(g => g.items.length);
+return { groups: shown, none: shown.length === 0, q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }) };
 }
 }
 
 export default class Resources extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { groups } = vals;
+    const { groups, none, q, onQ } = vals;
     return (
       <div className="b-Resources" style={{ display: 'contents' }}>
       <div style={{ minHeight: "940px", background: "#f3f4f7" }}>
@@ -41,7 +43,7 @@ export default class Resources extends Component {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6472" strokeWidth="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-3.5-3.5" /></svg>
-                  <input aria-label="Search resources" placeholder="Search resources" style={{ flex: "1", border: "none", outline: "none", font: "15px Inter, sans-serif" }} /></label></div>{" "}
+                  <input aria-label="Search resources" placeholder="Search resources" value={q} onChange={onQ} style={{ flex: "1", minWidth: "0", border: "none", outline: "none", font: "15px Inter, sans-serif" }} /></label></div>{" "}
               <DcLink href={"/resources/charter-packet"} className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "20px", marginTop: "32px", padding: "24px 28px", textDecoration: "none", color: "#171a33", background: "#f5f6fe", borderColor: "#d9ddfb" }}>
                 <span aria-hidden="true" style={{ width: "48px", height: "48px", flex: "none", borderRadius: "12px", background: "#5266eb", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -66,6 +68,7 @@ export default class Resources extends Component {
                             <span className="muted" style={{ fontSize: "13px" }}>{T(i?.kind)}</span></DcLink></React.Fragment>
                       ))}</section></React.Fragment>
                 ))}</div>{" "}
+              {none ? <p style={{ fontSize: "15px" }}>{"Nothing matches. Try \"calendar\", \"lunch\" or \"handbook\"."}</p> : null}{" "}
               <p className="muted" style={{ marginTop: "24px", fontSize: "14px" }}>{"Labels show what opens: a PDF, a form on another site, a store, or a page here."}</p></main></div></div></div>
       </div>
     );

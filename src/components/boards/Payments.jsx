@@ -4,17 +4,20 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { SavedCheck } from '@/components/Saved';
+import { bill, money } from '@/lib/family-bill';
+import { docHref } from '@/lib/documents';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
 renderVals() {
+const b = bill(this.shared), group = (g) => b.items.filter(x => x.group === g);
 return {
-fees: [
-{ what: 'Lunch shift, Mon Sep 21 · 30 min late', due: 'Due Oct 5', amt: '$22.50' },
-{ what: 'Lunch shift, Tue Oct 27 · missed', due: 'Due Nov 11', amt: '$56.25' },
-{ what: 'Setup shift, Mon Nov 9 · missed', due: 'Due Nov 28', amt: '$45.00' }
-]
+b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
+fees: group('fees').map(x => ({ what: x.long, due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
+status: b.since ? 'Past due since ' + b.since : b.due ? 'Due Jan 15' : 'All paid up', late: !!b.since,
+paid: (this.shared.payments || []).map(p => ({ what: 'Dec 15 · ' + p.label, amt: money(p.amt) })).reverse()
 };
 }
 }
@@ -22,7 +25,7 @@ fees: [
 export default class Payments extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { fees } = vals;
+    const { fees, b, dollars, cents, extras, status, late, paid } = vals;
     return (
       <div className="b-Payments" style={{ display: 'contents' }}>
       <div style={{ minHeight: "880px", background: "#f3f4f7" }}>
@@ -37,26 +40,27 @@ export default class Payments extends Component {
                   <section aria-label="Amount due" className="card" style={{ padding: "32px", display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "center", justifyContent: "space-between" }}>
                     <div>
                       <p className="eyebrow">{"Amount due"}</p>{" "}
-                      <p style={{ marginTop: "8px", fontSize: "48px", fontWeight: "500", letterSpacing: "-0.03em" }}>{"$248"}
-                        <span style={{ fontSize: "26px", verticalAlign: "top", lineHeight: "1.6" }}>{".75"}</span></p>{" "}
-                      <p style={{ marginTop: "8px", display: "inline-flex", alignItems: "center", height: "28px", padding: "0 12px", borderRadius: "999px", background: "#fff7e6", color: "#6b4a00", fontSize: "13px", fontWeight: "600" }}>{"Past due since Oct 5"}</p></div>{" "}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: "200px" }}>
-                      <DcLink href={"/payments/checkout"} className="btn btn-primary" style={{ minHeight: "52px", fontSize: "16px" }}>{"Pay $248.75"}</DcLink>{" "}
-                      <DcLink href={"/payments/checkout"} className="btn">{"Pay part"}</DcLink></div></section>{" "}
+                      <p style={{ marginTop: "8px", fontSize: "48px", fontWeight: "500", letterSpacing: "-0.03em" }}>{dollars}
+                        <span style={{ fontSize: "26px", verticalAlign: "top", lineHeight: "1.6" }}>{cents}</span></p>{" "}
+                      <p style={{ marginTop: "8px", display: "inline-flex", alignItems: "center", height: "28px", padding: "0 12px", borderRadius: "999px", background: late ? "#fff7e6" : "#e7f6ec", color: late ? "#6b4a00" : "#1d4d2f", fontSize: "13px", fontWeight: "600" }}>{status}</p></div>{" "}
+                    {b.due > 0 ? <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: "200px" }}>
+                      <DcLink href={"/payments/checkout"} className="btn btn-primary" style={{ minHeight: "52px", fontSize: "16px" }}>{"Pay "}{money(b.due)}</DcLink>{" "}
+                      <DcLink href={"/payments/checkout?amount=part"} className="btn">{"Pay part"}</DcLink></div> : null}</section>{" "}
                   <section aria-label="Breakdown" className="card">
                     <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"What it's for"}</h2>{" "}
                     <div style={{ marginTop: "16px" }}>
-                      <div className="line">
+                      {b.due === 0 ? <p className="muted" style={{ fontSize: "15px" }}>{"You have no charges right now."}</p> : null}
+                      {b.classes > 0 ? <div className="line">
                         <div>
                           <p style={{ fontWeight: "600" }}>{"Class registration"}</p>
                           <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"Remaining class balance · "}
                             <DcLink href={"/classes"} className="link">{"see classes"}</DcLink></p></div>
-                        <p style={{ fontWeight: "600" }}>{"$125.00"}</p></div>{" "}
-                      <div className="line">
+                        <p style={{ fontWeight: "600" }}>{money(b.classes)}</p></div> : null}{" "}
+                      {b.fees > 0 ? <div className="line">
                         <div>
                           <p style={{ fontWeight: "600" }}>{"Make-up shift fees"}</p>
                           <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"For missed or late volunteer shifts"}</p></div>
-                        <p style={{ fontWeight: "600" }}>{"$123.75"}</p></div>{" "}
+                        <p style={{ fontWeight: "600" }}>{money(b.fees)}</p></div> : null}{" "}
                       {L(fees).map((f, $index) => (
                         <React.Fragment key={$index}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "10px 0 10px 20px", fontSize: "14px" }}>
@@ -64,9 +68,14 @@ export default class Payments extends Component {
                               <p>{T(f?.what)}</p>
                               <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{T(f?.due)}</p></div>
                             <p>{T(f?.amt)}</p></div></React.Fragment>
+                      ))}{" "}
+                      {L(extras).map((x, i) => (
+                        <div className="line" key={i}>
+                          <p style={{ fontWeight: "600" }}>{x.what}</p>
+                          <p style={{ fontWeight: "600" }}>{x.amt}</p></div>
                       ))}</div>{" "}
                     <p className="muted" style={{ marginTop: "16px", fontSize: "14px" }}>{"Question about a fee? "}
-                      <DcLink href={"/messages"} className="link">{"Message the coordinators"}</DcLink></p></section></div>{" "}
+                      <DcLink href={"/messages?to=PPC%20coordinators"} className="link">{"Message the coordinators"}</DcLink></p></section></div>{" "}
                 <div style={{ flex: "1 1 300px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                   <section aria-label="Payment method" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Payment method"}</h2>{" "}
@@ -75,20 +84,25 @@ export default class Payments extends Component {
                       <span style={{ flex: "1", fontSize: "15px" }}>{"Visa ending 4242"}</span>
                       <DcLink href={"/payments/checkout"} className="link">{"Change"}</DcLink></div>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>{"Autopay class fees monthly"}
-                      <input type="checkbox" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
+                      <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
                   <section aria-label="Charter funds" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Charter funds"}</h2>{" "}
-                    <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"See which classes are billed to your charter school and what's still pending."}</p>{" "}
-                    <DcLink href={"/registration"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Charter billing status →"}</DcLink></section>{" "}
+                    <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"Have your charter school billed for spring classes when you register."}</p>{" "}
+                    <DcLink href={"/registration"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Go to spring registration →"}</DcLink></section>{" "}
                   <section aria-label="History" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"History"}</h2>{" "}
+                    {L(paid).map((x, i) => (
+                      <div className="line" key={i}>
+                        <span className="muted">{x.what}</span>
+                        <span>{x.amt}</span></div>
+                    ))}{" "}
                     <div className="line" style={{ marginTop: "12px" }}>
                       <span className="muted">{"Nov 2 · Class fees"}</span>
                       <span>{"$350.00"}</span></div>{" "}
                     <div className="line">
                       <span className="muted">{"Aug 15 · Fall registration"}</span>
                       <span>{"$700.00"}</span></div>{" "}
-                    <DcLink href={"/resources/handbook"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Download statement"}</DcLink></section></div></div></main></div></div></div>
+                    <DcLink href={docHref('statement')} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Download statement"}</DcLink></section></div></div></main></div></div></div>
       </div>
     );
   }

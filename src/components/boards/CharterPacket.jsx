@@ -4,67 +4,31 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { pdf, saveBlob, zip } from '@/lib/files';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { kid: 'Lucy', period: 'new', fmt: 'pdf', email: true, inc: { syl: true, work: true, upd: true, photos: false, hours: true }, step: 'form', pct: 0, made: [] }; }
-componentWillUnmount() { clearInterval(this.timer); }
-data() {
+constructor(p) { super(p); this.state = { kid: 'Lucy', period: 'new', fmt: 'pdf', email: true, inc: { syl: true, work: true, upd: true, photos: false, hours: true }, step: 'form', pct: 0 }; }
+componentWillUnmount() { super.componentWillUnmount(); clearInterval(this.timer); }
+// `s` is a packet's settings: the form's, or a past packet's.
+data(s = this.state) {
 const L = [['Spanish K–2', 'Sra. Ruiz', 'SpanishK2'], ['Math Games 1–3', 'Mrs. Patel', 'MathGames13'], ['Beginner Martial Arts', 'Sensei Cole', 'BeginnerMartialArts'], ['Marine Biology', 'Ms. Claire', 'MarineBiology'], ['Kidokinetics Sports Play', 'Coach Dana', 'KidokineticsSportsPlay'], ['Harmony Grove Ceramics', 'Mrs. Ortiz', 'HarmonyGroveCeramics'], ['Wonderful World of Bugs', 'Mr. Hale', 'WonderfulWorldofBugs'], ['Writing Lab', 'Mrs. Kim', 'WritingLab'], ['Second Grade', 'Mrs. Bennett', 'SecondGrade', 2], ['Countries & Cultures', 'Mrs. Nguyen', 'CountriesAndCultures'], ['Chess4Kidz', 'Mr. Lowe', 'Chess4Kidz'], ['Art: Drawing & Painting', 'Ms. Rivera', 'ArtDrawingAndPainting'], ['Study Hall', 'Mr. Grant', 'StudyHall'], ['Science Buddies', 'Mr. Hale', 'ScienceBuddies'], ['Homesteading & Gardening', 'Mrs. Avery', 'HomesteadingAndGardening'], ['Creative Storytelling', 'Mrs. Kim', 'CreativeStorytelling']];
 const O = [['Writing Workshop 6–8', 'Mrs. Kim', 'WritingWorkshop68'], ['Pre-Algebra', 'Mr. Grant', 'PreAlgebra'], ['Earth Science', 'Mr. Dunn', 'EarthScience'], ['Literature & Composition', 'Mrs. Kim', 'LiteratureAndComposition'], ['Robotics', 'Ms. Ito', 'Robotics'], ['PE', 'Coach Dana', 'PE'], ['World History', 'Mr. Webb', 'WorldHistory', 2], ['Drama Club', 'Ms. Lane', 'DramaClub']];
-const P = { new: ['New since last packet', 'Nov 14 – Dec 15', 4], month: ['December so far', 'Dec 1 – Dec 15', 2], sem: ['Whole fall semester', 'Sep 8 – Dec 15', 14] };
+const P = { new: ['New since last packet', 'Nov 14 – Dec 15', 4], month: ['December so far', 'Dec 1 – Dec 15', 2], sem: ['Whole fall semester', 'Sep 8 – Dec 15', 14], nov: ['Fall so far', 'Sep 8 – Nov 13', 10], oct: ['Fall so far', 'Sep 8 – Oct 9', 5] };
 const CT = { Lucy: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown Charter', email: 'hart@example.com' }, Owen: { name: 'Mr. Lopez', ini: 'L', role: 'Charter teacher, Anytown Charter', email: 'lopez@example.com' } };
-const s = this.state, w = P[s.period][2], inc = s.inc;
+const w = P[s.period][2], inc = s.inc;
 const list = s.kid === 'Lucy' ? L : O;
 const per = { syl: 2, work: w, upd: w, photos: w * 2 };
 const each = Object.keys(per).reduce((n, k) => n + (inc[k] ? per[k] : 0), 0);
 const classes = list.map(([name, teacher, slug, hrs]) => ({ name, teacher, slug, hrs: hrs || 1, n: each }));
 const hours = classes.reduce((n, c) => n + c.hrs, 0) * w;
 const files = classes.length * each + (inc.hours ? 1 : 0);
-const pp = (inc.syl ? 4 : 0) + (inc.work ? w : 0) + (inc.upd ? Math.ceil(w / 2) : 0) + (inc.photos ? Math.ceil(w / 2) : 0);
-return { P, CT, w, classes, hours, files, pages: classes.length * pp + (inc.hours ? 1 : 0) + 1 };
+return { P, CT, w, classes, hours, files, pages: classes.length + (inc.hours ? 1 : 0) + 1 };
 }
-fileName() { const s = this.state; return s.kid + '-Carter-' + { new: 'Nov14-Dec15', month: 'December-2026', sem: 'Fall-2026' }[s.period] + '-charter-packet.' + s.fmt; }
-pdf(pages) {
-const clean = t => String(t).replace(/[–—]/g, '-').replace(/·/g, '-').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[^\x20-\x7e]/g, '').replace(/[\\()]/g, m => '\\' + m);
-const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
-const kids = [];
-pages.forEach(lines => {
-let y = 740, body = 'BT\n';
-lines.forEach(([size, text, bold]) => { y -= size + (size > 14 ? 14 : 8); body += '/' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf 1 0 0 1 64 ' + y + ' Tm (' + clean(text) + ') Tj\n'; });
-body += 'ET';
-objs.push('<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream');
-const c = objs.length;
-objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + c + ' 0 R >>');
-kids.push(objs.length + ' 0 R');
-});
-objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
-let out = '%PDF-1.4\n'; const offs = [];
-objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
-const x = out.length;
-out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + x + '\n%%EOF';
-return new TextEncoder().encode(out);
-}
-zip(entries) {
-const T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
-const crc = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
-const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
-entries.forEach(([name, data]) => {
-const nm = enc.encode(name), c = crc(data), sz = data.length;
-const head = [0x50, 0x4b, 3, 4, ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x5b8f), ...u32(c), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)];
-parts.push(new Uint8Array(head), nm, data);
-cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x5b8f), ...u32(c), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
-off += head.length + nm.length + sz;
-});
-const cenLen = cen.reduce((n, a) => n + a.length, 0);
-const end = new Uint8Array([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(cenLen), ...u32(off), ...u16(0)]);
-return [...parts, ...cen, end];
-}
-download() {
-const s = this.state, d = this.data(), ct = d.CT[s.kid], per = d.P[s.period];
+fileName(s = this.state) { return s.kid + '-Carter-' + { new: 'Nov14-Dec15', month: 'December-2026', sem: 'Fall-2026', nov: 'Sep8-Nov13', oct: 'Sep8-Oct9' }[s.period] + '-charter-packet.' + s.fmt; }
+blob(s, fmt = s.fmt) {
+const d = this.data(s), ct = d.CT[s.kid], per = d.P[s.period];
 const grade = s.kid === 'Lucy' ? '2nd grade' : '6th grade';
 const inc = s.inc;
 const cover = [[26, 'Charter packet', 1], [14, s.kid + ' Carter - ' + grade], [12, 'Cedar Grove Co-op'], [12, per[0] + ': ' + per[1] + ', 2026'], [12, 'Prepared for ' + ct.name + ' (' + ct.role + ')'], [12, ' '], [14, 'Contents', 1]].concat(d.classes.map(c => [11, c.name + ' - ' + c.teacher + ' - ' + c.n + ' items'])).concat(inc.hours ? [[11, 'Attendance and hours log - ' + d.hours + ' class hours']] : []);
@@ -75,24 +39,19 @@ const classPage = c => [[20, c.name, 1], [12, 'Teacher: ' + c.teacher + '  -  ' 
 .concat(inc.photos ? [[13, 'Class photos (' + d.w * 2 + ')', 1], [11, 'Photos of your student only.']] : []);
 const hoursPage = [[20, 'Attendance and hours log', 1], [12, per[1] + ', 2026 - ' + d.w + ' weeks'], [12, ' ']].concat(d.classes.map(c => [11, c.name + ': ' + c.hrs * d.w + ' hours attended'])).concat([[12, ' '], [13, 'Total: ' + d.hours + ' class hours', 1]]);
 const pages = [cover].concat(d.classes.map(classPage)).concat(inc.hours ? [hoursPage] : []);
-let blob;
-if (s.fmt === 'pdf') blob = new Blob([this.pdf(pages)], { type: 'application/pdf' });
-else {
+if (fmt === 'pdf') return new Blob([pdf(pages)], { type: 'application/pdf' });
 const folder = s.kid + '-Carter-charter-packet/';
-const entries = [[folder + '00 Contents.pdf', this.pdf([cover])]].concat(d.classes.map((c, i) => [folder + String(i + 1).padStart(2, '0') + ' ' + c.name.replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim() + '.pdf', this.pdf([classPage(c)])])).concat(inc.hours ? [[folder + 'Attendance and hours.pdf', this.pdf([hoursPage])]] : []);
-blob = new Blob(this.zip(entries), { type: 'application/zip' });
+const entries = [[folder + '00 Contents.pdf', pdf([cover])]].concat(d.classes.map((c, i) => [folder + String(i + 1).padStart(2, '0') + ' ' + c.name.replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim() + '.pdf', pdf([classPage(c)])])).concat(inc.hours ? [[folder + 'Attendance and hours.pdf', pdf([hoursPage])]] : []);
+return new Blob(zip(entries), { type: 'application/zip' });
 }
-const a = document.createElement('a');
-a.href = URL.createObjectURL(blob); a.download = this.fileName();
-document.body.appendChild(a); a.click(); a.remove();
-setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
+download(s = this.state) { saveBlob(this.blob(s), this.fileName(s)); }
+preview() { window.open(URL.createObjectURL(this.blob(this.state, 'pdf')), '_blank'); }
 build() {
 clearInterval(this.timer);
 this.setState({ step: 'building', pct: 0 });
 this.timer = setInterval(() => {
 const pct = Math.min(100, this.state.pct + 7);
-if (pct >= 100) { clearInterval(this.timer); const s = this.state; this.setState({ step: 'done', pct: 100, made: [{ kid: s.kid, period: s.period, fmt: s.fmt, email: s.email }].concat(s.made) }); }
+if (pct >= 100) { clearInterval(this.timer); const s = this.state; this.setState({ step: 'done', pct: 100 }); this.share(d => ({ packets: [{ kid: s.kid, period: s.period, fmt: s.fmt, email: s.email, inc: s.inc }].concat(d.packets || []) })); }
 else this.setState({ pct });
 }, 110);
 }
@@ -103,24 +62,24 @@ const box = on => ({ on: on ? 'true' : 'false', boxBg: on ? '#5266eb' : '#ffffff
 const n = d.classes.length;
 const PARTS = [['syl', 'Syllabi and curriculum outlines', 'Course plans and unit lists from each teacher', 2 * n], ['work', 'Assignments and work samples', 'Everything assigned, plus scans of turned-in work', d.w * n], ['upd', 'Teacher updates and weekly recaps', 'What each class covered, as teachers posted it', d.w * n], ['photos', 'Class photos', 'Off by default, since group photos show other kids', d.w * 2 * n], ['hours', 'Attendance and hours log', 'Days attended and class hours per class', 1]];
 const pct = s.pct, stepText = pct < 35 ? 'Collecting files from ' + n + ' classes' : pct < 70 ? 'Adding the attendance and hours log' : s.fmt === 'pdf' ? 'Putting everything into one PDF' : 'Sorting files into a folder per class';
-const last = s.made[0];
-const histBase = [{ title: s.kid + ' · Sep 8 – Nov 13', sub: 'PDF · sent to ' + ct.name + ' on Nov 14' }, { title: s.kid + ' · Sep 8 – Oct 9', sub: 'PDF · sent to ' + ct.name + ' on Oct 10' }];
-const histNew = s.made.filter(m => m.kid === s.kid).map(m => ({ title: s.kid + ' · ' + d.P[m.period][1], sub: (m.fmt === 'pdf' ? 'PDF' : 'ZIP') + ' · ' + (m.email ? 'sent to ' + ct.name + ' today' : 'made today') }));
+const made = this.shared.packets || [], all = { syl: true, work: true, upd: true, photos: false, hours: true };
+const histBase = [{ title: s.kid + ' · Sep 8 – Nov 13', sub: 'PDF · sent to ' + ct.name + ' on Nov 14', cfg: { kid: s.kid, period: 'nov', fmt: 'pdf', inc: all } }, { title: s.kid + ' · Sep 8 – Oct 9', sub: 'PDF · sent to ' + ct.name + ' on Oct 10', cfg: { kid: s.kid, period: 'oct', fmt: 'pdf', inc: all } }];
+const histNew = made.filter(m => m.kid === s.kid).map(m => ({ cfg: m, title: s.kid + ' · ' + d.P[m.period][1], sub: (m.fmt === 'pdf' ? 'PDF' : 'ZIP') + ' · ' + (m.email ? 'sent to ' + ct.name + ' today' : 'made today') }));
 return {
 kid: s.kid, ct, total: { files: d.files, pages: d.pages }, hours: d.hours, hoursOn: s.inc.hours, classCount: n,
 kidLine: s.kid === 'Lucy' ? 'Lucy · 2nd grade' : 'Owen · 6th grade', periodRange: per[1], periodLabel: per[0] + ', ' + per[1],
 showForm: s.step === 'form', building: s.step === 'building', done: s.step === 'done', pct, stepText,
 kids: [['Lucy', 'L', '#5266eb'], ['Owen', 'O', '#0f8a6a']].map(([k, ini, dot]) => ({ label: k, ini, dot, on: s.kid === k ? 'true' : 'false', bg: s.kid === k ? '#ffffff' : 'transparent', shadow: s.kid === k ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: s.kid === k ? 600 : 500, pick: () => { clearInterval(this.timer); this.setState({ kid: k, step: 'form', pct: 0 }); } })),
-periods: Object.keys(d.P).map(k => ({ label: d.P[k][0], sub: d.P[k][1] + (k === 'new' ? ' · picks up after the Nov 14 packet' : ''), ...radio(s.period === k), pick: () => this.setState({ period: k }) })),
+periods: ['new', 'month', 'sem'].map(k => ({ label: d.P[k][0], sub: d.P[k][1] + (k === 'new' ? ' · picks up after the Nov 14 packet' : ''), ...radio(s.period === k), pick: () => this.setState({ period: k }) })),
 parts: PARTS.map(([k, label, sub, c]) => ({ label, sub, count: s.inc[k] ? c + (c === 1 ? ' file' : ' files') : 'Off', ...box(s.inc[k]), pick: () => this.setState({ inc: { ...s.inc, [k]: !s.inc[k] } }) })),
 formats: [['pdf', 'One PDF', 'Easiest to send or print'], ['zip', 'ZIP folder', 'A file per class, originals kept']].map(([k, label, sub]) => ({ label, sub, ...radio(s.fmt === k), pick: () => this.setState({ fmt: k }) })),
 emailOn: s.email ? 'true' : 'false', emailBox: s.email ? '#5266eb' : '#ffffff', emailBorder: s.email ? '1px solid #5266eb' : '2px solid #b8bdc8', emailTick: s.email ? 1 : 0,
 toggleEmail: () => this.setState({ email: !s.email }),
 build: () => this.build(), download: () => this.download(), reset: () => this.setState({ step: 'form', pct: 0 }),
-sent: !!(last && last.email), fileName: this.fileName(), fileExt: s.fmt.toUpperCase(), fileBg: s.fmt === 'pdf' ? '#d8473b' : '#5b6472',
-fileMeta: s.fmt === 'pdf' ? d.pages + ' pages · bookmarked by class' : n + ' class folders · ' + d.files + ' files',
+sent: s.email, nothing: d.files === 0, preview: () => this.preview(), fileName: this.fileName(), fileExt: s.fmt.toUpperCase(), fileBg: s.fmt === 'pdf' ? '#d8473b' : '#5b6472',
+fileMeta: s.fmt === 'pdf' ? d.pages + ' pages · one section per class' : d.pages + ' PDFs · one per class',
 rows: d.classes.map(c => ({ name: c.name, teacher: c.teacher, n: c.n, href: c.slug === 'MarineBiology' ? 'ClassPage.dc.html' : 'Class-' + c.slug + '.dc.html' })),
-history: histNew.concat(histBase).map(h => ({ ...h, download: () => this.download() }))
+history: histNew.concat(histBase).map(h => ({ ...h, download: () => this.download(h.cfg) }))
 };
 }
 }
@@ -128,7 +87,7 @@ history: histNew.concat(histBase).map(h => ({ ...h, download: () => this.downloa
 export default class CharterPacket extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { kids, showForm, periods, parts, formats, emailOn, toggleEmail, emailBox, emailBorder, emailTick, ct, build, kid, total, building, stepText, pct, done, periodLabel, classCount, fileBg, fileExt, fileName, fileMeta, sent, download, reset, history, kidLine, periodRange, rows, hoursOn, hours } = vals;
+    const { kids, showForm, periods, parts, formats, emailOn, toggleEmail, emailBox, emailBorder, emailTick, ct, build, kid, total, building, stepText, pct, done, periodLabel, classCount, fileBg, fileExt, fileName, fileMeta, sent, download, reset, history, kidLine, periodRange, rows, hoursOn, hours, nothing, preview } = vals;
     return (
       <div className="b-CharterPacket" style={{ display: 'contents' }}>
       <div style={{ minHeight: "1320px", background: "#f3f4f7" }}>
@@ -148,7 +107,7 @@ export default class CharterPacket extends Component {
                       <button onClick={v?.pick} aria-pressed={A(v?.on)} style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: "38px", padding: "0 14px 0 6px", border: "none", borderRadius: "999px", background: `${T(v?.bg)}`, boxShadow: `${T(v?.shadow)}`, font: `${T(v?.weight)} 13px Inter, sans-serif`, color: "#171a33", cursor: "pointer" }}>
                         <span aria-hidden="true" style={{ width: "26px", height: "26px", borderRadius: "50%", background: `${T(v?.dot)}`, color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: "700" }}>{T(v?.ini)}</span>{T(v?.label)}</button></React.Fragment>
                   ))}</div></div>{" "}
-              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 360px", gap: "24px", marginTop: "32px", alignItems: "start" }}>
+              <div className="stack" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(280px, 360px)", gap: "24px", marginTop: "32px", alignItems: "start" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
                   {showForm ? (<>
                     <section className="card">
@@ -201,8 +160,8 @@ export default class CharterPacket extends Component {
                       <p className="muted" style={{ marginTop: "8px", fontSize: "13px" }}>{"Charter teachers are saved on each student in "}
                         <DcLink href={"/account"}>{"Account"}</DcLink>{"."}</p>{" "}
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px", marginTop: "24px" }}>
-                        <button onClick={build} className="btn btn-primary" style={{ minHeight: "48px", padding: "0 28px", fontSize: "15px" }}>{"Build "}{T(kid)}{"'s packet"}</button>{" "}
-                        <span className="muted" style={{ fontSize: "14px" }}>{T(total?.files)}{" files · about "}{T(total?.pages)}{" pages"}</span></div></section></>) : null}{" "}
+                        <button onClick={build} disabled={nothing} className="btn btn-primary" style={{ minHeight: "48px", padding: "0 28px", fontSize: "15px" }}>{"Build "}{T(kid)}{"'s packet"}</button>{" "}
+                        <span className="muted" style={{ fontSize: "14px" }}>{T(total?.files)}{nothing ? " files · pick at least one thing to include" : " files"}</span></div></section></>) : null}{" "}
                   {building ? (<>
                     <section className="card" aria-live="polite" style={{ padding: "40px 32px" }}>
                       <p style={{ fontSize: "20px", fontWeight: "600" }}>{"Building "}{T(kid)}{"'s packet…"}</p>{" "}
@@ -233,7 +192,7 @@ export default class CharterPacket extends Component {
                         <button onClick={download} className="btn btn-primary" style={{ minHeight: "48px", padding: "0 24px", fontSize: "15px" }}>
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg>{"Download "}{T(fileExt)}</button>{" "}
-                        <DcLink href={"/resources/handbook"} className="btn" style={{ minHeight: "48px" }}>{"Preview"}</DcLink>{" "}
+                        <button onClick={preview} className="btn" style={{ minHeight: "48px" }}>{"Preview"}</button>{" "}
                         <button onClick={reset} className="btn" style={{ minHeight: "48px", borderColor: "transparent", color: "#4555d9" }}>{"Make another"}</button></div>{" "}
                       <p className="muted" style={{ marginTop: "20px", fontSize: "13px", lineHeight: "1.5" }}>{"Saved to past packets below. Next time, \"New since last packet\" picks up where this one ends."}</p></section></>) : null}{" "}
                   <section className="card" style={{ padding: "20px 28px" }}>
@@ -244,7 +203,7 @@ export default class CharterPacket extends Component {
                           <span style={{ flex: "1" }}>
                             <span style={{ display: "block", fontSize: "15px", fontWeight: "500" }}>{T(h?.title)}</span>
                             <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(h?.sub)}</span></span>{" "}
-                          <button onClick={download} className="btn" style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{"Download"}</button></div></React.Fragment>
+                          <button onClick={h?.download} className="btn" style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{"Download"}</button></div></React.Fragment>
                     ))}</section></div>{" "}
                 <aside className="card" aria-label="What's inside" style={{ position: "sticky", top: "88px", padding: "24px" }}>
                   <p className="eyebrow">{"What's inside"}</p>{" "}

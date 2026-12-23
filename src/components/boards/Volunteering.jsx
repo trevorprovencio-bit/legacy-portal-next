@@ -4,74 +4,35 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { SavedCheck } from '@/components/Saved';
+import { bill } from '@/lib/family-bill';
+import { calFor } from '@/lib/shift-calendar';
+import { FALL, isoOf, myShifts, openShifts, signUp, toggleOffer } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { calMenu: null, calMonth: null, pickEv: null, term: 'spring', filter: 'all', ask: null, added: [], cal: {}, swapped: {}, took: false, showAll: false };
+this.state = { calMenu: null, calMonth: null, pickEv: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false };
 }
 renderVals() {
 const s = this.state;
-const fall = [
-{ id: 'f1', mon: 'SEP', day: '14', role: 'Campus Setup', when: 'Mon · 7:15 – 8:15 AM', who: 'Daniel', hrs: 1 },
-{ id: 'f2', mon: 'OCT', day: '8', role: 'Front Desk', when: 'Thu · 11:45 AM – 3:45 PM', who: 'Rachel', hrs: 4 },
-{ id: 'f3', mon: 'NOV', day: '4', role: 'Study Hall Monitor', when: 'Wed · 7:45 AM – 1:00 PM', who: 'Rachel', hrs: 5.25 },
-{ id: 'f4', mon: 'DEC', day: '2', role: 'Hallway Monitor', when: 'Wed · 7:45 AM – 1:00 PM', who: 'Daniel', hrs: 5.25 },
-{ id: 'f5', mon: 'DEC', day: '10', role: 'Lunch Monitor', when: 'Thu · 11:45 AM – 1:00 PM', who: 'Daniel', hrs: 1.25 },
-{ id: 'f6', mon: 'DEC', day: '10', role: 'Campus Teardown', when: 'Thu · 2:30 – 4:00 PM', who: 'Daniel', hrs: 1.5 }
-];
-const spring = [
-{ id: 's1', mon: 'JAN', day: '6', role: 'Lunch Monitor', when: 'Wed · 11:45 AM – 1:00 PM', who: 'Daniel', hrs: 1.25 },
-{ id: 's2', mon: 'FEB', day: '4', role: 'Study Hall Monitor', when: 'Thu · 11:45 AM – 3:00 PM', who: 'Rachel', hrs: 3.25 },
-{ id: 's3', mon: 'APR', day: '22', role: 'Campus Teardown', when: 'Thu · 2:30 – 4:00 PM', who: 'Daniel', hrs: 1.5 },
-{ id: 's4', mon: 'APR', day: '29', role: 'Campus Teardown', when: 'Thu · 2:30 – 4:00 PM', who: 'Daniel', hrs: 1.5 }
-];
-const pool = [
-{ id: 'o1', role: 'Front Desk', date: 'Tue, Mar 16', mon: 'MAR', day: '16', dow: 'Tue', time: '11:45 AM – 3:45 PM', hrs: 4, am: false },
-{ id: 'o2', role: 'Study Hall Monitor', date: 'Thu, Mar 18', mon: 'MAR', day: '18', dow: 'Thu', time: '11:45 AM – 3:45 PM', hrs: 4, am: false },
-{ id: 'o3', role: 'Campus Setup', date: 'Mon, Mar 22', mon: 'MAR', day: '22', dow: 'Mon', time: '7:15 – 8:15 AM', hrs: 1, am: true },
-{ id: 'o4', role: 'Hallway Monitor', date: 'Mon, Mar 22', mon: 'MAR', day: '22', dow: 'Mon', time: '7:45 AM – 1:00 PM', hrs: 5.25, am: true },
-{ id: 'o5', role: 'Study Hall Monitor', date: 'Wed, Mar 24', mon: 'MAR', day: '24', dow: 'Wed', time: '7:45 AM – 1:00 PM', hrs: 5.25, am: true },
-{ id: 'o6', role: 'Lunch Monitor', date: 'Tue, Mar 30', mon: 'MAR', day: '30', dow: 'Tue', time: '11:45 AM – 1:00 PM', hrs: 1.25, am: false },
-{ id: 'o7', role: 'Campus Teardown', date: 'Wed, Mar 31', mon: 'MAR', day: '31', dow: 'Wed', time: '2:30 – 4:00 PM', hrs: 1.5, am: false },
-{ id: 'o8', role: 'Library Helper', date: 'Thu, Apr 1', mon: 'APR', day: '1', dow: 'Thu', time: '8:30 – 10:00 AM', hrs: 1.5, am: true },
-{ id: 'o9', role: 'Front Desk', date: 'Mon, Apr 5', mon: 'APR', day: '5', dow: 'Mon', time: '7:45 – 11:45 AM', hrs: 4, am: true },
-{ id: 'o10', role: 'Lunch Monitor', date: 'Thu, Apr 8', mon: 'APR', day: '8', dow: 'Thu', time: '11:45 AM – 1:00 PM', hrs: 1.25, am: false }
-];
-const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
-const to24 = (t, mer) => { const m = /(\d+):(\d+)\s*(AM|PM)?/.exec(t); let h = +m[1]; const ap = m[3] || mer; if (ap === 'PM' && h !== 12) h += 12; if (ap === 'AM' && h === 12) h = 0; return String(h).padStart(2, '0') + m[2]; };
-const span = (str) => { const parts = str.split('–').map(x => x.trim()); const endMer = (/(AM|PM)/.exec(parts[1]) || [])[1]; return [to24(parts[0], endMer), to24(parts[1], endMer)]; };
-const isoOf = (mon, day) => { const m = MON[mon]; return (m >= 7 ? 2026 : 2027) + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'); };
-const calFor = (role, iso, timeStr) => {
-const [a, b] = span(timeStr);
-const d = iso.replace(/-/g, '');
-const title = 'Volunteer shift: ' + role;
-const note = 'Sign in at the coordinator desk to get credit.';
-const google = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + d + 'T' + a + '00/' + d + 'T' + b + '00&ctz=America/Los_Angeles&details=' + encodeURIComponent(note) + '&location=' + encodeURIComponent('Co-op campus');
-const ics = () => {
-const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Co-op portal prototype//EN', 'BEGIN:VEVENT', 'UID:' + d + a + '-' + role.replace(/\W/g, '') + '@prototype', 'DTSTAMP:20261215T120000Z', 'DTSTART;TZID=America/Los_Angeles:' + d + 'T' + a + '00', 'DTEND;TZID=America/Los_Angeles:' + d + 'T' + b + '00', 'SUMMARY:' + title, 'LOCATION:Co-op campus', 'DESCRIPTION:' + note, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-try { const url = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); const el = document.createElement('a'); el.href = url; el.download = role.replace(/\W+/g, '-') + '-' + d + '.ics'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } catch (e) {}
-};
-return { google, ics, start: a };
-};
+const d = this.shared, offered = d.offered || {}, pool = openShifts(d);
 const fmt = (h) => (Math.round(h * 100) / 100).toString();
 const isFall = s.term === 'fall';
-let mine = isFall ? fall : spring.concat(s.added);
-if (!isFall && s.took) mine = mine.concat([{ id: 'sw', mon: 'FEB', day: '10', role: 'Hallway Monitor', when: 'Wed · 7:45 AM – 1:00 PM', who: 'Daniel', hrs: 5.25 }]);
+const mine = isFall ? FALL : myShifts(d);
 const sum = (who) => mine.filter(m => !who || m.who === who).reduce((a, m) => a + m.hrs, 0);
 const total = sum();
-const taken = s.added.map(a => a.src);
 const match = (o) => s.filter === 'all' || (s.filter === 'mw' && (o.dow === 'Mon' || o.dow === 'Wed')) || (s.filter === 'tt' && (o.dow === 'Tue' || o.dow === 'Thu')) || (s.filter === 'short' && o.hrs < 2) || (s.filter === 'am' && o.am) || (s.filter === 'pm' && !o.am);
-const list = pool.filter(o => !taken.includes(o.id) && match(o));
+const list = pool.filter(match);
 const shown = s.showAll ? list : list.slice(0, 5);
-const add = (o, who) => this.setState({ ask: null, added: s.added.concat([{ id: 'a' + o.id, src: o.id, mon: o.mon, day: o.day, role: o.role, when: o.dow + ' · ' + o.time, who, hrs: o.hrs }]) });
+const add = (o, who) => { this.setState({ ask: null }); this.share(x => signUp(x, o.id, who)); };
 const chips = [['all', 'All'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
 const mi = s.calMonth == null ? 0 : Math.max(0, Math.min(3, s.calMonth));
 const [cy, cm] = months[mi];
-const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: m.when.split('·')[1].trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.filter(o => !taken.includes(o.id)).map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
+const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: m.when.split('·')[1].trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
 const first = new Date(cy, cm, 1), last = new Date(cy, cm + 1, 0).getDate();
 const cells = [];
 let lead = (first.getDay() + 6) % 7; if (lead > 4) lead = 0;
@@ -96,7 +57,7 @@ upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
 parentAHrs: fmt(sum('Daniel')) + ' hrs', parentBHrs: fmt(sum('Rachel')) + ' hrs',
 mine: mine.map(m => ({ ...m, canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added ✓' : 'Calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
-  swapLabel: s.swapped[m.id] ? 'Offered' : 'Swap', swap: () => this.setState({ swapped: { ...s.swapped, [m.id]: !s.swapped[m.id] } }) })),
+  swapLabel: offered[m.id] ? 'Offered ✓' : 'Swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
   asking: s.ask === o.id, idle: s.ask !== o.id,
@@ -104,7 +65,9 @@ open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o
   forDaniel: () => add(o, 'Daniel'), forRachel: () => add(o, 'Rachel') })),
 openCount: list.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
-swapOpen: !s.took, swapTaken: s.took, takeSwap: () => this.setState({ took: true, term: 'spring' })
+swapOpen: !d.took, swapTaken: !!d.took, takeSwap: () => { this.share({ took: true }); this.setState({ term: 'spring' }); },
+myOffers: myShifts(d).filter(m => offered[m.id]).map(m => ({ title: m.role + ' · ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day, sub: m.when + ' · ' + m.who, back: () => this.share(x => toggleOffer(x, m.id)) })),
+feeCount: bill(d).feeCount
 };
 }
 }
@@ -112,7 +75,7 @@ swapOpen: !s.took, swapTaken: s.took, takeSwap: () => this.setState({ took: true
 export default class Volunteering extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken } = vals;
+    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "2180px", background: "#f3f4f7" }}>
@@ -252,20 +215,27 @@ export default class Volunteering extends Component {
                       {swapOpen ? (<>
                         <button className="btn" onClick={takeSwap} style={{ marginTop: "12px", width: "100%" }}>{"Take this shift"}</button></>) : null}{" "}
                       {swapTaken ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now. Amanda and the coordinators were notified."}</p></>) : null}</div></section>{" "}
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now. Amanda and the coordinators were notified."}</p></>) : null}</div>{" "}
+                    {L(myOffers).map((o, i) => (
+                      <div key={i} style={{ marginTop: "12px", padding: "16px", borderRadius: "12px", border: "1px solid #c9cff5", background: "#f5f6fe" }}>
+                        <p style={{ fontSize: "15px", fontWeight: "600" }}>{o.title}</p>{" "}
+                        <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{o.sub}</p>{" "}
+                        <p style={{ marginTop: "8px", fontSize: "13px" }}>{"Offered by you. It stays yours until another parent takes it."}</p>{" "}
+                        <button className="btn" onClick={o.back} style={{ marginTop: "12px", width: "100%" }}>{"Take it back"}</button></div>
+                    ))}</section>{" "}
                   <section aria-label="Reminders" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Reminders"}</h2>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", marginTop: "8px", fontSize: "15px" }}>{"Email 3 days before"}
-                      <input type="checkbox" defaultChecked={true} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
+                      <SavedCheck id="email3" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", borderTop: "1px solid #eef0f3", fontSize: "15px" }}>{"Text the day before"}
-                      <input type="checkbox" defaultChecked={true} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
+                      <SavedCheck id="text1" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
                   <section aria-label="Good to know" className="card" style={{ background: "#f7f7f9", borderColor: "#eceef2" }}>
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Good to know"}</h2>{" "}
                     <ul style={{ margin: "12px 0 0", paddingLeft: "18px", fontSize: "14px", lineHeight: "1.7", color: "#374151" }}>
                       <li>{"Sign in at the coordinator desk to get credit."}</li>{" "}
                       <li>{"15+ min late: make up one equal shift."}</li>{" "}
                       <li>{"Missed: make it up, plus one extra shift."}</li></ul>{" "}
-                    <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"3 make-up fees on your account →"}</DcLink></section></div></div></main></div></div></div>
+                    {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account →" : " make-up fees on your account →"}</DcLink> : null}</section></div></div></main></div></div></div>
       </div>
     );
   }

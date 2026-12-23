@@ -4,6 +4,7 @@
 // `setState` updates `this.state` right away (code reads it back in the same handler) and re-renders.
 import React from 'react';
 import { toRoute } from './routes';
+import { getStore, loadStore, share, subscribe } from './store';
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
@@ -12,8 +13,26 @@ export class DCLogic extends React.Component {
     super(props);
     this.state = {};
   }
+  // Screens that add their own componentDidMount or componentWillUnmount call super first.
+  componentDidMount() {
+    this.unsubscribe = subscribe(() => this.forceUpdate());
+    loadStore();
+    // A child such as the top bar may have loaded the saved data before this screen subscribed.
+    this.forceUpdate();
+  }
+  componentWillUnmount() {
+    this.unsubscribe();
+  }
+  /** What the visitor has done on any screen (see store.js). `share` changes it. */
+  get shared() {
+    return getStore();
+  }
+  share(patch) {
+    share(patch);
+  }
   setState(patch) {
     const u = typeof patch === 'function' ? patch(this.state, this.props) : patch;
+    // eslint-disable-next-line react/no-direct-mutation-state -- on purpose, see the note at the top
     this.state = { ...this.state, ...u };
     super.setState((prev, props) => (typeof patch === 'function' ? patch(prev, props) : patch));
   }

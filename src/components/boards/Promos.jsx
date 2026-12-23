@@ -16,7 +16,7 @@ export default class Promos extends Component {
     const {  } = vals;
     return (
       <div className="b-Promos" style={{ display: 'contents' }}>
-      <div style={{ width: "1280px", height: "1830px", boxSizing: "border-box", padding: "64px 72px", background: "#f3f4f7" }}>
+      <div style={{ maxWidth: "1280px", boxSizing: "border-box", padding: "clamp(24px, 5vw, 64px) clamp(16px, 5.6vw, 72px)", background: "#f3f4f7" }}>
         <p style={{ fontSize: "13px", fontWeight: "500", color: "#3a47b8" }}>{"Design system · Marketing"}</p>{" "}
         <h1 style={{ marginTop: "8px", fontSize: "36px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Promo kit"}</h1>{" "}
         <p className="muted" style={{ marginTop: "10px", maxWidth: "680px", fontSize: "16px", lineHeight: "1.6" }}>{"Cedar Grove keeps its banners, flyers and promos, in five set places. Each one has a job and a limit, so promotions get noticed without pushing parents' tasks off the screen."}</p>{" "}

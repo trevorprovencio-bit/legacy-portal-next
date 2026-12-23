@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   output: 'export',
   basePath,
   trailingSlash: true,
+  devIndicators: false, // the dev badge would sit on top of the All screens button
   images: { unoptimized: true },
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   turbopack: {

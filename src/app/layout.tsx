@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './boards.css';
+import Notice from '@/components/shell/Notice';
 import ScreensMenu from '@/components/shell/ScreensMenu';
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
+        <Notice />
         <ScreensMenu />
       </body>
     </html>
