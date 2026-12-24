@@ -118,7 +118,7 @@ export default class Registration extends Component {
               {s1 ? (<>
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"How will your family volunteer?"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Every family helps run the co-op. Pick the hours that match your students' classes, or pay instead."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Every family helps run the co-op. A track is the pair of days your students come: Monday and Wednesday, or Tuesday and Thursday. Pick the hours that match, or pay instead."}</p>{" "}
                   <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "20px" }} role="radiogroup" aria-label="Volunteer hours">
                     {L(tracks).map((k, $index) => (
                       <React.Fragment key={$index}>

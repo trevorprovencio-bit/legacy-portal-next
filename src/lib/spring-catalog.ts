@@ -26,7 +26,7 @@ const REG_START: Registration = { step: 0, track: 1, picks: coop.family.springPi
 /** A new family starts with nothing picked. They gave an emergency contact when they joined. */
 const NEW_START: Registration = { ...REG_START, picks: {}, contacts: true };
 export const regOf = (d: Shared): Registration => ({ ...(d.isNew ? NEW_START : REG_START), ...d.reg });
-export const tracksOf = (d: Shared): [string, string, number][] => [['12 hours', 'If your students take classes in one track', 0], ['18 hours', 'If they take classes in both tracks. Most families pick this.', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
+export const tracksOf = (d: Shared): [string, string, number][] => [['12 hours', 'For one track: your students come Mon/Wed or Tue/Thu', 0], ['18 hours', 'For both tracks: they come Mon/Wed and Tue/Thu. Most families pick this.', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
 
 /** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed. */
 export function pickedClasses(d: Shared, kid?: string): Booked[] {

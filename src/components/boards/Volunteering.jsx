@@ -132,7 +132,7 @@ export default class Volunteering extends Component {
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#5266eb" }}></span>{"Completed"}</span>}{" "}
                     {upPct === "0%" ? null : <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#b9c1f6" }}></span>{"Signed up"}</span>}{" "}
-                    <span>{"12 hours if your students take classes in one track, 18 for both"}</span></div></div>{" "}
+                    <span>{"12 hours for one track (Mon/Wed or Tue/Thu), 18 for both"}</span></div></div>{" "}
                 <div style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{parentA}</p>
