@@ -84,7 +84,7 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
                   <div><p className="font-semibold">Office note</p><p className="muted">{f.note || 'None'}</p></div>
                 </div>
                 {f.id === 'carter' && (d.forms ?? []).length > 0 && <div className="mt-5 text-sm"><p className="font-semibold">Forms sent in</p>{(d.forms ?? []).map((x, i) => <p key={i} className="muted" style={{ marginTop: 4 }}>{x.form} · {x.about}</p>)}</div>}
-                {f.id === 'newcomer' ? <p className="muted mt-5 text-sm">This family keeps its own details up to date under Account.</p> : <button type="button" className="btn mt-5" onClick={() => setDraft(f)}>Edit record</button>}
+                {f.id === 'new-family' ? <p className="muted mt-5 text-sm">This family keeps its own details up to date under Account.</p> : <button type="button" className="btn mt-5" onClick={() => setDraft(f)}>Edit record</button>}
               </>}</div>}
             </div>
           );

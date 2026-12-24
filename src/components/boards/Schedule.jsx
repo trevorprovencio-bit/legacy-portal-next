@@ -68,13 +68,13 @@ class Schedule extends Component {
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{eyebrow}</p></div>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <KidSwitch />{" "}
-                  <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />{" "}
+                  {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}{" "}
                   {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
                   <h2 style={{ fontSize: "18px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? (isNew ? "Choose " : "Renew your membership, then choose ") + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? isNew ? "Register to fill " + kid + "'s week." : "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
                   <DcLink href={"/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "28px 0 16px" }}>

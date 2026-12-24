@@ -27,7 +27,7 @@ export default function ScreensMenu() {
       </button>
       {open && (
         <nav id="screens-panel" aria-label="All screens" className="screens-panel fixed bottom-[72px] left-4 z-[1000] max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-line bg-panel p-3 shadow-[0_16px_40px_rgba(23,26,51,0.18)]">
-          {joined && !path.startsWith('/admin') && (
+          {joined && !/^\/(admin|teacher)/.test(path) && (
             <div className="mb-1 rounded-lg bg-surface px-3 py-2.5 text-sm">
               <p className="m-0 font-semibold">Signed in as the {familyName(d)} family</p>
               <DcLink href="/" onClick={() => { signInAs(d.isNew ? 'carter' : 'new'); setOpen(false); }} className="inline-flex min-h-9 items-center font-medium text-brand-ink no-underline">

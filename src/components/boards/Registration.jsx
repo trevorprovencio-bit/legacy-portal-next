@@ -125,7 +125,7 @@ export default class Registration extends Component {
                       <div role="tablist" aria-label="Day" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
                         {L(days).map((d, $index) => (
                           <React.Fragment key={$index}>
-                            <button role="tab" aria-selected={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "40px", padding: "0 16px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
+                            <button role="tab" aria-selected={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "40px", padding: "0 11px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
                         ))}</div>{" "}
                       <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#374151" }}>
                         <input type="checkbox" checked={gradeOnly} onChange={toggleGrade} style={{ width: "18px", height: "18px", accentColor: "#5266eb" }} />{"Only classes for " + kid.grade}</label></div>{" "}

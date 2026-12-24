@@ -35,7 +35,7 @@ export const storedFamilies = (d: Shared) => d.families ?? [{ id: 'carter', name
 const newcomerOf = (d: Shared): Shared | null => (d.newcomer ? { dates: d.dates, catalog: d.catalog, regSetup: d.regSetup, ...d.newcomer, isNew: true } : null);
 export function familiesOf(d: Shared): Family[] {
   const n = newcomerOf(d);
-  const joined: Family[] = n ? [{ id: 'newcomer', name: familyName(n), parents: n.family ?? [], address: String(n.saved?.address ?? ''), students: kidsOf(n).map(({ name, grade }) => ({ name, grade })), hours: hoursOf(myShifts(n)), spring: !!n.reg?.done, note: 'New family, joined online Dec 15' }] : [];
+  const joined: Family[] = n ? [{ id: 'new-family', name: familyName(n), parents: n.family ?? [], address: String(n.saved?.address ?? ''), students: kidsOf(n).map(({ name, grade }) => ({ name, grade })), hours: hoursOf(myShifts(n)), spring: !!n.reg?.done, note: 'New family, joined online Dec 15' }] : [];
   return [...joined, ...storedFamilies(d)].map((x) => x.id !== 'carter' ? x : {
     ...x, parents: d.family ?? CARTERS, address: String(d.saved?.address ?? CARTER_ADDRESS), students: kidsOf(d).map(({ name, grade }) => ({ name, grade })), hours: hoursOf(myShifts(d)), spring: !!d.reg?.done,
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -60,8 +60,8 @@ export function invoicesOf(d: Shared): InvoiceRow[] {
   const gifts: InvoiceRow[] = (d.donations ?? []).map((g, i) => ({ id: 'CG-D' + (101 + i), family: 'carter', what: 'Donation: ' + g.fund.toLowerCase(), amt: g.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
   const n = newcomerOf(d), nb = n && bill(n);
   const joined: InvoiceRow[] = n && nb ? [
-    ...(nb.due > 0 ? [{ id: 'CG-1101', family: 'newcomer', what: 'Portal balance: ' + nb.items.length + (nb.items.length === 1 ? ' charge' : ' charges'), amt: nb.due, due: '2027-01-15', status: 'Due' as const }] : []),
-    ...(n.payments ?? []).map((p, i) => ({ id: receiptNo(n, i), family: 'newcomer', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' as const })),
+    ...(nb.due > 0 ? [{ id: 'CG-1101', family: 'new-family', what: 'Portal balance: ' + nb.items.length + (nb.items.length === 1 ? ' charge' : ' charges'), amt: nb.due, due: '2027-01-15', status: 'Due' as const }] : []),
+    ...(n.payments ?? []).map((p, i) => ({ id: receiptNo(n, i), family: 'new-family', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' as const })),
   ] : [];
   return [...carter, ...joined, ...storedInvoices(d).filter((x) => x.family !== 'carter').map((x): InvoiceRow => ({ ...x, status: x.paid ? 'Paid' : x.due < TODAY ? 'Past due' : 'Due' })), ...paid, ...gifts];
 }

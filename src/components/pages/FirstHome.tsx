@@ -19,15 +19,15 @@ const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-brand
 function StepRow({ step, next }: { step: Step; next: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-0 border-t border-solid border-line py-4">
-      <span aria-hidden="true" className={'flex h-8 w-8 flex-none items-center justify-center rounded-full ' + (step.done ? 'bg-success-soft text-success' : 'border-2 border-solid border-line-strong')}>
+      <span aria-hidden="true" className={'box-border flex h-8 w-8 flex-none items-center justify-center rounded-full ' + (step.done ? 'bg-success-soft text-success' : 'border-2 border-solid border-line-strong')}>
         {step.done && <Icon d={ICONS.tick} size={16} strokeWidth={2.6} />}
       </span>
-      <span className="min-w-0 flex-[1_1_200px]">
+      <span className={'min-w-0 ' + (step.done ? 'flex-1' : 'flex-[1_1_200px]')}>
         <span className="block text-base font-medium">{step.title}{step.optional && <span className="font-normal text-ink-muted"> (optional)</span>}{step.done && <span className="sr-only">, done</span>}</span>
         <span className="mt-0.5 block text-sm text-ink-muted">{step.sub}</span>
       </span>
       {step.done
-        ? <DcLink href={step.href} className={LINK + ' max-sm:ml-12'}>{step.cta}</DcLink>
+        ? <DcLink href={step.href} className={LINK + ' flex-none'}>{step.cta}</DcLink>
         : <ButtonLink href={step.href} variant={next ? 'primary' : 'secondary'} className="max-sm:ml-12">{step.cta}</ButtonLink>}
     </li>
   );
@@ -41,12 +41,28 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
   const coming = coopDates(d).filter((x) => x.type === 'event' && x.date > TODAY && x.id !== 'spring').slice(0, 3);
   const when = start ? weekday(start) + ', ' + shortDay(start) : '';
 
+  // Once everything is done, the first day matters more than the list, so it moves to the top.
+  const firstDay = (
+    <Card className="max-sm:p-5">
+      <h2 className={H2}>The first day</h2>
+      <p className="mt-3 mb-0 text-[22px] font-medium tracking-[-0.01em]">{when}</p>
+      {first.length ? first.map((f) => (
+        <div key={f.kid} className="mt-4 border-0 border-t border-solid border-line pt-4">
+          <p className="m-0 text-[15px] font-medium">{f.kid} starts at {f.arrive}{f.date !== start && ' on ' + dayText(f.date)}</p>
+          <p className="mt-1 mb-0 text-sm text-ink-muted">{listNames(f.classes.map((c) => c.name))}</p>
+        </div>
+      )) : <p className="mt-2 mb-0 text-sm text-ink-muted">Class times show here once you register.</p>}
+      <p className="mt-4 mb-2 border-0 border-t border-solid border-line pt-4 text-sm text-ink-muted">Drop-off opens at 8:30 AM. Pick up lanyards at the front desk.</p>
+      <div className="flex flex-wrap gap-x-5"><DcLink href={docHref('campus-map')} className={LINK}>Campus map</DcLink><DcLink href="/resources/handbook" className={LINK}>Handbook</DcLink></div>
+    </Card>
+  );
   const body = (
     <>
       <h1 className="m-0 text-[28px] font-medium tracking-[-0.02em] sm:text-[32px]">{ready ? 'You’re ready' : 'Welcome'}, {parentNames(d)[0]}</h1>
       <p className="mt-2 mb-0 text-base text-ink-muted">{ready ? `Everything is set for ${names}.` : `Here’s how to get ${names} ready for spring.`}</p>
       <div className="mt-8 flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-6 max-sm:flex-[1_1_100%]">
+          {ready && firstDay}
           <Card className="max-sm:p-5">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className={H2}>Before the first day</h2>
@@ -63,18 +79,7 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
           )}
         </div>
         <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-6 max-sm:flex-[1_1_100%]">
-          <Card className="max-sm:p-5">
-            <h2 className={H2}>The first day</h2>
-            <p className="mt-3 mb-0 text-[22px] font-medium tracking-[-0.01em]">{when}</p>
-            {first.length ? first.map((f) => (
-              <div key={f.kid} className="mt-4 border-0 border-t border-solid border-line pt-4">
-                <p className="m-0 text-[15px] font-medium">{f.kid} starts at {f.arrive}{f.date !== start && ' on ' + dayText(f.date)}</p>
-                <p className="mt-1 mb-0 text-sm text-ink-muted">{listNames(f.classes.map((c) => c.name))}</p>
-              </div>
-            )) : <p className="mt-2 mb-0 text-sm text-ink-muted">Class times show here once you register.</p>}
-            <p className="mt-4 mb-2 border-0 border-t border-solid border-line pt-4 text-sm text-ink-muted">Drop-off opens at 8:30 AM. Pick up lanyards at the front desk.</p>
-            <div className="flex flex-wrap gap-x-5"><DcLink href={docHref('campus-map')} className={LINK}>Campus map</DcLink><DcLink href="/resources/handbook" className={LINK}>Handbook</DcLink></div>
-          </Card>
+          {!ready && firstDay}
           <Card className="max-sm:p-5">
             <h2 className={H2}>Meet other families</h2>
             {coming.map((x) => (

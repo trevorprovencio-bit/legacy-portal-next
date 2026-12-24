@@ -13,7 +13,7 @@ constructor(p) { super(p); this.state = { paid: null }; }
 renderVals() {
 const b = bill(this.shared), past = this.shared.payments || [];
 return {
-payWith: this.shared.isNew ? 'Pay with sample card' : 'Pay with Visa 4242', due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
+isNew: !!this.shared.isNew, payWith: this.shared.isNew ? 'Pay with sample card' : 'Pay with Visa 4242', due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
 items: b.items.map(x => ({ label: x.label, amt: money(x.left) })), past: past.map(p => ({ label: 'Dec 15 · ' + p.label, amt: money(p.amt) })).reverse(),
 pay: () => { this.setState({ paid: { amt: money(b.due), receipt: receiptNo(this.shared, past.length) } }); this.share(d => ({ payments: (d.payments || []).concat({ amt: b.due, label: 'Payment' }) })); }
 };
@@ -23,7 +23,7 @@ pay: () => { this.setState({ paid: { amt: money(b.due), receipt: receiptNo(this.
 export default class MobilePay extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { payWith, due, pay, done, amount, since, clear, items, past } = vals;
+    const { isNew, payWith, due, pay, done, amount, since, clear, items, past } = vals;
     return (
       <div className="b-MobilePay" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -55,12 +55,13 @@ export default class MobilePay extends Component {
                 <span className="muted">{x.label}</span>
                 <span>{x.amt}</span></div>
             ))}{" "}
+            {isNew ? (past.length ? null : <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{"Payments and receipts will show here."}</p>) : <>
             <div className="line">
               <span className="muted">{"Nov 2 · Class fees"}</span>
               <span>{"$350.00"}</span></div>{" "}
             <div className="line">
               <span className="muted">{"Aug 15 · Fall registration"}</span>
-              <span>{"$700.00"}</span></div></section></div>{" "}
+              <span>{"$700.00"}</span></div></>}</section></div>{" "}
         <PhoneTabs active="pay" /></div>
       </div>
     );

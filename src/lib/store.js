@@ -5,7 +5,7 @@
 // Two families can use the portal: the Carters (the sample data) and one new family that joined at /join.
 // While the new family is signed in, screens get the co-op's own data plus only that family's data, marked `isNew`.
 const KEY = 'cedar-grove-demo';
-const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices'];
+const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching'];
 let data = {};
 let view = data;
 let loaded = false;

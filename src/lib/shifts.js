@@ -1,5 +1,5 @@
 // Volunteer shifts (sample data) and the family's own list, used by the web and phone screens.
-import { dateById, shortDay, weekday } from './co-op-dates';
+import { dateById, shortDay, timesOf, weekday } from './co-op-dates';
 import { parentNames } from './who';
 
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
@@ -44,5 +44,27 @@ export function myShifts(d) {
 export const fallShifts = (d) => (d.isNew ? [] : FALL);
 export const openShifts = (d) => POOL.filter((o) => !(d.added || []).some((a) => a.src === o.id));
 export const hoursOf = (list) => Math.round(list.reduce((a, m) => a + m.hrs, 0) * 100) / 100;
+export const undoSignUp = (d, src) => ({ added: (d.added || []).filter((a) => a.src !== src), offered: { ...(d.offered || {}), ['a' + src]: false } });
+export const undoSwap = (d) => ({ took: false, offered: { ...(d.offered || {}), sw: false } });
+
+/** Hours a family owes each semester with students in both tracks. */
+export const GOAL = 18;
+const plural = (h) => h + (h === 1 ? ' hour' : ' hours');
+/** One line on where the family stands, e.g. "6.5 hours to go." `done` once they have enough. */
+export function hoursNote(hours) {
+  const left = Math.round((GOAL - hours) * 100) / 100;
+  if (left > 0) return { done: false, text: plural(left) + ' to go.' };
+  return { done: true, text: 'You have enough hours for spring' + (left < 0 ? ', with ' + plural(-left) + ' to spare.' : '.') };
+}
+
+/** The shift this parent already has that overlaps the given one, if any. One ending as the other starts is fine. */
+export function clashWith(list, { id, mon, day, time }, who) {
+  const span = timesOf(time);
+  return list.find((m) => {
+    if (m.who !== who || m.id === id || m.mon !== mon || m.day !== day) return false;
+    const other = timesOf(m.when.split(' · ')[1] || '');
+    return !!span && !!other && span[0] < other[1] && other[0] < span[1];
+  });
+}
 export const signUp = (d, src, who) => ({ added: (d.added || []).concat({ src, who }) });
 export const toggleOffer = (d, id) => ({ offered: { ...(d.offered || {}), [id]: !(d.offered || {})[id] } });
