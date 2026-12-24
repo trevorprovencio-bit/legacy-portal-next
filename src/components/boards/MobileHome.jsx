@@ -10,6 +10,7 @@ import { dayPlan, fallClasses, kidOf } from '@/lib/timetable';
 import { bill, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
 import { hoursOf, myShifts, toggleOffer } from '@/lib/shifts';
+import { latestUpdates } from '@/lib/teaching';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
@@ -21,7 +22,7 @@ return {
 due: b.due > 0 ? money(b.due) : null, dueNote: b.feeCount ? 'Includes ' + b.feeCount + (b.feeCount === 1 ? ' make-up fee' : ' make-up fees') : 'See what it covers',
 hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', offered: !!(d.offered || {}).s1, swap: () => this.share(x => toggleOffer(x, 's1')),
 sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
-kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => ({ time: c.start, name: c.name, href: c.lunch ? '/lunch' : classPath(c.name) }))
+news: latestUpdates(d, [kidOf(d).name])[0], kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => ({ time: c.start, name: c.name, href: c.lunch ? '/lunch' : classPath(c.name) }))
 };
 }
 }
@@ -29,7 +30,7 @@ kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => (
 export default class MobileHome extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { kidName, today, sh, due, dueNote, hours, hoursPct, offered, swap } = vals;
+    const { news, kidName, today, sh, due, dueNote, hours, hoursPct, offered, swap } = vals;
     return (
       <div className="b-MobileHome" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -81,11 +82,11 @@ export default class MobileHome extends Component {
             <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "8px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
               <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
             <DcLink href={"/m/shift"} className="btn btn-primary" style={{ width: "100%", boxSizing: "border-box", marginTop: "16px" }}>{"Find a shift"}</DcLink></section>{" "}
-          <DcLink href={"/classes"} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33" }}>
+          {news ? <DcLink href={classPath(news.cls)} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33" }}>
             <h2 style={{ fontSize: "18px" }}>{"From teachers"}</h2>{" "}
-            <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{"Marine Biology · Ms. Claire"}</p>{" "}
-            <p style={{ marginTop: "4px", fontSize: "16px", fontWeight: "600" }}>{"Week 2 of our Penguin unit"}</p>{" "}
-            <p className="muted" style={{ marginTop: "4px", fontSize: "15px", lineHeight: "1.5" }}>{"Weekly recaps and photos are on the class page."}</p></DcLink></div>{" "}
+            <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{news.cls}{" · "}{news.teacher}{" · "}{news.when}</p>{" "}
+            <p style={{ marginTop: "4px", fontSize: "16px", fontWeight: "600" }}>{news.title}</p>{" "}
+            <p className="muted" style={{ marginTop: "4px", fontSize: "15px", lineHeight: "1.5" }}>{news.body}</p></DcLink> : null}</div>{" "}
         <PhoneTabs active="home" /></div>
       </div>
     );

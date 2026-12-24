@@ -2,6 +2,7 @@
 import { CLASS_DATA, shortTeacher } from './class-data';
 import { bill, money } from './family-bill';
 import { wrap } from './files';
+import { byLine, postsOf } from './teaching';
 
 const DOCS = {
   handbook: { title: 'Membership Handbook 2026–27', file: 'Membership-Handbook-2026-27', parts: [
@@ -53,7 +54,7 @@ export function getDocument(id, cls, store) {
   if (k && ['syllabus', 'recap', 'supplies'].includes(id)) {
     const back = 'class', base = { back, cls }, slug = cls.replace(/[–—]/g, '-').replace(/[^A-Za-z0-9-]+/g, '-');
     if (id === 'syllabus') return { ...base, title: cls + ' Syllabus, Fall 2026', file: slug + '-syllabus', parts: [['Teacher', shortTeacher(k.teacher) + ' · ' + k.room], ['When', k.when], ['About the class', k.about], ['Ages', k.ages], ['Units', 'Getting started, core skills, projects and review.']] };
-    if (id === 'recap') return { ...base, title: cls + ' Weekly Recap', file: slug + '-recap', parts: k.posts.map((p) => [p.title, p.body + ' (' + p.by + ')']) };
+    if (id === 'recap') return { ...base, title: cls + ' Weekly Recap', file: slug + '-recap', parts: postsOf(store, cls).map((p) => [p.title, p.body + ' (' + byLine(cls, p) + ')']) };
     return { ...base, title: cls + ' Supply List', file: slug + '-supplies', parts: [['Provided in class', 'All materials are included in the class fee.'], ['Bring from home', 'A water bottle and a labeled backpack.']] };
   }
   const doc = DOCS[id] || DOCS.handbook, edit = ((store.site || {}).docs || {})[DOCS[id] ? id : 'handbook'];

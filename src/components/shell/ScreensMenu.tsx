@@ -5,9 +5,10 @@ import { usePathname } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { Icon, ICONS } from '@/components/ui';
 import { SCREENS, CLASSES } from '@/lib/routes';
+import { clearFiles } from '@/lib/file-store';
 import { resetStore } from '@/lib/store';
 
-const GROUPS = ['Parent', 'Admin', 'Phone', 'Design'] as const;
+const GROUPS = ['Parent', 'Teacher', 'Admin', 'Phone', 'Design'] as const;
 
 export default function ScreensMenu() {
   const [open, setOpen] = useState(false);
@@ -45,7 +46,7 @@ export default function ScreensMenu() {
               )}
             </div>
           ))}
-          <button type="button" onClick={() => { resetStore(); window.location.reload(); }} className="block w-full cursor-pointer rounded-lg border-0 border-t border-line bg-transparent px-2 py-2 text-left font-sans text-sm text-ink-muted hover:bg-hover">
+          <button type="button" onClick={async () => { resetStore(); await clearFiles(); window.location.reload(); }} className="block w-full cursor-pointer rounded-lg border-0 border-t border-line bg-transparent px-2 py-2 text-left font-sans text-sm text-ink-muted hover:bg-hover">
             Start over with the sample data
           </button>
         </nav>

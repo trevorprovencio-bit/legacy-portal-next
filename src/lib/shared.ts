@@ -3,6 +3,7 @@ import type { CoopDate } from './co-op-dates';
 import type { SpringClass, RegSetup, Registration } from './spring-catalog';
 import type { Family, Invoice } from './families';
 import type { SiteEdits } from './site-settings';
+import type { Teaching } from './teaching';
 
 export type NewKid = { name: string; grade: string; approved?: boolean };
 export type Notice = { title: string; sub: string; href: string };
@@ -26,6 +27,7 @@ export type Shared = {
   families?: Family[];
   invoices?: Invoice[];
   site?: SiteEdits;
+  teaching?: Teaching;
   saved?: Record<string, unknown>;
 };
 
