@@ -4,7 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
-import { POOL, hoursOf, myShifts, signUp } from '@/lib/shifts';
+import { isoOf, POOL, hoursOf, myShifts, signUp } from '@/lib/shifts';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
@@ -12,7 +12,7 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { picked: null, who: 'Daniel', done: null, filter: 0 }; }
 renderVals() {
 const fmt = (h) => String(h) + (h === 1 ? ' hr' : ' hrs');
-const list = POOL.map(o => ({ id: o.id, date: o.date, role: o.role, time: o.time, h: o.hrs, len: fmt(o.hrs) }));
+const list = POOL.map(o => ({ id: o.id, date: o.date, mon: o.mon, day: o.day, role: o.role, time: o.time, h: o.hrs, len: fmt(o.hrs) }));
 const added = this.shared.added || [], who = (x) => (added.find(a => a.src === x.id) || {}).who;
 const s = this.state;
 const sel = s.picked == null ? list[0] : list[s.picked];
@@ -25,12 +25,12 @@ return {
 shifts: shown.map((x, k) => ({ ...x, first: k === 0 || shown[k - 1].date !== x.date, open: !who(x), mine: !!who(x), who: who(x) || '', pick: () => this.setState({ picked: x.i }) })),
 chips: ['All', 'Mon / Wed', 'Tue / Thu', 'Under 2 hrs'].map((label, i) => ({ label, on: s.filter === i ? 'true' : 'false', bg: s.filter === i ? '#171a33' : '#ffffff', line: s.filter === i ? '#171a33' : '#d5d9e0', color: s.filter === i ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: i }) })),
 hrs: String(hrs), pct: Math.min(100, hrs / 18 * 100) + '%',
-sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '',
+sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '', doneHref: '/calendar?on=' + s.on,
 parentABorder: s.who === 'Daniel' ? on : off, parentBBorder: s.who === 'Rachel' ? on : off,
 parentABg: s.who === 'Daniel' ? '#f5f6fe' : '#ffffff', parentBBg: s.who === 'Rachel' ? '#f5f6fe' : '#ffffff',
 pickDaniel: () => this.setState({ who: 'Daniel' }), pickRachel: () => this.setState({ who: 'Rachel' }),
 close: () => this.setState({ picked: null }),
-confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + ' on ' + sel.date }); this.share(d => signUp(d, sel.id, s.who)); }
+confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + ' on ' + sel.date, on: isoOf(sel.mon, sel.day) }); this.share(d => signUp(d, sel.id, s.who)); }
 };
 }
 }
@@ -38,7 +38,7 @@ confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + '
 export default class MobileShift extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { done, doneLabel, hrs, pct, chips, shifts, sheetOpen, sel, pickDaniel, parentABorder, parentABg, pickRachel, parentBBorder, parentBBg, confirm, close } = vals;
+    const { done, doneLabel, doneHref, hrs, pct, chips, shifts, sheetOpen, sel, pickDaniel, parentABorder, parentABg, pickRachel, parentBBorder, parentBBg, confirm, close } = vals;
     return (
       <div className="b-MobileShift" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -51,7 +51,8 @@ export default class MobileShift extends Component {
           {done ? (<>
             <div role="status" style={{ marginBottom: "16px", padding: "16px", borderRadius: "16px", background: "#e8f5ee", color: "#14532d" }}>
               <p style={{ fontSize: "16px", fontWeight: "600" }}>{"You're signed up"}</p>{" "}
-              <p style={{ marginTop: "4px", fontSize: "14px", lineHeight: "1.5" }}>{T(doneLabel)}{". We'll remind you 3 days and 1 day before."}</p></div></>) : null}{" "}
+              <p style={{ marginTop: "4px", fontSize: "14px", lineHeight: "1.5" }}>{T(doneLabel)}{". It's on your calendar, and we'll remind you 3 days and 1 day before."}</p>
+              <DcLink href={doneHref} className="link" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px" }}>{"See it on the calendar"}</DcLink></div></>) : null}{" "}
           <div style={{ padding: "18px", borderRadius: "20px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring 2027"}</span>

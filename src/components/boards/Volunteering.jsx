@@ -16,7 +16,7 @@ import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false };
+this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false, booked: null };
 }
 renderVals() {
 const s = this.state;
@@ -29,7 +29,8 @@ const total = sum();
 const match = (o) => s.filter === 'all' || (s.filter === 'mw' && (o.dow === 'Mon' || o.dow === 'Wed')) || (s.filter === 'tt' && (o.dow === 'Tue' || o.dow === 'Thu')) || (s.filter === 'short' && o.hrs < 2) || (s.filter === 'am' && o.am) || (s.filter === 'pm' && !o.am);
 const list = pool.filter(match);
 const shown = s.showAll ? list : list.slice(0, 5);
-const add = (o, who) => { this.setState({ ask: null }); this.share(x => signUp(x, o.id, who)); };
+// A picked shift is on the family calendar right away. Say so, and turn the month below to it.
+const add = (o, who) => { this.setState({ ask: null, booked: { text: o.role + ', ' + o.date + ', is on your calendar.', who, href: '/calendar?on=' + isoOf(o.mon, o.day) }, calMonth: ['JAN', 'FEB', 'MAR', 'APR'].indexOf(o.mon), day: isoOf(o.mon, o.day), pickEv: null }); this.share(x => signUp(x, o.id, who)); };
 const chips = [['all', 'All'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
 const mi = s.calMonth == null ? 0 : Math.max(0, Math.min(3, s.calMonth));
@@ -59,8 +60,8 @@ total: fmt(total), totalWord: isFall ? 'completed' : 'signed up',
 donePct: isFall ? Math.min(100, total / 18 * 100) + '%' : '0%',
 upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
 parentAHrs: fmt(sum('Daniel')) + ' hrs', parentBHrs: fmt(sum('Rachel')) + ' hrs',
-mine: mine.map(m => ({ ...m, canEdit: !isFall, done: isFall,
-  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
+mine: mine.map(m => ({ ...m, onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
+  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to phone', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
   swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
@@ -71,7 +72,7 @@ openCount: list.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
 swapOpen: !d.took, swapTaken: !!d.took, takeSwap: () => { this.share({ took: true }); this.setState({ term: 'spring' }); },
 myOffers: myShifts(d).filter(m => offered[m.id]).map(m => ({ title: m.role + ' · ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day, sub: m.when + ' · ' + m.who, back: () => this.share(x => toggleOffer(x, m.id)) })),
-feeCount: bill(d).feeCount
+feeCount: bill(d).feeCount, booked: s.booked
 };
 }
 }
@@ -79,7 +80,7 @@ feeCount: bill(d).feeCount
 export default class Volunteering extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount } = vals;
+    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -126,13 +127,14 @@ export default class Volunteering extends Component {
                               <p style={{ fontSize: "20px", fontWeight: "700" }}>{T(s?.day)}</p></div>{" "}
                             <div style={{ flex: "1 1 200px" }}>
                               <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(s?.role)}</p>
-                              <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(s?.when)}{" · "}{T(s?.who)}</p></div>{" "}
+                              <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(s?.when)}{" · "}{T(s?.who)}</p>
+                              {s?.canEdit ? <DcLink href={s.onCal} className="link" aria-label={s.role + ", " + s.mon + " " + s.day + ", see it on your calendar"} style={{ display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "28px", fontSize: "13px" }}><Icon d={ICONS.tick} size={14} strokeWidth={2.4} />{"On your calendar"}</DcLink> : null}</div>{" "}
                             {s?.canEdit ? (<>
                               <span style={{ position: "relative", display: "inline-flex" }}>
                                 <button className="btn" onClick={s?.calToggle} aria-haspopup="menu" aria-expanded={A(s?.calOpen)}>{T(s?.calLabel)}</button>{" "}
                                 {s?.calMenu ? (<>
                                   <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
-                                    <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Add to your calendar"}</span>{" "}
+                                    <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Also add it to"}</span>{" "}
                                     <DcLink role="menuitem" href={R(s?.gcal)} target="_blank" rel="noopener" onClick={s?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                                     <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                                     <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
@@ -149,6 +151,10 @@ export default class Volunteering extends Component {
                         <React.Fragment key={$index}>
                           <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
                       ))}</div>{" "}
+                    <div role="status">
+                      {booked ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
+                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{" "}{booked.who}{" is signed up."}</span>
+                        <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink></div> : null}</div>
                     {L(open).map((o, $index) => (
                       <React.Fragment key={$index}>
                         <div className="row">
@@ -179,7 +185,8 @@ export default class Volunteering extends Component {
                       {swapOpen ? (<>
                         <button className="btn" onClick={takeSwap} style={{ marginTop: "12px", width: "100%" }}>{"Take this shift"}</button></>) : null}{" "}
                       {swapTaken ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now. Amanda and the coordinators were notified."}</p></>) : null}</div>{" "}
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now, and on your calendar. Amanda and the coordinators were notified."}</p>
+                        <DcLink href={"/calendar?on=2027-02-10"} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{"See it on the calendar"}</DcLink></>) : null}</div>{" "}
                     {L(myOffers).map((o, i) => (
                       <div key={i} style={{ marginTop: "12px", padding: "16px", borderRadius: "12px", border: "1px solid #c9cff5", background: "#f5f6fe" }}>
                         <p style={{ fontSize: "15px", fontWeight: "600" }}>{o.title}</p>{" "}
