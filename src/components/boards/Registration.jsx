@@ -7,6 +7,8 @@ import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
 import { dayText, dateById } from '@/lib/co-op-dates';
 import { gradeText, periodsOn, pickedClasses, regBill, regIsOpen, regOf, regSetup, seatsLeft, togglePick, tracksOf } from '@/lib/spring-catalog';
+import { heldBack } from '@/lib/approval';
+import { inDemo } from '@/lib/demo';
 import { DAYS, kidOf, kidsOf } from '@/lib/timetable';
 import { money } from '@/lib/family-bill';
 import Sidebar from '@/components/shell/Sidebar';
@@ -19,17 +21,17 @@ constructor(p) { super(p); this.state = { day: 1, gradeOnly: true }; }
 change(patch) { this.share(d => ({ reg: { ...regOf(d), ...patch } })); }
 renderVals() {
 const s = this.state, d = this.shared, reg = regOf(d), setup = regSetup(d), kid = kidOf(d), tracks = tracksOf(d);
-const picked = pickedClasses(d), b = regBill(d), st = reg.step, closed = !reg.done && !regIsOpen(d), going = !reg.done && !closed;
+const picked = pickedClasses(d), b = regBill(d), st = reg.step, held = reg.done ? null : heldBack(d), closed = !reg.done && !held && !regIsOpen(d), going = !reg.done && !held && !closed;
 const starts = dateById(d, 'spring');
 const ready = [true, reg.read && reg.contacts, reg.read && reg.contacts, reg.read && reg.contacts && picked.length > 0];
 const go = (n) => () => { if (ready[n]) this.change({ step: n }); };
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 return {
-done: reg.done, closed, s0: going && st === 0, s1: going && st === 1, s2: going && st === 2, s3: going && st === 3,
+done: reg.done, held, closed, s0: going && st === 0, s1: going && st === 1, s2: going && st === 2, s3: going && st === 3,
 kid, starts: starts ? 'Spring classes begin ' + dayText(starts.date) + '.' : '', closes: dayText(setup.closes), membership: money(setup.membership), canCharter: setup.charter,
 students: kidsOf(d).map(k => k.name + ' · ' + k.grade).join(', '),
 groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).map(p => ({ ...p, priceLabel: money(p.price) })); return { name: k.name, mine, count: mine.length + (mine.length === 1 ? ' class' : ' classes') }; }),
-title: reg.done ? "You're registered for spring" : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
+title: reg.done ? "You're registered for spring" : held === 'waiting' ? 'Waiting for the office' : held ? 'Your family isn’t approved yet' : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
 steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : '#e6e8ee', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#374151', go: go(i) })),
 toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !ready[1], needsClass: !ready[3],
 set: (k) => (e) => this.change({ [k]: e.target.checked }),
@@ -50,7 +52,7 @@ total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−'
 export default class Registration extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter, isNew } = vals;
+    const { held, title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter, isNew } = vals;
     return (
       <div className="b-Registration" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -67,6 +69,14 @@ export default class Registration extends Component {
                     <li>
                       <button onClick={st?.go} disabled={st?.off} aria-current={A(st?.cur)} style={{ display: "flex", alignItems: "center", gap: "8px", height: "40px", padding: "0 14px", border: "none", borderRadius: "999px", background: `${T(st?.bg)}`, color: `${T(st?.color)}`, font: "600 14px Inter, sans-serif", cursor: "pointer" }}>{st.done ? <Icon d={ICONS.tick} size={14} strokeWidth={2.6} /> : null}{T(st?.label)}</button></li></React.Fragment>
                 ))}</ol>{" "}
+              {held ? (
+                <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
+                  <h2 style={{ fontSize: "18px" }}>{held === "waiting" ? "The office is looking over your details" : "The office couldn't approve your family yet"}</h2>{" "}
+                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{held === "waiting" ? "They approve new families before registration. You'll get a notification here when you can choose classes. Until then, you can pick a volunteer shift." : "Send them a message and they'll help you sort it out."}</p>{" "}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
+                    {held === "waiting" ? <DcLink href={"/volunteering"} className="btn btn-primary">{"Find a volunteer shift"}</DcLink> : null}
+                    <DcLink href={"/messages"} className={held === "waiting" ? "btn" : "btn btn-primary"}>{"Message the office"}</DcLink></div>
+                  {inDemo ? null : <p className="muted" style={{ marginTop: "20px", fontSize: "14px" }}>{"Trying the prototype? "}<DcLink href={"/admin"} className="link">{"Approve this family in Admin"}</DcLink></p>}</section>) : null}{" "}
               {closed ? (
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"Spring registration isn't open right now"}</h2>{" "}

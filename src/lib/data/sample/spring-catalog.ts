@@ -1,7 +1,7 @@
 // Spring 2027 registration: the classes on offer and what membership costs.
 import type { RegDefaults, SpringClass } from '../types';
 
-export const registration: RegDefaults = { open: true, membership: 150, buyout: 540, charter: true };
+export const registration: RegDefaults = { open: true, membership: 150, buyout: 540, charter: true, approval: true };
 
 const c = (id: string, day: number, periods: number[], name: string, teacher: string, spots: number, price: number, lo: number, hi: number): SpringClass => ({ id, day, periods, name, teacher, spots, price, lo, hi });
 export const springClasses: SpringClass[] = [

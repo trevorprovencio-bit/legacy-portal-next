@@ -85,7 +85,9 @@ export default class ClassPage extends Component {
                 ))}{" "}
                 <DcLink href={"/schedule"} className="link" style={{ display: "inline-block", margin: "20px 0 0 12px" }}>{"See the week"}</DcLink></aside>{" "}
               <div style={{ flex: "999 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-                <section className="card" style={{ padding: "32px" }}>
+                <section className="card class-top" style={{ overflow: "hidden" }}>
+                  <img src={P(k.cover.src)} alt={k.cover.alt} width="1200" height="600" className="class-cover" />
+                  <div className="class-head">
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(k?.name)}</h1>{" "}
                   <p className="muted" style={{ marginTop: "6px", fontSize: "16px" }}>{T(k?.tagline)}</p>{" "}
                   <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{T(k?.when)}</p>{" "}
@@ -98,7 +100,7 @@ export default class ClassPage extends Component {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
                     <span className="pill">{TERMS.fall.map(shortDay).join(" – ")}</span>{" "}
                     <span className="pill">{T(k?.price)}</span>{" "}
-                    <span className="pill">{"Charter funds accepted"}</span></div></section>{" "}
+                    <span className="pill">{"Charter funds accepted"}</span></div></div></section>{" "}
                 <section className="card" style={{ padding: "8px 32px 32px" }}>
                   <div role="tablist" aria-label="Class sections" style={{ display: "flex", flexWrap: "wrap", borderBottom: "1px solid #eef0f3" }}>
                     {L(tabs).map((tb, $index) => (
@@ -114,11 +116,11 @@ export default class ClassPage extends Component {
                           <h2 style={{ marginTop: "8px", fontSize: "18px", fontWeight: "600" }}>{T(p?.title)}</h2>{" "}
                           <p style={{ margin: "10px 0 24px", maxWidth: "640px", fontSize: "16px", lineHeight: "1.6", color: "#374151", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{T(p?.body)}</p><PostPhotos photos={p.photos} /></article></React.Fragment>
                     ))}{" "}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "24px", maxWidth: "600px" }}>
+                    {!photos.length ? null : <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "24px", maxWidth: "600px" }}>
                       {L(photos).map((ph, $index) => (
                         <React.Fragment key={$index}>
                           <img src={P(ph?.src)} alt={A(ph?.alt)} style={{ display: "block", width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: "12px" }} /></React.Fragment>
-                      ))}</div></>) : null}{" "}
+                      ))}</div>}</>) : null}{" "}
                   {tAssign ? (<>
                     <div style={{ paddingTop: "12px" }}>
                       {L(assign).map((a, $index) => (

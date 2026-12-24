@@ -8,7 +8,7 @@ import { Button, Card, Icon, ICONS } from '@/components/ui';
 import { BLANK_JOIN, BLANK_KID, BLANK_PERSON, SAMPLE_JOIN, toFamily, type JoinForm, type Person } from '@/lib/new-family';
 import { money } from '@/lib/family-bill';
 import { regSetup } from '@/lib/spring-catalog';
-import { join } from '@/lib/store';
+import { join, loadStore } from '@/lib/store';
 import { GRADES } from '@/lib/timetable';
 import { FIELD } from './Shell';
 
@@ -39,9 +39,10 @@ function PersonFields({ value, set, who }: { value: Person; set: (p: Person) => 
 }
 
 export default function Join() {
-  const router = useRouter(), fee = regSetup(useShared()).membership;
+  const router = useRouter(), setup = regSetup(useShared()), fee = setup.membership;
   const [step, setStep] = useState(0), [form, setForm] = useState<JoinForm>(BLANK_JOIN), [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null), moved = useRef(false);
+  useEffect(loadStore, []); // the fee and the approval setting are Admin's
   // On each new step, start at the top and let screen readers hear its title.
   useEffect(() => { if (moved.current) { heading.current?.focus(); window.scrollTo(0, 0); } }, [step]);
   const go = (n: number) => { moved.current = true; setError(''); setStep(n); };
@@ -52,7 +53,7 @@ export default function Join() {
     const names = form.kids.map((k) => k.name.trim().toLowerCase());
     if (step === 1 && new Set(names).size < names.length) return setError('Two kids have the same first name. Add a middle initial so teachers can tell them apart.');
     if (step < 2) return go(step + 1);
-    join(toFamily(form));
+    join(toFamily(form, setup.approval ? 'waiting' : undefined));
     router.push('/');
   };
 
@@ -102,7 +103,7 @@ export default function Join() {
             {step > 0 && <Button size="lg" onClick={() => go(step - 1)}>Back</Button>}
             <Button type="submit" variant="primary" size="lg" className="flex-1">{step < 2 ? 'Continue' : 'Join Cedar Grove'}</Button>
           </div>
-          {step === 2 && <p className="mt-4 mb-0 text-center text-sm text-ink-muted">Nothing to pay now. The {money(fee).replace('.00', '')} membership is paid when you register for classes.</p>}
+          {step === 2 && <p className="mt-4 mb-0 text-center text-sm text-ink-muted">{setup.approval && 'The office approves new families before they register for classes. '}Nothing to pay now. The {money(fee).replace('.00', '')} membership is paid when you register.</p>}
         </form>
         <p className="mt-10 mb-0 text-center text-sm text-ink-muted">
           This is a demo, so please use made-up details. They stay in this browser.

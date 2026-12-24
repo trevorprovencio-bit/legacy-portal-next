@@ -12,7 +12,7 @@ const grade = (n: number) => (n < 0 ? 'TK' : n === 0 ? 'K' : n + (n === 1 ? 'st'
 export const gradeText = (x: { lo: number; hi: number }) => (x.lo === x.hi ? grade(x.lo) : grade(x.lo) + '–' + grade(x.hi)) + (x.hi > 0 ? ' grade' : '');
 export const overlaps = (a: SpringClass, b: SpringClass) => a.day === b.day && a.periods.some((p) => b.periods.includes(p));
 
-export type RegSetup = { open: boolean; membership: number; buyout: number; charter: boolean; closes: string };
+export type RegSetup = { open: boolean; membership: number; buyout: number; charter: boolean; approval: boolean; closes: string };
 /** The closing day is the calendar's own "Spring registration closes" date, so the two always agree. */
 export function regSetup(d: Shared): RegSetup {
   return { ...coop.registration, ...d.regSetup, closes: dateById(d, 'closes')?.date ?? '2027-01-15' };

@@ -14,7 +14,7 @@ import { documents } from './sample/documents';
 import { events, nightOutPrice } from './sample/events';
 import { families, familyCount, invoices } from './sample/families';
 import { birthdayPackages, funds, giftAmounts, scholarshipHelp } from './sample/giving';
-import { sampleJoin } from './sample/join';
+import { applicants, sampleJoin } from './sample/join';
 import { lunch } from './sample/lunch';
 import { threads, welcome } from './sample/messages';
 import { office } from './sample/office';
@@ -38,5 +38,5 @@ export const coop: CoopData = {
   office,
   storeItems, funds, giftAmounts, birthdayPackages, scholarshipHelp,
   clips, socialPhotos, howTos,
-  sampleJoin,
+  sampleJoin, applicants,
 };

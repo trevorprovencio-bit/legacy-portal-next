@@ -4,6 +4,7 @@ import { toFamily, SAMPLE_JOIN } from '@/lib/new-family';
 import { bill } from '@/lib/family-bill';
 import type { Shared } from '@/lib/shared';
 import { openShifts, signUp } from '@/lib/shifts';
+import { regSetup } from '@/lib/spring-catalog';
 import { TODAY } from '@/lib/co-op-dates';
 import { classNow, fullName, isNew, marksOf, postsOf, rosterOf, saveMarks, savePosts, type Marks } from '@/lib/teaching';
 
@@ -126,8 +127,8 @@ export const STEPS: Step[] = [
       { say: 'Tap Fill in a sample family.', target: (doc) => byText(doc, 'form ~ p button', 'Fill in'), done: (d, doc) => !!d.newcomer || !byText(doc, 'form ~ p button', 'Fill in') || !!doc.querySelector<HTMLInputElement>('form input')?.value },
       { say: 'Tap Continue, then Join Cedar Grove.', target: (doc) => doc.querySelector('form button[type="submit"]'), done: (d) => !!d.newcomer },
     ],
-    result: 'They’re in, with a short list of what to do before the first day.',
+    result: 'Their details are with the office to approve, and they have a short list for the first day.',
     shows: (doc) => byText(doc, 'main h2', 'Before the first day')?.closest('.rounded-card'),
-    skip: (d) => (d.newcomer ? d : { ...d, newcomer: toFamily(SAMPLE_JOIN), viewer: 'new' }),
+    skip: (d) => (d.newcomer ? d : { ...d, newcomer: toFamily(SAMPLE_JOIN, regSetup(d).approval ? 'waiting' : undefined), viewer: 'new' }),
   },
 ];

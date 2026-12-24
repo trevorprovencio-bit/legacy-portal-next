@@ -1,7 +1,8 @@
 // This fall's classes: when each meets, who teaches it and what the teacher posted.
 import type { ClassInfo, Photo } from '../types';
+import { covers } from './class-photos';
 
-type Base = Omit<ClassInfo, 'photos' | 'assignments'>;
+type Base = Omit<ClassInfo, 'cover' | 'photos' | 'assignments'>;
 const BASE: Record<string, Base> = {"Spanish K–2": {"name": "Spanish K–2", "when": "Mondays · Period 3 · 11:05 AM – 12:05 PM", "tagline": "Songs, games and first words", "about": "Students learn everyday Spanish through songs, picture games and short conversations.", "ages": "K–2nd grade", "price": "$175 per semester, materials included", "teacher": "Sra. Ruiz", "initial": "R", "room": "Room 1", "posts": [{"by": "Sra. Ruiz · Dec 10", "title": "Colors and counting", "body": "We sang the color song and counted to 20. Practice \"rojo, azul, verde\" at home!"}, {"by": "Sra. Ruiz · Sep 8", "title": "Welcome to Spanish K–2!", "body": "So glad to have your student this semester. Message me any time with questions."}], "day": "Mondays", "kid": "Lucy"},
 "Math Games 1–3": {"name": "Math Games 1–3", "when": "Mondays · Period 4 · 12:50 – 1:50 PM", "tagline": "Hands-on math through play", "about": "Card games, dice and puzzles that build number sense and quick facts.", "ages": "1st–3rd grade", "price": "$175 per semester, materials included", "teacher": "Mrs. Patel", "initial": "P", "room": "Room 4", "posts": [{"by": "Mrs. Patel · Dec 10", "title": "Addition war is back", "body": "Kids loved the card game version of addition. Ask them to teach you!"}, {"by": "Mrs. Patel · Sep 8", "title": "Welcome to Math Games 1–3!", "body": "So glad to have your student this semester. Message me any time with questions."}], "day": "Mondays", "kid": "Lucy"},
 "Beginner Martial Arts": {"name": "Beginner Martial Arts", "when": "Mondays · Period 5 · 2:00 – 3:00 PM", "tagline": "Focus, balance and respect", "about": "Basic stances, kicks and self-control drills in a safe, mat-covered space.", "ages": "1st–5th grade", "price": "$185 per semester, materials included", "teacher": "Sensei Cole", "initial": "C", "room": "Gym", "posts": [{"by": "Sensei Cole · Dec 10", "title": "Belt check in January", "body": "We will practice the first form every week until the belt check on Jan 25."}, {"by": "Sensei Cole · Sep 8", "title": "Welcome to Beginner Martial Arts!", "body": "So glad to have your student this semester. Message me any time with questions."}], "day": "Mondays", "kid": "Lucy"},
@@ -35,14 +36,14 @@ const DAYS: Record<string, { next: [string, string]; last: string }> = {
   Thursdays: { next: ['Thu, Jan 7', 'Thu, Jan 14'], last: 'Dec 10' },
 };
 const PENGUINS: Photo[] = [{ src: 'img/penguins-1.jpg', alt: 'Penguins on a rock' }, { src: 'img/penguins-2.jpg', alt: 'Two penguins' }, { src: 'img/penguins-3.jpg', alt: 'King penguins on a beach' }];
-const GENERAL: Photo[] = [{ src: 'img/science.jpg', alt: 'A student doing a science experiment' }, { src: 'img/drawing.jpg', alt: 'A student drawing in class' }, { src: 'img/plant.jpg', alt: 'Hands holding a young plant' }];
 
 /** By class name. */
 export const classes: Record<string, ClassInfo> = Object.fromEntries(Object.values(BASE).map((c) => {
   const { next, last } = DAYS[c.day];
   return [c.name, {
     ...c,
-    photos: c.name === 'Marine Biology' ? PENGUINS : GENERAL,
+    cover: covers[c.name],
+    photos: c.name === 'Marine Biology' ? PENGUINS : [],
     assignments: [
       { id: 'read', title: 'Read the ' + c.name + ' handout together', due: 'Due ' + next[0] },
       { id: 'share', title: 'Bring one item to share with the class', due: 'Due ' + next[1] },

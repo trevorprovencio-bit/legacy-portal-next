@@ -3,24 +3,28 @@
 import DcLink from '@/components/DcLink';
 import { useShared } from '@/components/Saved';
 import { ButtonLink, Card } from '@/components/ui';
+import { heldBack } from '@/lib/approval';
 import { dateById, dayText } from '@/lib/co-op-dates';
 import { pickedClasses, regIsOpen, regOf } from '@/lib/spring-catalog';
 import { DAYS, kidsOf, periodTime } from '@/lib/timetable';
 import Shell from './Shell';
 
-const RegisterCard = ({ title, text, open }: { title: string; text: string; open: boolean }) => (
+function RegisterCard({ title, text }: { title: string; text: string }) {
+  const d = useShared(), held = heldBack(d), open = regIsOpen(d) && !held;
+  return (
   <Card className="max-w-[560px]">
     <h2 className="m-0 text-[22px] font-medium">{title}</h2>
-    <p className="mt-2 mb-6 text-[15px] text-ink-muted">{text}</p>
+    <p className="mt-2 mb-6 text-[15px] text-ink-muted">{text}{held && ' Registration opens once the office approves your family.'}</p>
     <ButtonLink href={open ? '/registration' : '/messages'} variant="primary">{open ? 'Choose spring classes' : 'Message the office'}</ButtonLink>
   </Card>
-);
+  );
+}
 
 export default function FirstClasses() {
   const d = useShared(), done = regOf(d).done, start = dateById(d, 'spring');
   return (
     <Shell active="classes" title="Classes" sub={done && start ? 'Class pages open on ' + dayText(start.date) + ', with updates, photos and assignments.' : undefined}>
-      {!done ? <RegisterCard title="No classes yet" text="Once you register, each class gets a page with updates, photos and the teacher’s contact." open={regIsOpen(d)} /> : (
+      {!done ? <RegisterCard title="No classes yet" text="Once you register, each class gets a page with updates, photos and the teacher’s contact." /> : (
         <div className="flex flex-col gap-6">
           {kidsOf(d).map((k) => {
             const mine = pickedClasses(d, k.name);
@@ -53,7 +57,7 @@ export function FirstCharterPacket() {
           <p className="mt-2 mb-6 text-[15px] text-ink-muted">Teachers add to it each week{start ? ' from ' + dayText(start.date) : ''}. You don’t need to do anything now.</p>
           <ButtonLink href="/account">Add your charter teacher</ButtonLink>
         </Card>
-      ) : <RegisterCard title="Nothing to send yet" text="Once classes start, everything your charter teacher needs is gathered here for you." open={regIsOpen(d)} />}
+      ) : <RegisterCard title="Nothing to send yet" text="Once classes start, everything your charter teacher needs is gathered here for you." />}
     </Shell>
   );
 }

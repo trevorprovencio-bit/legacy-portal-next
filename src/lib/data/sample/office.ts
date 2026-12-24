@@ -5,19 +5,17 @@ export const office: Office = {
   owner: 'Amanda R.',
   coordinator: 'Lisa M.',
   registrations: 96,
-  newFamilies: '+6 since fall',
-  shifts: 46,
+  newFamilies: 6,
+  coverageWeek: '2027-01-11',
   /** Each day's shifts: the role, the time and who has it. */
   coverage: [
-    ['Monday', [['Campus Setup', '7:15 – 8:15 AM', 'Daniel C.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]],
+    ['Monday', [['Campus Setup', '7:15 – 8:15 AM', 'Theo V.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]],
     ['Tuesday', [['Front Desk', '11:45 AM – 3:45 PM', 'Kara S.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', 'Jon B.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', null], ['Teardown', '2:30 – 4:00 PM', 'Mia T.']]],
-    ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', 'Paul D.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Daniel C.'], ['Teardown', '2:30 – 4:00 PM', null]]],
-    ['Thursday', [['Front Desk', '11:45 AM – 3:45 PM', 'Beth K.'], ['Study Hall Monitor', '11:45 AM – 3:45 PM', 'Nate W.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Gina L.'], ['Teardown', '2:30 – 4:00 PM', 'Daniel C.']]],
+    ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', 'Paul D.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Mark H.'], ['Teardown', '2:30 – 4:00 PM', null]]],
+    ['Thursday', [['Front Desk', '11:45 AM – 3:45 PM', 'Beth K.'], ['Study Hall Monitor', '11:45 AM – 3:45 PM', 'Nate W.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Gina L.'], ['Teardown', '2:30 – 4:00 PM', 'Ines P.']]],
   ],
   texts: { used: 412, limit: 1500 },
   audiences: [{ label: 'All families', count: 128 }, { label: 'Tuesday families', count: 74 }, { label: 'Teachers', count: 18 }, { label: 'Marine Biology', count: 14 }, { label: 'Families short on hours', count: 31 }],
-  /** Every teacher's totals. `shown` are the ones with a line on the page. */
-  payouts: { teachers: 18, connected: 16, next: 3415, paid: 41860, shown: ['Ms. Claire', 'Coach Dana', 'Mrs. Ortiz', 'Mr. Hale', 'Mrs. Kim', 'Sensei Cole', 'Mrs. Avery'] },
   team: [
     { name: 'Amanda R.', role: 'Owner', access: ['Everything'], seen: 'Active now' },
     { name: 'Lisa M.', role: 'Volunteer coordinator', access: ['Shift coverage', 'Shift reminders'], seen: 'Active 10 min ago' },

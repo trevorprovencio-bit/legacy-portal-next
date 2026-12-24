@@ -109,7 +109,7 @@ export default class Account extends Component {
                                 {GRADES.map((g) => <option key={g}>{g}</option>)}</select></span></label>{" "}
                           <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim()}>{isNew ? "Add" : "Send for approval"}</button></div></>) : null}{" "}
                       {sentKid ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{isNew ? "Added. You can pick their classes in Registration." : "Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{isNew ? "Added. They’ll be in Registration when you choose classes." : "Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
                       <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{isNew ? "One membership covers every student in the family." : "New students are approved by an admin. You'll get an email when they're added."}</p>{" "}
                       {kids.map((k) => { const id = (x) => (k.name === RECORDS[0].name && !isNew ? x : x + "-" + k.name); return (
                         <React.Fragment key={k.name}>

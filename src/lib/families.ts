@@ -7,11 +7,13 @@ import { TODAY, shortDay } from './co-op-dates';
 import { kidsOf } from './timetable';
 import { hoursOf, myShifts } from './shifts';
 import type { Shared } from './shared';
+import { approvalNeeded } from './approval';
 import { familyName } from './who';
 
 export type { Family, Invoice, Parent } from './data/types';
 export type InvoiceRow = Invoice & { status: 'Paid' | 'Due' | 'Past due' };
-export const FAMILY_COUNT = coop.familyCount;
+/** Member families: the co-op's own number, plus any added since. A new family counts once it is approved. */
+export const familyCount = (d: Shared) => coop.familyCount + Math.max(0, storedFamilies(d).length - coop.families.length - 1) + (d.newcomer && !approvalNeeded(d.newcomer) ? 1 : 0);
 
 export const CARTERS = coop.family.parents;
 export const CARTER_ADDRESS = coop.family.address;

@@ -13,12 +13,15 @@ export type ClassInfo = {
   /** Which of the signed-in family's students takes it. */
   kid: string;
   posts: { by: string; title: string; body: string }[];
+  /** The picture at the top of the class page. */
+  cover: Photo;
+  /** Photos from class, under the updates. */
   photos: Photo[];
   assignments: { id: string; title: string; due: string; done?: boolean }[];
 };
 /** `lo` and `hi` are grade levels (kindergarten is 0). `hidden` classes are not offered to parents. */
 export type SpringClass = { id: string; name: string; teacher: string; day: number; periods: number[]; spots: number; price: number; lo: number; hi: number; hidden?: boolean };
-export type RegDefaults = { open: boolean; membership: number; buyout: number; charter: boolean };
+export type RegDefaults = { open: boolean; membership: number; buyout: number; charter: boolean; /** The office approves a new family before it can register. */ approval: boolean };
 
 // ---- Families and money
 export type Parent = { name: string; email: string; phone: string };
@@ -38,6 +41,8 @@ export type FamilyAccount = {
 };
 export type Person = { first: string; last: string; email: string; phone: string };
 export type JoinForm = { you: Person; other: Person | null; kids: { name: string; grade: string; notes: string }[]; address: string; contact: { name: string; phone: string } };
+/** A family that joined online. `joined` is the day they sent the form. */
+export type Applicant = { id: string; joined: string; form: JoinForm };
 
 // ---- Volunteering
 export type Shift = { id: string; mon: string; day: string; role: string; when: string; who: string; hrs: number };
@@ -70,13 +75,12 @@ export type HowTo = { title: string; steps: string[]; href: string; cta: string 
 export type Tone = 'good' | 'info' | 'teacher' | 'lunch';
 export type Office = {
   owner: string; coordinator: string;
-  registrations: number; newFamilies: string;
-  /** `shifts` is how many there are next week, filled or not. */
-  shifts: number; coverage: [string, [string, string, string | null][]][];
+  registrations: number; /** Families that joined since fall. */ newFamilies: number;
+  /** The week `coverage` is for, by its Monday. */
+  coverageWeek: string; coverage: [string, [string, string, string | null][]][];
   texts: { used: number; limit: number };
-  /** Families past due are added by the screen, since that number comes from the invoices. */
+  /** The first is every family, so the screen counts it. Families past due are added by the screen, since that number comes from the invoices. */
   audiences: { label: string; count: number }[];
-  payouts: { teachers: number; connected: number; next: number; paid: number; shown: string[] };
   team: { name: string; role: string; access: string[]; seen: string }[];
   roles: { name: string; body: string }[];
   dateLog: { what: string; who: string }[];
@@ -127,4 +131,5 @@ export type CoopData = {
   socialPhotos: [string, string, string, string][];
   howTos: HowTo[];
   sampleJoin: JoinForm;
+  applicants: Applicant[];
 };

@@ -9,6 +9,7 @@ import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { allocate, bill, feeText, money, receiptNo } from '@/lib/family-bill';
 import { pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
+import { heldBack } from '@/lib/approval';
 import { kidsOf } from '@/lib/timetable';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
@@ -30,7 +31,7 @@ return '';
 renderVals() {
 const s = this.state, forReg = this.props.query.for === 'registration';
 const reg = regOf(this.shared), b = bill(this.shared), rb = regBill(this.shared), booked = pickedClasses(this.shared);
-const due = forReg ? (reg.done || !regIsOpen(this.shared) ? 0 : rb.total) : b.due;
+const due = forReg ? (reg.done || heldBack(this.shared) || !regIsOpen(this.shared) ? 0 : rb.total) : b.due;
 const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100));
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
@@ -166,7 +167,7 @@ class Checkout extends Component {
               {nothing ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
                   <h1 style={{ fontSize: "26px", fontWeight: "500" }}>{"Nothing to pay"}</h1>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{forReg ? "Spring registration is already paid." : "Your balance is $0.00."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{heldBack(this.shared) && forReg ? "You can register once the office approves your family." : forReg && !regOf(this.shared).done ? "Spring registration is closed right now." : forReg ? "Spring registration is already paid." : "Your balance is $0.00."}</p>{" "}
                   <DcLink href={"/payments"} className="btn btn-primary" style={{ marginTop: "28px" }}>{"View payments"}</DcLink></section></>) : null}{" "}
               {paid ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>

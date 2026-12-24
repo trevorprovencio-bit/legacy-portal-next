@@ -3,7 +3,8 @@ import { coop } from './data';
 import type { JoinForm, Person } from './data/types';
 import { LUNCH_WEEK } from './family-bill';
 import { TERMS, daysOf, daysOff, weekday } from './co-op-dates';
-import type { Shared } from './shared';
+import type { Approval, Shared } from './shared';
+import { heldBack } from './approval';
 import { hoursOf, myShifts } from './shifts';
 import { pickedClasses, regIsOpen, regOf, type Booked } from './spring-catalog';
 import { DAYS, clock, kidsOf, periodTime } from './timetable';
@@ -17,9 +18,10 @@ export const SAMPLE_JOIN = coop.sampleJoin;
 
 const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
 /** The form as the family's own saved data, in the shape every screen already reads. */
-export function toFamily(f: JoinForm): Shared {
+export function toFamily(f: JoinForm, approval?: Approval): Shared {
   const parent = (p: Person, role: string) => ({ role, name: tidy(p.first + ' ' + p.last), email: p.email.trim(), phone: p.phone.trim() });
   return {
+    ...(approval ? { approval } : {}),
     family: [parent(f.you, 'Primary'), ...(f.other ? [parent(f.other, 'Secondary')] : [])],
     newKids: f.kids.map((k) => ({ name: tidy(k.name), grade: k.grade, approved: true })),
     saved: {
@@ -42,13 +44,22 @@ export function firstDays(d: Shared): FirstDay[] {
   });
 }
 
-export type Step = { id: string; title: string; sub: string; done: boolean; optional?: boolean; href: string; cta: string };
+export type Step = { id: string; title: string; sub: string; done: boolean; optional?: boolean; /** Nothing for the family to do yet. */ wait?: boolean; href?: string; cta?: string };
 export function firstSteps(d: Shared, phone = false): Step[] {
-  const reg = regOf(d), open = regIsOpen(d), picked = pickedClasses(d), shift = myShifts(d)[0];
+  const held = heldBack(d), reg = regOf(d), open = regIsOpen(d), picked = pickedClasses(d), shift = myShifts(d)[0];
   const buyout = reg.done && reg.track === 2, meals = Object.values(d.lunch ?? {}).some(Boolean), count = picked.length + (picked.length === 1 ? ' class' : ' classes');
   return [
     { id: 'account', title: 'Join Cedar Grove', sub: 'Your family and emergency contact are saved', done: true, href: '/account', cta: 'Edit' },
-    reg.done
+    ...(!d.approval ? [] : [
+      held === 'declined'
+        ? { id: 'approval', title: 'Office approval', sub: 'The office couldn’t approve your family yet. Send them a message to sort it out.', done: false, href: '/messages', cta: 'Message the office' }
+        : held
+          ? { id: 'approval', title: 'Office approval', sub: 'The office is looking over your details. You don’t need to do anything.', done: false, wait: true }
+          : { id: 'approval', title: 'Office approval', sub: 'The office approved your family', done: true },
+    ]),
+    held
+      ? { id: 'register', title: 'Register for spring', sub: 'Opens as soon as the office approves your family.', done: false, wait: true }
+      : reg.done
       ? { id: 'register', title: 'Register for spring', sub: count + ' booked and paid', done: true, href: phone ? '/m/schedule' : '/schedule?term=spring', cta: 'See schedule' }
       : open
         ? { id: 'register', title: 'Register for spring', sub: picked.length ? count + ' picked so far. Finish and pay to save your places.' : 'Choose classes for each child, then pay. You can stop and come back.', done: false, href: '/registration', cta: d.reg ? 'Continue' : 'Start' }

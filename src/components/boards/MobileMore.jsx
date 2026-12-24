@@ -7,6 +7,7 @@ import DcLink from '@/components/DcLink';
 import { coopDates, shortDay, TODAY } from '@/lib/co-op-dates';
 import { siteOf } from '@/lib/site-settings';
 import { regIsOpen, regOf } from '@/lib/spring-catalog';
+import { heldBack } from '@/lib/approval';
 import { kidsOf } from '@/lib/timetable';
 import { familyName, initials, listNames, parentName } from '@/lib/who';
 import PhoneTabs from '@/components/shell/PhoneTabs';
@@ -18,7 +19,7 @@ const d = this.shared, kids = kidsOf(d).map(k => k.name), next = coopDates(d).fi
 return {
 msgNote: d.readMessages ? 'Teachers and coordinators' : d.isNew ? '1 new from the office' : '2 new from teachers', store: siteOf(d).links.store,
 classNote: listNames(kids) + '’s class pages', ini: initials(d), parent: parentName(d), students: familyName(d) + ' family · ' + kids.length + (kids.length === 1 ? ' student' : ' students'),
-eventNote: next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', regNote: regOf(d).done ? 'You’re registered for spring' : regIsOpen(d) ? 'Spring 2027 is open' : 'Closed right now'
+eventNote: next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', regNote: regOf(d).done ? 'You’re registered for spring' : heldBack(d) ? 'Waiting for the office' : regIsOpen(d) ? 'Spring 2027 is open' : 'Closed right now'
 };
 }
 }

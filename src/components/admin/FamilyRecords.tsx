@@ -4,7 +4,9 @@ import { useState, type FormEvent } from 'react';
 import { useShared } from '@/components/Saved';
 import { Badge, Icon, ICONS } from '@/components/ui';
 import { coop } from '@/lib/data';
-import { FAMILY_COUNT, familiesOf, invoicesOf, storedFamilies, type Family } from '@/lib/families';
+import { decide as decideFamily, requestsOf, type Request } from '@/lib/approval';
+import { shortDay } from '@/lib/co-op-dates';
+import { familiesOf, familyCount, invoicesOf, storedFamilies, type Family } from '@/lib/families';
 import { money } from '@/lib/family-bill';
 import { newId, notice, type NewKid, type Shared } from '@/lib/shared';
 import { GOAL } from '@/lib/shifts';
@@ -15,13 +17,16 @@ import { Field, Title, type Flash } from './ui';
 const BLANK: Family = { id: '', name: '', parents: [{ name: '', email: '', phone: '' }], address: '', students: [{ name: '', grade: '1st grade' }], hours: 0, spring: false, note: '' };
 
 export default function FamilyRecords({ flash }: { flash: Flash }) {
-  const d = useShared(), families = familiesOf(d);
+  const d = useShared(), requests = requestsOf(d), families = familiesOf(d).filter((f) => !requests.some((r) => r.id === f.id));
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState<Family | null>(null);
   const waiting = (d.newKids ?? []).filter((k) => !k.approved), find = q.trim().toLowerCase();
   const shown = families.filter((f) => !find || [f.name, ...f.parents.flatMap((p) => [p.name, p.email]), ...f.students.map((s) => s.name)].join(' ').toLowerCase().includes(find));
-  const owed = (id: string) => invoicesOf(d).filter((x) => x.family === id && x.status !== 'Paid').reduce((a, x) => a + x.amt, 0);
+  const owed = (id: string) => {
+    const rows = invoicesOf(d).filter((x) => x.family === id && x.status !== 'Paid');
+    return { due: rows.reduce((a, x) => a + x.amt, 0), late: rows.some((x) => x.status === 'Past due') };
+  };
 
   const decide = (kid: NewKid, yes: boolean) => {
     const taken = familiesOf(d).find((f) => f.id === 'carter')?.students.some((s) => s.name.toLowerCase() === kid.name.toLowerCase());
@@ -31,6 +36,10 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
       ...notice(s, yes ? { title: kid.name + ' was approved', sub: 'Pick spring classes now', href: '/registration' } : { title: kid.name + ' was not added', sub: 'Message the office with questions', href: '/messages' }),
     }));
     flash(yes ? kid.name + ' is now a student in the ' + coop.family.name + ' family' : 'Declined · the family was told');
+  };
+  const review = (r: Request, yes: boolean) => {
+    share((s: Shared) => decideFamily(s, r, yes ? 'approved' : 'declined', storedFamilies(s)));
+    flash(yes ? 'The ' + r.family.name + ' family is approved and can register now' : 'Declined · the ' + r.family.name + ' family was asked to message the office');
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -51,12 +60,35 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
 
   return (
     <>
-      <Title title="Family records" sub={families.length + ' families are loaded in this sample, out of ' + FAMILY_COUNT + '.'}>
+      <Title title="Family records" sub={families.length + ' families are loaded in this sample, out of ' + familyCount(d) + '.'}>
         <button type="button" className="btn btn-primary" onClick={() => { setDraft(BLANK); setOpen(null); }}>Add a family</button>
       </Title>
+      {requests.length > 0 && (
+        <section className="card mb-6" aria-label="New families to approve">
+          <h2 className="text-lg">New families to approve</h2>
+          <p className="muted text-sm" style={{ marginTop: 6 }}>They can register for classes once you approve them.</p>
+          {requests.map((r) => (
+            <div key={r.id} className="mt-5 border-0 border-t border-solid border-[#eef0f3] pt-5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+                <span className="min-w-0 flex-[1_1_240px]"><h3 className="text-base font-semibold">{r.family.name} family</h3><span className="muted block text-[13px]">Joined online {shortDay(r.joined)}{r.status === 'declined' && ' · Declined'}</span></span>
+                <span className="flex gap-2">
+                  {r.status === 'waiting' && <button type="button" className="btn" aria-label={'Decline the ' + r.family.name + ' family'} onClick={() => review(r, false)}>Decline</button>}
+                  <button type="button" className={r.status === 'waiting' ? 'btn btn-primary' : 'btn'} aria-label={'Approve the ' + r.family.name + ' family'} onClick={() => review(r, true)}>{r.status === 'waiting' ? 'Approve' : 'Approve after all'}</button>
+                </span>
+              </div>
+              {r.status === 'waiting' && <div className="stack mt-4 grid grid-cols-2 gap-5 text-sm">
+                <div><p className="font-semibold">{r.students.length === 1 ? 'Student' : 'Students'}</p>{r.students.map((k) => <p key={k.name} className="muted">{k.name}, {k.grade}{k.notes && ' · ' + k.notes}</p>)}</div>
+                <div className="[overflow-wrap:anywhere]"><p className="font-semibold">{r.family.parents.length === 1 ? 'Parent' : 'Parents'}</p>{r.family.parents.map((p) => <p key={p.name} className="muted">{p.name} · {p.phone}<br />{p.email}</p>)}</div>
+                <div><p className="font-semibold">Address</p><p className="muted">{r.family.address}</p></div>
+                <div><p className="font-semibold">Emergency contact</p><p className="muted">{r.contact}</p></div>
+              </div>}
+            </div>
+          ))}
+        </section>
+      )}
       {waiting.length > 0 && (
-        <section className="card mb-6" aria-label="Waiting for approval">
-          <h2 className="text-lg">Waiting for approval</h2>
+        <section className="card mb-6" aria-label="New students to approve">
+          <h2 className="text-lg">New students to approve</h2>
           {waiting.map((k, i) => (
             <div key={i} className="line flex-wrap items-center">
               <span className="min-w-0 flex-[1_1_220px]"><span className="block font-medium">{k.name}</span><span className="muted block text-[13px]">{k.grade} · added by the {coop.family.name} family</span></span>
@@ -69,13 +101,13 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
       <input className="input" aria-label="Search families" placeholder="Search by parent, student or email" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 360, margin: '0 0 16px' }} />
       <section className="card" style={{ paddingTop: 12, paddingBottom: 12 }} aria-label="Families">
         {shown.map((f) => {
-          const due = owed(f.id), on = open === f.id;
+          const { due, late } = owed(f.id), on = open === f.id;
           return (
             <div key={f.id} className="border-0 border-t border-solid border-[#eef0f3] first:border-t-0">
               <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : f.id); setDraft(null); }} className="flex w-full cursor-pointer flex-wrap items-center gap-3 border-0 bg-transparent py-3.5 text-left font-sans text-[15px] text-ink">
                 <span className="min-w-0 flex-[1_1_240px]"><span className="block font-medium">{f.name}</span><span className="muted block text-[13px]">{f.students.map((s) => s.name + ', ' + s.grade).join(' · ')}</span></span>
                 <Badge tone={f.spring ? 'success' : 'neutral'}>{f.spring ? 'Registered for spring' : 'Not registered'}</Badge>
-                <span className="w-24 text-right text-sm max-sm:ml-auto max-sm:w-auto" style={{ color: due ? '#b3261e' : '#4d5564' }}>{due ? money(due) : 'Paid up'}</span>
+                <span className="w-32 text-right text-sm max-sm:ml-auto max-sm:w-auto" style={{ color: late ? '#b3261e' : '#4d5564' }}>{due ? money(due) + (late ? ' late' : ' due') : 'Paid up'}</span>
                 <Icon d={on ? ICONS.minus : ICONS.plus} className="flex-none text-ink-muted" />
               </button>
               {on && <div className="mb-4 rounded-xl bg-surface p-5">{draft ? <Editor draft={draft} setDraft={setDraft} save={save} /> : <>

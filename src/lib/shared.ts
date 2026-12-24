@@ -6,6 +6,7 @@ import type { SiteEdits } from './site-settings';
 import type { Teaching } from './teaching';
 
 export type NewKid = { name: string; grade: string; approved?: boolean };
+export type Approval = 'waiting' | 'approved' | 'declined';
 export type Notice = { title: string; sub: string; href: string };
 export type Shared = {
   kid?: string;
@@ -31,6 +32,10 @@ export type Shared = {
   saved?: Record<string, unknown>;
   added?: { src: string; who: string }[];
   sentMessages?: Record<string, string[]>;
+  /** Where a new family stands with the office. Missing when nobody has to approve them (see approval.ts). */
+  approval?: Approval;
+  /** What the office decided about the other families that joined, by id. */
+  decided?: Record<string, Approval>;
   /** The family that joined at /join, and who is signed in now (see store.js). */
   newcomer?: Shared;
   viewer?: 'carter' | 'new';
