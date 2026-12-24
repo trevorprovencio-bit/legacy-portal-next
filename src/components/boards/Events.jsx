@@ -8,6 +8,7 @@ import { TODAY, coopDates, shortDay, timesOf, weekday } from '@/lib/co-op-dates'
 import { kidsOf } from '@/lib/timetable';
 import { NIGHT_OUT_PRICE } from '@/lib/family-bill';
 import { saveIcs } from '@/lib/files';
+import { parentNames } from '@/lib/who';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -22,7 +23,6 @@ belt: { where: 'Gym', about: 'Families are welcome to watch Beginner Martial Art
 valentine: { where: 'Patio', about: 'Kids make cards for friends and family. All supplies provided. Parent helpers welcome.', reg: true, cta: 'Volunteer to help', price: 'Counts as 1 volunteer hour', done: "Thanks! It's on your volunteer list." },
 hours: { about: 'Coordinators check that every family has at least 6 spring hours signed up. Sign up for shifts before then to avoid make-up fees.' }
 };
-const PARENTS = [['Daniel', 'Daniel'], ['Rachel', 'Rachel']];
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { sel: p.query.event || 'pno', filter: 'all', who: {}, sub: false }; }
@@ -37,7 +37,7 @@ const list = E.filter(e => s.filter === 'all' || e.group === s.filter);
 const ev = E.find(e => e.id === s.sel) || E[0] || { id: '', reg: false, name: 'No events yet' };
 const going = (i) => (this.shared.going || {})[i] || [];
 const names = going(ev.id), g = names.length > 0;
-const people = ev.id === 'pno' ? kidsOf(this.shared).map(k => [k.name, k.name + ' · ' + k.grade]) : PARENTS, chosen = people.map(([n], i) => n).filter((n, i) => (s.who[ev.id + n] === undefined ? i === 0 : s.who[ev.id + n]));
+const people = ev.id === 'pno' ? kidsOf(this.shared).map(k => [k.name, k.name + ' · ' + k.grade]) : parentNames(this.shared).map(n => [n, n]), chosen = people.map(([n], i) => n).filter((n, i) => (s.who[ev.id + n] === undefined ? i === 0 : s.who[ev.id + n]));
 const rsvp = (list) => this.share(d => ({ going: { ...d.going, [ev.id]: list } }));
 if (ev.id === 'pno') { ev.cta = 'Register · $' + NIGHT_OUT_PRICE * chosen.length; ev.done = '$' + NIGHT_OUT_PRICE * names.length + ' was added to your balance. Pick-up is by 7:00 PM.'; }
 return {

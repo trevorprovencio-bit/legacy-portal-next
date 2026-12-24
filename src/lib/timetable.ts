@@ -1,6 +1,7 @@
 // Who the family's students are and what each one has this fall. Everything that shows a week reads this.
 import { CLASS_DATA, shortTeacher } from './class-data';
 import type { Shared } from './shared';
+import { getStore } from './store';
 
 export type Kid = { name: string; grade: string; level: number; ini: string; dot: string; soft: string; ink: string };
 export const GRADES = ['TK', 'Kindergarten', '1st grade', '2nd grade', '3rd grade', '4th grade', '5th grade', '6th grade', '7th grade', '8th grade'];
@@ -10,7 +11,7 @@ const COLORS = [['#5266eb', '#e4e7fc', '#3a47b8'], ['#0b6b52', '#dff3ec', '#0f6b
 
 /** Lucy, Owen, and any student an admin has approved since. */
 export function kidsOf(d: Shared): Kid[] {
-  const list = [{ name: 'Lucy', grade: '2nd grade' }, { name: 'Owen', grade: '6th grade' }, ...(d.newKids ?? []).filter((k) => k.approved)];
+  const list = [...(d.isNew ? [] : [{ name: 'Lucy', grade: '2nd grade' }, { name: 'Owen', grade: '6th grade' }]), ...(d.newKids ?? []).filter((k) => k.approved)];
   return list.map(({ name, grade }, i) => { const [dot, soft, ink] = COLORS[i % COLORS.length]; return { name, grade, level: levelOf(grade), ini: name[0].toUpperCase(), dot, soft, ink }; });
 }
 /** The student picked in the "Lucy / Owen" switch. The choice carries from screen to screen. */
@@ -27,7 +28,9 @@ export const periodLabel = (periods: number[]) => (periods.length > 1 ? 'Period 
 /** One class on one weekday (0 is Monday). */
 export type Slot = { name: string; day: number; periods: number[]; teacher: string; room: string };
 type ClassInfo = { name: string; when: string; day: string; kid: string; teacher: string; room: string };
+/** A new family joins for spring, so it has no fall classes (even if a child is also called Lucy). */
 export function fallClasses(kid: string): Slot[] {
+  if ((getStore() as Shared).isNew) return [];
   return (Object.values(CLASS_DATA) as ClassInfo[]).filter((c) => c.kid === kid).map((c) => {
     const [, from, to] = /Periods? (\d)(?:–(\d))?/.exec(c.when)!;
     return { name: c.name, day: DAYS.indexOf(c.day.replace(/s$/, '')), periods: to ? [+from, +to] : [+from], teacher: shortTeacher(c.teacher), room: c.room };

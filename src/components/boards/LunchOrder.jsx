@@ -15,7 +15,7 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { pick: {}, editing: null }; }
 renderVals() {
 const st = this.state, kid = kidOf(this.shared).name, order = (this.shared.lunch || {})[kid];
-const s = { pick: st.pick[kid] || order || (kid === 'Lucy' ? { 1: 0 } : {}), placed: !!order && st.editing !== kid };
+const s = { pick: st.pick[kid] || order || (kid === 'Lucy' && !this.shared.isNew ? { 1: 0 } : {}), placed: !!order && st.editing !== kid };
 const choose = (pick) => this.setState({ pick: { ...st.pick, [kid]: pick } });
 const D = [['Monday, Jan 11', 'Mon'], ['Tuesday, Jan 12', 'Tue'], ['Wednesday, Jan 13', 'Wed'], ['Thursday, Jan 14', 'Thu']];
 const lines = D.map(([, short], d) => s.pick[d] == null ? null : { day: short, item: MENU[s.pick[d]][0], n: MENU[s.pick[d]][1] }).filter(Boolean);

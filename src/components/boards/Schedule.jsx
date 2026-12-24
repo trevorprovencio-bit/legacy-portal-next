@@ -18,12 +18,12 @@ import TopBar from './TopBar';
 import { SegmentedToggle } from '@/components/ui';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { term: p.query.term === 'spring' ? 1 : 0, cal: false, day: null }; }
+constructor(p) { super(p); this.state = { term: p.query.term === 'spring' ? 1 : null, cal: false, day: null }; }
 renderVals() {
-const s = this.state;
+const isNew = !!this.shared.isNew, s = { ...this.state, term: this.state.term ?? (isNew ? 1 : 0) }; // a new family has no fall classes
 const kid = kidOf(this.shared), spring = s.term === 1;
 const slots = spring ? springSlots(this.shared, kid.name) : fallClasses(kid.name);
-const cell = (period, day) => { const c = slots.find(x => x.day === day && x.periods.includes(period)); return { free: !c, isClass: !!c, isLunch: false, bg: !spring && day === 1 ? '#f5f6fe' : 'transparent', ...(c ? { name: c.name, href: CLASS_DATA[c.name] ? classPath(c.name) : null, meta: [c.teacher, c.room].filter(Boolean).join(' · ') } : {}) }; };
+const cell = (period, day) => { const c = slots.find(x => x.day === day && x.periods.includes(period)); return { free: !c, isClass: !!c, isLunch: false, bg: !spring && day === 1 ? '#f5f6fe' : 'transparent', ...(c ? { name: c.name, href: isNew ? '/classes' : CLASS_DATA[c.name] ? classPath(c.name) : null, meta: [c.teacher, c.room].filter(Boolean).join(' · ') } : {}) }; };
 const row = ([n, from, to]) => ({ period: 'Period ' + n, time: from + ' – ' + to, cells: [0, 1, 2, 3].map(day => cell(n, day)) });
 const rows = PERIODS.map(row);
 rows.splice(3, 0, { period: 'Lunch', time: LUNCH.join(' – '), cells: [0, 1, 2, 3].map(day => ({ free: false, isClass: false, isLunch: true, bg: !spring && day === 1 ? '#f5f6fe' : 'transparent' })) });
@@ -41,9 +41,9 @@ this.setState({ cal: true });
 const nextShift = myShifts(this.shared).find(m => isoOf(m.mon, m.day) > '2026-12-15');
 const day = s.day ?? (spring ? 0 : 1);
 return { rows, day, dayTabs: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'].map((name, i) => ({ name, on: i === day, pick: () => this.setState({ day: i }) })), kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
-shiftNote: 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
+shiftNote: !nextShift ? 'No volunteer shifts this week' : 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
 terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false, day: null }) })),
-noClasses: !slots.length, isSpring: spring,
+isNew, noClasses: !slots.length, isSpring: spring,
 calLabel: s.cal ? 'Calendar file saved' : 'Add to my calendar', addCal,
 print: () => window.print()
 };
@@ -53,7 +53,7 @@ print: () => window.print()
 class Schedule extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows, day, dayTabs } = vals;
+    const { isNew, terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows, day, dayTabs } = vals;
     return (
       <div className="b-Schedule" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -68,13 +68,13 @@ class Schedule extends Component {
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{eyebrow}</p></div>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <KidSwitch />{" "}
-                  <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />{" "}
+                  {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}{" "}
                   {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
                   <h2 style={{ fontSize: "18px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? isNew ? "Register to fill " + kid + "'s week." : "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
                   <DcLink href={"/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "28px 0 16px" }}>

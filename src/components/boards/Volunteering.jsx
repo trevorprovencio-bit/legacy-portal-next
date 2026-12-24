@@ -7,7 +7,8 @@ import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { bill } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { FALL, GOAL, clashWith, hoursNote, hoursOf, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
+import { parentNames } from '@/lib/who';
+import { GOAL, clashWith, hoursNote, hoursOf, fallShifts, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS, SegmentedToggle } from '@/components/ui';
@@ -23,7 +24,8 @@ const s = this.state;
 const d = this.shared, offered = d.offered || {}, pool = openShifts(d);
 const fmt = (h) => (Math.round(h * 100) / 100).toString();
 const isFall = s.term === 'fall';
-const mine = isFall ? FALL : myShifts(d);
+const [parentA, parentB] = parentNames(d); // parentB is empty when one parent joined alone
+const mine = isFall ? fallShifts(d) : myShifts(d);
 const sum = (who) => mine.filter(m => !who || m.who === who).reduce((a, m) => a + m.hrs, 0);
 const total = sum();
 const match = (o) => s.filter === 'all' || (s.filter === 'mw' && (o.dow === 'Mon' || o.dow === 'Wed')) || (s.filter === 'tt' && (o.dow === 'Tue' || o.dow === 'Thu')) || (s.filter === 'short' && o.hrs < 2) || (s.filter === 'am' && o.am) || (s.filter === 'pm' && !o.am);
@@ -35,12 +37,12 @@ const undo = ({ src, role, date }) => { this.setState({ pickEv: null, booked: { 
 // Ask before giving one parent two shifts at the same time. `at` is where the question shows: the list or the calendar.
 const choose = (o, who, at) => { if (clashWith(mine, o, who)) { this.setState({ clash: { id: o.id, who, at } }); return false; } add(o, who); return true; };
 const ck = s.clash && pool.find(o => o.id === s.clash.id), ckWith = ck && clashWith(mine, ck, s.clash.who);
-const other = ck && (s.clash.who === 'Daniel' ? 'Rachel' : 'Daniel');
+const other = ck && (s.clash.who === parentA ? parentB : parentA);
 const warn = ckWith ? { id: ck.id, at: s.clash.at, text: s.clash.who + ' already has ' + ckWith.role + ' that day, ' + ckWith.when.split(' · ')[1] + '.', other: clashWith(mine, ck, other) ? null : other, useOther: () => add(ck, other), anyway: () => add(ck, s.clash.who), who: s.clash.who, cancel: () => this.setState({ clash: null, ask: null }) } : null;
 const note = isFall ? { done: true, text: 'All ' + GOAL + ' hours are done for fall.' } : hoursNote(hoursOf(mine));
 const chips = [['all', 'All'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
-const mi = s.calMonth == null ? 0 : Math.max(0, Math.min(3, s.calMonth));
+const mi = s.calMonth == null ? (mine.length ? 0 : 2) : Math.max(0, Math.min(3, s.calMonth));
 const [cy, cm] = months[mi];
 const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: m.when.split('·')[1].trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
 const first = new Date(cy, cm, 1), last = new Date(cy, cm + 1, 0).getDate();
@@ -61,12 +63,12 @@ monthLabel: MN[cm] + ' ' + cy, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], cells, 
 dayItems: evs.filter(e => e.iso === day).sort((x, y) => y.mine - x.mine).map(e => ({ label: e.role, sub: (e.mine ? e.who + ' · ' : 'Open · ') + e.time, dot: e.mine ? '#5266eb' : '#c28a1f', on: s.pickEv === e.key, pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })),
 prevMonth: () => this.setState({ calMonth: Math.max(0, mi - 1), day: null, pickEv: null }), nextMonth: () => this.setState({ calMonth: Math.min(3, mi + 1), day: null, pickEv: null }),
 hasPicked: !!pe, closePick: () => this.setState({ pickEv: null }),
-picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && choose(pe.o, 'Daniel', 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }), forB: () => pe.o && choose(pe.o, 'Rachel', 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }) } : { role: '', time: '', date: '', status: '', isOpen: false },
+picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && choose(pe.o, parentA, 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }), forB: () => pe.o && choose(pe.o, parentB, 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }) } : { role: '', time: '', date: '', status: '', isOpen: false },
 terms: [['fall', 'Fall 2026'], ['spring', 'Spring 2027']].map(([k, label]) => ({ label, on: s.term === k ? 'true' : 'false', bg: s.term === k ? '#ffffff' : 'transparent', shadow: s.term === k ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: k, calMonth: null, day: null, pickEv: null }) })),
 total: fmt(total), totalWord: isFall ? 'completed' : 'signed up',
 donePct: isFall ? Math.min(100, total / 18 * 100) + '%' : '0%',
 upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
-parentAHrs: fmt(sum('Daniel')) + ' hrs', parentBHrs: fmt(sum('Rachel')) + ' hrs',
+parentA, parentB, isNew: !!d.isNew, parentAHrs: fmt(sum(parentA)) + ' hrs', parentBHrs: parentB ? fmt(sum(parentB)) + ' hrs' : '',
 mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to phone', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
   swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
@@ -74,7 +76,7 @@ chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false'
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
   warn: warn && warn.at === 'list' && warn.id === o.id ? warn : null, asking: s.ask === o.id && !(warn && warn.id === o.id && warn.at === 'list'), idle: s.ask !== o.id,
   ask: () => this.setState({ ask: o.id, clash: null }), cancel: () => this.setState({ ask: null }),
-  forDaniel: () => choose(o, 'Daniel', 'list'), forRachel: () => choose(o, 'Rachel', 'list') })),
+  forDaniel: () => choose(o, parentA, 'list'), forRachel: () => choose(o, parentB, 'list') })),
 openCount: list.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
 swapOpen: !d.took, swapTaken: !!d.took, takeSwap: () => { this.share({ took: true }); this.setState({ term: 'spring' }); },
@@ -99,7 +101,7 @@ function Clash({ w }) {
 export default class Volunteering extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
+    const { terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -112,7 +114,7 @@ export default class Volunteering extends Component {
                 <div>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Volunteering"}</h1>
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Your Parent Participation Commitment for the semester."}</p></div>{" "}
-                <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} /></div>{" "}
+                {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}</div>{" "}
               <section aria-label="Hours" className="card" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
@@ -129,16 +131,17 @@ export default class Volunteering extends Component {
                     <span>{"12 hours for one track, 18 for both"}</span></div></div>{" "}
                 <div style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
                   <div>
-                    <p className="muted" style={{ fontSize: "13px" }}>{"Daniel"}</p>
+                    <p className="muted" style={{ fontSize: "13px" }}>{parentA}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentAHrs)}</p></div>{" "}
                   <div>
-                    <p className="muted" style={{ fontSize: "13px" }}>{"Rachel"}</p>
+                    <p className="muted" style={{ fontSize: "13px" }}>{parentB}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentBHrs)}</p></div></div></section>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "24px" }}>
                 <div style={{ flex: "2 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                   <section aria-label="Your shifts" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Your shifts"}</h2>{" "}
                     <div style={{ marginTop: "12px" }}>
+                      {mine.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"None yet. Pick your first one below, and it goes on your calendar."}</p>}
                       {L(mine).map((s, $index) => (
                         <React.Fragment key={$index}>
                           <div className="row">
@@ -189,8 +192,8 @@ export default class Volunteering extends Component {
                           {o?.asking ? (<>
                             <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
                               <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
-                              <button className="btn btn-primary" onClick={o?.forDaniel}>{"Daniel"}</button>
-                              <button className="btn btn-primary" onClick={o?.forRachel}>{"Rachel"}</button>
+                              <button className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
+                              {parentB ? <button className="btn btn-primary" onClick={o?.forRachel}>{parentB}</button> : null}
                               <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
                           {o?.warn ? <Clash w={o.warn} /> : null}{" "}
                           {o?.idle ? (<>
@@ -268,8 +271,8 @@ export default class Volunteering extends Component {
                     {picked?.isOpen && !calWarn ? (<>
                       <span style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <span className="muted" style={{ fontSize: "14px" }}>{"Sign up:"}</span>
-                        <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{"Daniel"}</button>
-                        <button className="btn btn-primary" onClick={picked?.forB} style={{ minHeight: "38px" }}>{"Rachel"}</button></span></>) : null}{" "}
+                        <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{parentA}</button>
+                        {parentB ? <button className="btn btn-primary" onClick={picked?.forB} style={{ minHeight: "38px" }}>{parentB}</button> : null}</span></>) : null}{" "}
                     <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "38px" }}><Icon d={ICONS.close} size={18} /></button></div></>) : null}</section></main></div></div></div>
       </div>
     );

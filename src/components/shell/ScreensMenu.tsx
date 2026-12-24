@@ -6,13 +6,15 @@ import DcLink from '@/components/DcLink';
 import { Icon, ICONS } from '@/components/ui';
 import { SCREENS, CLASSES } from '@/lib/routes';
 import { clearFiles } from '@/lib/file-store';
-import { resetStore } from '@/lib/store';
+import { useShared } from '@/components/Saved';
+import { newcomer, resetStore, signInAs } from '@/lib/store';
+import { familyName } from '@/lib/who';
 
 const GROUPS = ['Parent', 'Teacher', 'Admin', 'Phone', 'Design'] as const;
 
 export default function ScreensMenu() {
   const [open, setOpen] = useState(false);
-  const path = usePathname();
+  const path = usePathname(), d = useShared(), joined = newcomer();
   return (
     <aside aria-label="Screens in this prototype" className="screens-menu">
       <button
@@ -26,6 +28,14 @@ export default function ScreensMenu() {
       </button>
       {open && (
         <nav id="screens-panel" aria-label="All screens" className="screens-panel fixed bottom-[72px] left-4 z-[1000] max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-line bg-panel p-3 shadow-[0_16px_40px_rgba(23,26,51,0.18)]">
+          {joined && !/^\/(admin|teacher)/.test(path) && (
+            <div className="mb-1 rounded-lg bg-surface px-3 py-2.5 text-sm">
+              <p className="m-0 font-semibold">Signed in as the {familyName(d)} family</p>
+              <DcLink href="/" onClick={() => { signInAs(d.isNew ? 'carter' : 'new'); setOpen(false); }} className="inline-flex min-h-9 items-center font-medium text-brand-ink no-underline">
+                Switch to the {d.isNew ? 'Carter' : familyName({ ...joined, isNew: true })} family
+              </DcLink>
+            </div>
+          )}
           {GROUPS.map((g) => (
             <div key={g} className="mb-2">
               <p className="m-0 px-2 pt-2 pb-1 text-xs font-semibold text-ink-subtle">{g}</p>

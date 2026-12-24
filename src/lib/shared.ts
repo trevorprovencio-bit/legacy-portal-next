@@ -29,6 +29,13 @@ export type Shared = {
   site?: SiteEdits;
   teaching?: Teaching;
   saved?: Record<string, unknown>;
+  added?: { src: string; who: string }[];
+  sentMessages?: Record<string, string[]>;
+  /** The family that joined at /join, and who is signed in now (see store.js). */
+  newcomer?: Shared;
+  viewer?: 'carter' | 'new';
+  /** Set by the store while the new family is signed in. None of the Carters' sample data applies to them. */
+  isNew?: boolean;
 };
 
 /** An id for something added in the portal. */

@@ -1,10 +1,11 @@
 // Member families and their invoices for the admin screens (made-up names). The Carters are the family in
 // the parent portal, so their record and balance are read from what that family sees.
-import { bill } from './family-bill';
+import { bill, receiptNo } from './family-bill';
 import { TODAY } from './co-op-dates';
 import { kidsOf } from './timetable';
 import { hoursOf, myShifts } from './shifts';
 import type { Shared } from './shared';
+import { familyName } from './who';
 
 export type Parent = { name: string; email: string; phone: string };
 export type Family = { id: string; name: string; parents: Parent[]; address: string; students: { name: string; grade: string }[]; hours: number; spring: boolean; note: string };
@@ -30,8 +31,12 @@ export const CARTERS: { role: string; name: string; email: string; phone: string
 ];
 export const CARTER_ADDRESS = '1234 Sample Lane, Anytown, CA 90000';
 export const storedFamilies = (d: Shared) => d.families ?? [{ id: 'carter', name: 'Carter', parents: [], address: '', students: [], hours: 0, spring: false, note: '' }, ...START_FAMILIES];
+/** The family that joined at /join, as their own screens see it. */
+const newcomerOf = (d: Shared): Shared | null => (d.newcomer ? { dates: d.dates, catalog: d.catalog, regSetup: d.regSetup, ...d.newcomer, isNew: true } : null);
 export function familiesOf(d: Shared): Family[] {
-  return storedFamilies(d).map((x) => x.id !== 'carter' ? x : {
+  const n = newcomerOf(d);
+  const joined: Family[] = n ? [{ id: 'new-family', name: familyName(n), parents: n.family ?? [], address: String(n.saved?.address ?? ''), students: kidsOf(n).map(({ name, grade }) => ({ name, grade })), hours: hoursOf(myShifts(n)), spring: !!n.reg?.done, note: 'New family, joined online Dec 15' }] : [];
+  return [...joined, ...storedFamilies(d)].map((x) => x.id !== 'carter' ? x : {
     ...x, parents: d.family ?? CARTERS, address: String(d.saved?.address ?? CARTER_ADDRESS), students: kidsOf(d).map(({ name, grade }) => ({ name, grade })), hours: hoursOf(myShifts(d)), spring: !!d.reg?.done,
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -51,9 +56,14 @@ export const storedInvoices = (d: Shared) => d.invoices ?? START_INVOICES;
 export function invoicesOf(d: Shared): InvoiceRow[] {
   const b = bill(d);
   const carter: InvoiceRow[] = b.due > 0 ? [{ id: 'CG-1001', family: 'carter', what: 'Portal balance: ' + b.items.length + (b.items.length === 1 ? ' charge' : ' charges'), amt: b.due, due: b.since ? '2026-10-05' : '2027-01-15', status: b.since ? 'Past due' : 'Due', reminded: !!d.saved?.carterReminded }] : [];
-  const paid: InvoiceRow[] = (d.payments ?? []).map((p, i) => ({ id: 'CG-' + (20418 + i), family: 'carter', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
+  const paid: InvoiceRow[] = (d.payments ?? []).map((p, i) => ({ id: receiptNo(d, i), family: 'carter', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
   const gifts: InvoiceRow[] = (d.donations ?? []).map((g, i) => ({ id: 'CG-D' + (101 + i), family: 'carter', what: 'Donation: ' + g.fund.toLowerCase(), amt: g.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
-  return [...carter, ...storedInvoices(d).filter((x) => x.family !== 'carter').map((x): InvoiceRow => ({ ...x, status: x.paid ? 'Paid' : x.due < TODAY ? 'Past due' : 'Due' })), ...paid, ...gifts];
+  const n = newcomerOf(d), nb = n && bill(n);
+  const joined: InvoiceRow[] = n && nb ? [
+    ...(nb.due > 0 ? [{ id: 'CG-1101', family: 'new-family', what: 'Portal balance: ' + nb.items.length + (nb.items.length === 1 ? ' charge' : ' charges'), amt: nb.due, due: '2027-01-15', status: 'Due' as const }] : []),
+    ...(n.payments ?? []).map((p, i) => ({ id: receiptNo(n, i), family: 'new-family', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' as const })),
+  ] : [];
+  return [...carter, ...joined, ...storedInvoices(d).filter((x) => x.family !== 'carter').map((x): InvoiceRow => ({ ...x, status: x.paid ? 'Paid' : x.due < TODAY ? 'Past due' : 'Due' })), ...paid, ...gifts];
 }
 /** Totals for the admin home page and the accounting page. */
 export function accounts(d: Shared) {

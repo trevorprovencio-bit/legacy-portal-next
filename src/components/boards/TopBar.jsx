@@ -11,6 +11,7 @@ import { docHref } from '@/lib/documents';
 import { bill, money } from '@/lib/family-bill';
 import { classPath } from '@/lib/routes';
 import { myShifts } from '@/lib/shifts';
+import { initials } from '@/lib/who';
 
 
 const CLASS_RESULTS = Object.values(CLASS_DATA).map(c => [c.name, 'Class · ' + c.day.slice(0, 3) + ' · ' + c.kid, classPath(c.name)]);
@@ -27,10 +28,10 @@ if (e.key === 'Escape') this.close();
 onOutside = (e) => { const s = this.state; if ((s.open || s.bell || s.q) && !this.root.current.contains(e.target)) this.close(); };
 constructor(p) { super(p); this.state = { open: false, q: '', bell: false }; }
 renderVals() {
-const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Spirit wear store', 'Store', siteOf(this.shared).links.store], ['Donate', 'Page', siteOf(this.shared).links.donate], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(coopDates(this.shared).filter(x => x.date >= TODAY).map(x => [x.title, { off: 'No school', event: 'Event', deadline: 'Deadline' }[x.type] + ' · ' + shortDay(x.date), x.type === 'off' ? '/calendar?on=' + x.date : '/events?event=' + x.id]), CLASS_RESULTS);
+const all = [['Home', 'Page', 'Main.dc.html'], ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Spirit wear store', 'Store', siteOf(this.shared).links.store], ['Donate', 'Page', siteOf(this.shared).links.donate], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(coopDates(this.shared).filter(x => x.date >= TODAY).map(x => [x.title, { off: 'No school', event: 'Event', deadline: 'Deadline' }[x.type] + ' · ' + shortDay(x.date), x.type === 'off' ? '/calendar?on=' + x.date : '/events?event=' + x.id]), this.shared.isNew ? [] : CLASS_RESULTS);
 const q = this.state.q.trim().toLowerCase();
 const res = q ? all.filter(([l, k]) => (l + ' ' + k).toLowerCase().includes(q)).slice(0, 8).map(([label, kind, href]) => ({ label, kind, href })) : [];
-const due = bill(this.shared).due, next = myShifts(this.shared)[0];
+const due = bill(this.shared).due, next = myShifts(this.shared)[0], isNew = this.shared.isNew;
 return {
 isOpen: this.state.open, open: this.state.open ? 'true' : 'false',
 toggle: () => this.setState({ open: !this.state.open, bell: false }),
@@ -40,10 +41,10 @@ results: res, noResults: res.length === 0,
 bellOpen: this.state.bell ? 'true' : 'false', showBell: this.state.bell,
 toggleBell: () => { this.setState({ bell: !this.state.bell, open: false }); this.share({ seenNotes: true }); }, unread: !this.shared.seenNotes,
 onEnter: (e) => { if (e.key === 'Enter') { const hit = this.root.current.querySelector('[role=option]'); if (hit) hit.click(); } },
-notes: (this.shared.notices || []).concat([
+ini: initials(this.shared), notes: (this.shared.notices || []).concat(isNew ? [{ title: 'Welcome to Cedar Grove', sub: 'See what to do before the first day', href: '/' }] : [
 { title: 'Ms. Claire sent a message', sub: 'Marine Biology · Monday', href: 'Messages.dc.html?to=Ms.%20Claire' },
 { title: next.role + ' in 3 weeks', sub: 'Wed, Jan 6 · 11:45 AM', href: 'Volunteering.dc.html' }
-], due > 0 ? [{ title: money(due) + ' is due', sub: 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
+], due > 0 ? [{ title: money(due) + ' is due', sub: isNew ? 'See what it covers' : 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
 actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Volunteering.dc.html'], ['Order lunch', 'LunchOrder.dc.html'], ['Message a teacher', 'Messages.dc.html'], ['See events', 'Events.dc.html'], ['Register for spring', 'Registration.dc.html'], ['Charter packet', 'CharterPacket.dc.html']].map(([label, href]) => ({ label, href }))
 };
 }
@@ -52,7 +53,7 @@ actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Voluntee
 export default class TopBar extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { q, onQ, searching, results, noResults, toggle, open, isOpen, actions, toggleBell, bellOpen, showBell, notes, unread, onEnter } = vals;
+    const { q, onQ, searching, results, noResults, toggle, open, isOpen, actions, toggleBell, bellOpen, showBell, notes, unread, onEnter, ini } = vals;
     return (
       <div className="b-TopBar" style={{ display: 'contents' }}>
       <header ref={this.root} className="topbar" style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", padding: "0 40px", background: "#ffffff", borderBottom: "1px solid #e3e5eb", fontFamily: "Inter, system-ui, sans-serif", color: "#171a33" }}>
@@ -100,7 +101,7 @@ export default class TopBar extends Component {
                     <span style={{ display: "block", fontSize: "14px", fontWeight: "600" }}>{T(n?.title)}</span>
                     <span style={{ display: "block", marginTop: "2px", fontSize: "13px", color: "#555b6c" }}>{T(n?.sub)}</span></DcLink></React.Fragment>
               ))}</span></>) : null}</span>{" "}
-        <DcLink href={"/account"} aria-label="Account" style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8", textDecoration: "none" }}>{"DC"}</DcLink></header>
+        <DcLink href={"/account"} aria-label="Account" style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8", textDecoration: "none" }}>{ini}</DcLink></header>
       </div>
     );
   }

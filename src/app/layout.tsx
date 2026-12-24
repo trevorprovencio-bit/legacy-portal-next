@@ -3,6 +3,7 @@ import './globals.css';
 import './boards.css';
 import Notice from '@/components/shell/Notice';
 import ScreensMenu from '@/components/shell/ScreensMenu';
+import Viewer from '@/components/shell/Viewer';
 
 export const metadata: Metadata = {
   title: { default: 'Cedar Grove Co-op · Parent portal', template: '%s · Cedar Grove Co-op' },
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Notice />
         <ScreensMenu />
+        <Viewer />
       </body>
     </html>
   );

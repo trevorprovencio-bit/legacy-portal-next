@@ -5,11 +5,19 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { useRouter } from 'next/navigation';
+import { newcomer, signInAs } from '@/lib/store';
 
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { forgot: false }; }
 renderVals() { return { forgot: this.state.forgot, reset: () => this.setState({ forgot: true }) }; }
+// The sample account is the Carters'. A family that joined in this browser signs in with the email they gave.
+signIn = (e) => {
+e.preventDefault();
+const email = new FormData(e.currentTarget).get('email').trim().toLowerCase(), joined = newcomer();
+signInAs(joined && joined.family.some(p => p.email.toLowerCase() === email) ? 'new' : 'carter');
+this.props.router.push('/');
+};
 }
 
 class SignIn extends Component {
@@ -25,13 +33,13 @@ class SignIn extends Component {
           <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Parent portal for classes, shifts and payments."}</p>{" "}
           {forgot ? (<>
             <p style={{ marginTop: "24px", padding: "14px 16px", borderRadius: "12px", background: "#eef0fd", fontSize: "14px", color: "#2f3aa0" }}>{"We sent a reset link to your email. It works for 30 minutes."}</p></>) : null}{" "}
-          <DcLink href={"/"} className="btn" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "15px", fontWeight: "600", borderColor: "#c9ced8", textDecoration: "none" }}>{"Continue with Google"}</DcLink>{" "}
+          <DcLink href={"/"} onClick={() => signInAs('carter')} className="btn" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "15px", fontWeight: "600", borderColor: "#c9ced8", textDecoration: "none" }}>{"Continue with Google"}</DcLink>{" "}
           <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px", fontSize: "13px", color: "#5f6474" }}>
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span>{"or use your email"}
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span></div>{" "}
-          <form onSubmit={(e) => { e.preventDefault(); this.props.router.push("/"); }}>
+          <form onSubmit={this.signIn}>
           <label className="field" style={{ marginTop: "16px" }}>{"Email"}
-            <input className="input" type="email" required defaultValue={"daniel.c@example.com"} autoComplete="username" /></label>{" "}
+            <input className="input" type="email" name="email" required defaultValue={"daniel.c@example.com"} autoComplete="username" /></label>{" "}
           <label className="field" style={{ marginTop: "16px" }}>{"Password"}
             <input className="input" type="password" required defaultValue={"sample-password"} autoComplete="current-password" /></label>{" "}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", fontSize: "14px" }}>
@@ -40,7 +48,8 @@ class SignIn extends Component {
             <button type="button" onClick={reset} style={{ border: "none", background: "none", padding: "0", font: "600 14px Inter, sans-serif", color: "#4555d9", cursor: "pointer" }}>{"Forgot password?"}</button></div>{" "}
           <button type="submit" className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "16px" }}>{"Sign in"}</button></form>{" "}
           <p className="muted" style={{ marginTop: "20px", fontSize: "14px", textAlign: "center" }}>{"New to Cedar Grove? "}
-            <DcLink href={"/events?event=tour"} className="link">{"Book a campus tour"}</DcLink></p></main></div>
+            <DcLink href={"/join"} className="link">{"Join as a new family"}</DcLink>{" or "}
+            <DcLink href={"/events?event=tour"} className="link">{"book a tour"}</DcLink></p></main></div>
       </div>
     );
   }

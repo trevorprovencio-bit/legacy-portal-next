@@ -25,6 +25,7 @@ export const SCREENS: Screen[] = [
   { name: 'Forms', path: '/forms', title: 'Forms', group: 'Parent' },
   { name: 'Account', path: '/account', title: 'Account', group: 'Parent' },
   { name: 'SignIn', path: '/sign-in', title: 'Sign in', group: 'Parent' },
+  { name: 'Join', path: '/join', title: 'Join as a new family', group: 'Parent' },
   { name: 'TeacherHome', path: '/teacher', title: 'Teacher home', group: 'Teacher' },
   { name: 'TeacherAttendance', path: '/teacher/attendance', title: 'Attendance', group: 'Teacher' },
   { name: 'TeacherUpdates', path: '/teacher/updates', title: 'Updates', group: 'Teacher' },

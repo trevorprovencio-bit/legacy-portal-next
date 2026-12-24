@@ -6,6 +6,7 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
 import { classPath } from '@/lib/routes';
+import { pickedClasses, regOf } from '@/lib/spring-catalog';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -28,6 +29,13 @@ if (THREADS.some(t => t.name === name)) return list;
 if (had) { had.about += ', ' + c.name; had.sub = had.about; return list; }
 return list.concat({ initial: c.initial, name, about: c.name, sub: c.name, when: '', day: '', href: classPath(c.name), action: 'View class', msgs: [] });
 }, []));
+// A new family starts with one message from the office. Their teachers join the list once classes are booked.
+const WELCOME = { initial: 'CG', name: 'Cedar Grove Co-op', about: 'The office', sub: 'The office', when: 'Dec 15', day: 'Tuesday, Dec 15', href: '/', action: 'First-day list', msgs: [['them', "Welcome to Cedar Grove! Home shows what to do before your first day. Reply here with any question, big or small."]] };
+const peopleFor = (d) => (!d.isNew ? PEOPLE : [WELCOME, { ...THREADS[1], when: '', day: '', msgs: [] }].concat((regOf(d).done ? pickedClasses(d) : []).reduce((list, c) => {
+const had = list.find(p => p.name === c.teacher);
+if (had) { if (!had.about.includes(c.name)) { had.about += ', ' + c.name; had.sub = had.about; } return list; }
+return list.concat({ initial: c.teacher.split(' ').pop()[0], name: c.teacher, about: c.name, sub: c.name, when: '', day: '', href: '/classes', action: 'View classes', msgs: [] });
+}, [])));
 const played = new Set(); // conversations already shown once, so they don't replay
 
 class Component extends DCLogic {
@@ -36,11 +44,13 @@ super(p);
 const to = PEOPLE.find(x => x.name === p.query.to);
 this.state = { sel: (to || THREADS[0]).name, draft: '', shown: 0, typing: false, q: '', picking: false, open: !!to };
 }
-componentDidMount() { super.componentDidMount(); this.share({ readMessages: true }); this.play(this.state.sel); }
+componentDidMount() { super.componentDidMount(); this.share({ readMessages: true }); this.start(); }
+// The saved data has loaded by now, so this knows who is signed in and who they can write to.
+start() { const people = peopleFor(this.shared), to = people.find(p => p.name === this.props.query.to); if (to) this.setState({ open: true }); this.play((to || people[0]).name); }
 componentWillUnmount() { super.componentWillUnmount(); clearTimeout(this.timer); }
 play(sel) {
 clearTimeout(this.timer);
-const total = PEOPLE.find(p => p.name === sel).msgs.length, quick = played.has(sel) || !total;
+const total = peopleFor(this.shared).find(p => p.name === sel).msgs.length, quick = played.has(sel) || !total;
 this.setState({ sel, shown: quick ? total : 0, typing: !quick, draft: sel === this.state.sel ? this.state.draft : '', picking: false });
 if (quick) return;
 played.add(sel);
@@ -49,10 +59,10 @@ step(1);
 }
 renderVals() {
 const s = this.state, sent = this.shared.sentMessages || {}, mine = (p) => (sent[p.name] || []).map(x => ['me', x]);
-const cur = PEOPLE.find(p => p.name === s.sel);
+const everyone = peopleFor(this.shared), cur = everyone.find(p => p.name === s.sel) || everyone[0];
 const all = (p) => p.msgs.concat(mine(p));
 const q = s.q.trim().toLowerCase();
-const listed = PEOPLE.filter(p => THREADS.includes(p) || sent[p.name] || p === cur).filter(p => !q || (p.name + ' ' + p.about + ' ' + all(p).map(m => m[1]).join(' ')).toLowerCase().includes(q));
+const listed = everyone.filter(p => p.msgs.length || sent[p.name] || p === cur).filter(p => !q || (p.name + ' ' + p.about + ' ' + all(p).map(m => m[1]).join(' ')).toLowerCase().includes(q));
 const nx = cur.msgs[s.shown], me = nx && nx[0] === 'me';
 const send = () => {
 const v = s.draft.trim();
@@ -70,7 +80,7 @@ typing: !!(s.typing && nx), typeAlign: me ? 'flex-end' : 'flex-start', typeRadiu
 msgs: cur.msgs.slice(0, s.shown).concat(mine(cur)).map(([who, text]) => who === 'me'
   ? { text, align: 'flex-end', bg: '#5266eb', color: '#ffffff', radius: '16px 16px 4px 16px' }
   : { text, align: 'flex-start', bg: '#f1f3f6', color: '#171a33', radius: '16px 16px 16px 4px' }),
-draft: s.draft, picking: s.picking, people: PEOPLE.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) { this.setState({ open: true }); this.play(e.target.value); }; },
+draft: s.draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) { this.setState({ open: true }); this.play(e.target.value); }; },
 newMsg: () => this.setState({ picking: !s.picking }),
 onDraft: (e) => this.setState({ draft: e.target.value }),
 onKey: (e) => { if (e.key === 'Enter') send(); },

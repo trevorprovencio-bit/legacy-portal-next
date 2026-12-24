@@ -9,7 +9,7 @@ import { TERMS, coopDates, daysOf, daysOff, rangeText, shortDay, timesOf } from 
 import { springSlots } from '@/lib/spring-catalog';
 import { fallClasses, kidsOf } from '@/lib/timetable';
 import { saveIcs } from '@/lib/files';
-import { FALL, isoOf, myShifts } from '@/lib/shifts';
+import { fallShifts, isoOf, myShifts } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
@@ -28,6 +28,7 @@ const days = daysOf(x), about = x.about || (days.length > 1 ? 'Campus is closed 
 days.forEach(day => { if (days.length === 1 || dayOfWeek(day) % 6) list.push({ id: x.id + day, iso: day, cat: 'off', group: x.id, title: x.title, time: 'No classes', about }); });
 });
 Object.entries(TERMS).forEach(([term, [from, to]]) => {
+if (d.isNew && term === 'fall') return;
 const kids = kidsOf(d).map(k => ({ name: k.name, slots: term === 'fall' ? fallClasses(k.name) : springSlots(d, k.name) })).filter(k => k.slots.length);
 daysOf({ date: from, end: to }).forEach(day => {
 const w = dayOfWeek(day); if (w < 1 || w > 4 || off[day]) return;
@@ -35,7 +36,7 @@ const has = kids.map(k => { const n = k.slots.filter(c => c.day === w - 1).lengt
 list.push({ id: 'class' + day, iso: day, cat: 'class', title: 'Class day', time: '8:45 AM – 3:00 PM', about: (has.length ? has.join(' and ') + '. ' : 'Spring classes are picked in Registration. ') + 'Drop-off opens at 8:30 AM.', href: '/schedule' + (term === 'spring' ? '?term=spring' : ''), cta: 'See the schedule' });
 });
 });
-FALL.concat(myShifts(d)).forEach(m => list.push({ id: 'shift' + m.id + m.who, iso: isoOf(m.mon, m.day), cat: 'shift', title: m.role + ' · ' + m.who, time: m.when.split(' · ')[1], about: m.who + ' is signed up. Sign in at the coordinator desk to get credit.', href: '/volunteering', cta: 'See shifts' }));
+fallShifts(d).concat(myShifts(d)).forEach(m => list.push({ id: 'shift' + m.id + m.who, iso: isoOf(m.mon, m.day), cat: 'shift', title: m.role + ' · ' + m.who, time: m.when.split(' · ')[1], about: m.who + ' is signed up. Sign in at the coordinator desk to get credit.', href: '/volunteering', cta: 'See shifts' }));
 const rank = { off: 0, deadline: 1, event: 2, shift: 3, class: 4 };
 list.sort((a, b) => a.iso.localeCompare(b.iso) || rank[a.cat] - rank[b.cat]);
 this._from = d; this._items = list; return list;

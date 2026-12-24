@@ -1,0 +1,114 @@
+'use client';
+// Joining as a new family: the parents, the kids, then home and emergency details. Three short steps.
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import DcLink from '@/components/DcLink';
+import { useShared } from '@/components/Saved';
+import { Button, Card, Icon, ICONS } from '@/components/ui';
+import { BLANK_JOIN, BLANK_KID, BLANK_PERSON, SAMPLE_JOIN, toFamily, type JoinForm, type Person } from '@/lib/new-family';
+import { money } from '@/lib/family-bill';
+import { regSetup } from '@/lib/spring-catalog';
+import { join } from '@/lib/store';
+import { GRADES } from '@/lib/timetable';
+import { FIELD } from './Shell';
+
+const LABEL = 'block text-sm font-medium text-ink';
+const TEXT_BUTTON = 'min-h-11 cursor-pointer border-0 bg-transparent p-0 font-sans text-sm font-semibold text-brand-ink';
+const STEPS = [
+  ['Tell us about you', 'We’ll use this to sign you in and keep in touch.'],
+  ['Add your kids', 'One membership covers the whole family.'],
+  ['Home and emergency contact', 'Teachers see this only if they need it.'],
+];
+
+function Field({ label, note, className = '', children }: { label: string; note?: string; className?: string; children: ReactNode }) {
+  return <label className={LABEL + ' ' + className}>{label}{note && <span className="font-normal text-ink-muted"> {note}</span>}{children}</label>;
+}
+
+function PersonFields({ value, set, who }: { value: Person; set: (p: Person) => void; who: '' | 'off' }) {
+  const on = (k: keyof Person) => ({ value: value[k], onChange: (e: { target: { value: string } }) => set({ ...value, [k]: e.target.value }), required: true, className: FIELD });
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-x-4 gap-y-5">
+        <Field label="First name" className="flex-[1_1_180px]"><input {...on('first')} pattern=".*\S.*" autoComplete={who || 'given-name'} /></Field>
+        <Field label="Last name" className="flex-[1_1_180px]"><input {...on('last')} pattern=".*\S.*" autoComplete={who || 'family-name'} /></Field>
+      </div>
+      <Field label="Email"><input {...on('email')} type="email" autoComplete={who || 'email'} /></Field>
+      <Field label="Mobile phone" note="for shift reminders and pickup"><input {...on('phone')} type="tel" autoComplete={who || 'tel'} /></Field>
+    </div>
+  );
+}
+
+export default function Join() {
+  const router = useRouter(), fee = regSetup(useShared()).membership;
+  const [step, setStep] = useState(0), [form, setForm] = useState<JoinForm>(BLANK_JOIN), [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null), moved = useRef(false);
+  // On each new step, start at the top and let screen readers hear its title.
+  useEffect(() => { if (moved.current) { heading.current?.focus(); window.scrollTo(0, 0); } }, [step]);
+  const go = (n: number) => { moved.current = true; setError(''); setStep(n); };
+  const kid = (i: number, patch: Partial<JoinForm['kids'][number]>) => { setError(''); setForm({ ...form, kids: form.kids.map((k, j) => (j === i ? { ...k, ...patch } : k)) }); };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const names = form.kids.map((k) => k.name.trim().toLowerCase());
+    if (step === 1 && new Set(names).size < names.length) return setError('Two kids have the same first name. Add a middle initial so teachers can tell them apart.');
+    if (step < 2) return go(step + 1);
+    join(toFamily(form));
+    router.push('/');
+  };
+
+  return (
+    <div className="min-h-screen bg-surface text-ink">
+      <header className="flex min-h-16 items-center justify-between gap-4 border-0 border-b border-solid border-line bg-panel px-5 sm:px-10">
+        <span className="flex items-center gap-2.5 text-sm font-medium"><span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-[11px] font-bold text-white">CG</span>Cedar Grove Co-op</span>
+        <DcLink href="/sign-in" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink no-underline">Sign in</DcLink>
+      </header>
+      <main className="mx-auto max-w-[560px]" style={{ padding: '48px 20px 96px' }}>
+        <p className="m-0 text-sm text-ink-muted">Step {step + 1} of 3</p>
+        <div aria-hidden="true" className="mt-3 flex gap-1.5">{STEPS.map((_, i) => <span key={i} className={'h-1.5 flex-1 rounded-full ' + (i <= step ? 'bg-brand' : 'bg-line')} />)}</div>
+        <h1 ref={heading} tabIndex={-1} className="mt-8 mb-0 text-[28px] font-medium tracking-[-0.015em] outline-none">{STEPS[step][0]}</h1>
+        <p className="mt-2 mb-0 text-base text-ink-muted">{STEPS[step][1]}</p>
+        <form onSubmit={submit} className="mt-7">
+          {step === 0 && <>
+            <Card className="max-sm:p-5"><PersonFields value={form.you} set={(you) => setForm({ ...form, you })} who="" /></Card>
+            {form.other ? (
+              <Card className="mt-4 max-sm:p-5">
+                <div className="mb-3 flex items-center justify-between"><h2 className="m-0 text-[18px] font-medium">Second parent</h2><button type="button" className={TEXT_BUTTON} onClick={() => setForm({ ...form, other: null })}>Remove</button></div>
+                <PersonFields value={form.other} set={(other) => setForm({ ...form, other })} who="off" />
+              </Card>
+            ) : <Button className="mt-4 w-full" onClick={() => setForm({ ...form, other: { ...BLANK_PERSON, last: form.you.last } })}><Icon d={ICONS.plus} size={16} strokeWidth={2} />Add a second parent</Button>}
+          </>}
+          {step === 1 && <>
+            {form.kids.map((k, i) => (
+              <Card key={i} className={'max-sm:p-5 ' + (i ? 'mt-4' : '')}>
+                {form.kids.length > 1 && <div className="mb-3 flex items-center justify-between"><h2 className="m-0 text-[18px] font-medium">{k.name.trim() || 'Child ' + (i + 1)}</h2><button type="button" aria-label={'Remove ' + (k.name.trim() || 'child ' + (i + 1))} className={TEXT_BUTTON} onClick={() => { setError(''); setForm({ ...form, kids: form.kids.filter((_, j) => j !== i) }); }}>Remove</button></div>}
+                <div className="flex flex-wrap gap-x-4 gap-y-5">
+                  <Field label="First name" className="flex-[1_1_180px]"><input value={k.name} onChange={(e) => kid(i, { name: e.target.value })} required pattern=".*\S.*" autoComplete="off" className={FIELD} /></Field>
+                  <Field label="Grade" className="flex-[1_1_180px]"><select value={k.grade} onChange={(e) => kid(i, { grade: e.target.value })} required className={FIELD}><option value="" disabled>Choose a grade</option>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></Field>
+                  <Field label="Allergies or medical notes" note="(optional)" className="flex-[1_1_100%]"><input value={k.notes} onChange={(e) => kid(i, { notes: e.target.value })} autoComplete="off" className={FIELD} /></Field>
+                </div>
+              </Card>
+            ))}
+            <Button className="mt-4 w-full" onClick={() => setForm({ ...form, kids: [...form.kids, BLANK_KID] })}><Icon d={ICONS.plus} size={16} strokeWidth={2} />Add another child</Button>
+          </>}
+          {step === 2 && (
+            <Card className="flex flex-col gap-5 max-sm:p-5">
+              <Field label="Home address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required pattern=".*\S.*" autoComplete="street-address" className={FIELD} /></Field>
+              <Field label="Emergency contact" note="someone besides a parent"><input value={form.contact.name} onChange={(e) => setForm({ ...form, contact: { ...form.contact, name: e.target.value } })} required pattern=".*\S.*" autoComplete="off" placeholder="Name" className={FIELD} /></Field>
+              <Field label="Their phone"><input value={form.contact.phone} onChange={(e) => setForm({ ...form, contact: { ...form.contact, phone: e.target.value } })} required type="tel" autoComplete="off" className={FIELD} /></Field>
+            </Card>
+          )}
+          {error && <p role="alert" className="mt-4 mb-0 text-sm text-[#a8322a]">{error}</p>}
+          <div className="mt-6 flex gap-3">
+            {step > 0 && <Button size="lg" onClick={() => go(step - 1)}>Back</Button>}
+            <Button type="submit" variant="primary" size="lg" className="flex-1">{step < 2 ? 'Continue' : 'Join Cedar Grove'}</Button>
+          </div>
+          {step === 2 && <p className="mt-4 mb-0 text-center text-sm text-ink-muted">Nothing to pay now. The {money(fee).replace('.00', '')} membership is paid when you register for classes.</p>}
+        </form>
+        <p className="mt-10 mb-0 text-center text-sm text-ink-muted">
+          This is a demo, so please use made-up details. They stay in this browser.
+          {step === 0 && <><br /><button type="button" className={TEXT_BUTTON} onClick={() => setForm(SAMPLE_JOIN)}>Fill in a sample family</button></>}
+        </p>
+      </main>
+    </div>
+  );
+}

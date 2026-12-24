@@ -15,7 +15,7 @@ class Component extends DCLogic {
 renderVals() {
 const b = bill(this.shared), group = (g) => b.items.filter(x => x.group === g);
 return {
-b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
+isNew: !!this.shared.isNew, b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
 fees: group('fees').map(x => ({ what: x.long, due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
 status: b.since ? 'Past due since ' + b.since : b.due ? 'Due Jan 15' : 'All paid up', late: !!b.since,
 paid: (this.shared.payments || []).map(p => ({ what: 'Dec 15 · ' + p.label, amt: money(p.amt) })).reverse()
@@ -26,7 +26,7 @@ paid: (this.shared.payments || []).map(p => ({ what: 'Dec 15 · ' + p.label, amt
 export default class Payments extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { fees, b, dollars, cents, extras, status, late, paid } = vals;
+    const { isNew, fees, b, dollars, cents, extras, status, late, paid } = vals;
     return (
       <div className="b-Payments" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -82,8 +82,8 @@ export default class Payments extends Component {
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Payment method"}</h2>{" "}
                     <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "16px", padding: "14px", borderRadius: "12px", border: "1px solid #e3e5eb" }}>
                       <span style={{ width: "40px", height: "28px", borderRadius: "6px", background: "#eef0fd", color: "#3a47b8", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon d={ICONS.card} size={18} /></span>
-                      <span style={{ flex: "1", fontSize: "15px" }}>{"Visa ending 4242"}</span>
-                      <DcLink href={"/payments/checkout"} className="link">{"Change"}</DcLink></div>{" "}
+                      <span style={{ flex: "1", fontSize: "15px" }}>{isNew ? "None saved yet" : "Visa ending 4242"}</span>
+                      {isNew ? null : <DcLink href={"/payments/checkout"} className="link">{"Change"}</DcLink>}</div>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>{"Autopay class fees monthly"}
                       <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
                   <section aria-label="Charter funds" className="card">
@@ -97,13 +97,14 @@ export default class Payments extends Component {
                         <span className="muted">{x.what}</span>
                         <span>{x.amt}</span></div>
                     ))}{" "}
+                    {isNew ? (paid.length ? null : <p className="muted" style={{ marginTop: "12px", fontSize: "15px" }}>{"Payments and receipts will show here."}</p>) : <>
                     <div className="line" style={{ marginTop: "12px" }}>
                       <span className="muted">{"Nov 2 · Class fees"}</span>
                       <span>{"$350.00"}</span></div>{" "}
                     <div className="line">
                       <span className="muted">{"Aug 15 · Fall registration"}</span>
                       <span>{"$700.00"}</span></div>{" "}
-                    <DcLink href={docHref('statement')} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Download statement"}</DcLink></section></div></div></main></div></div></div>
+                    <DcLink href={docHref('statement')} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Download statement"}</DcLink></>}</section></div></div></main></div></div></div>
       </div>
     );
   }
