@@ -156,7 +156,7 @@ class Calendar extends Component {
                         <span style={{ alignSelf: "flex-start", minWidth: "22px", height: "22px", padding: "0 5px", boxSizing: "border-box", borderRadius: "999px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: "600", background: `${T(c?.numBg)}`, color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>{" "}
                         {L(c?.events).map((e, $index) => (
                           <React.Fragment key={$index}>
-                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", minHeight: "24px", padding: "4px 6px", borderRadius: "6px", border: "none", background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: `${T(e?.weight)} 11px/1.35 Inter, sans-serif`, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer", boxShadow: `${T(e?.ring)}` }}>{T(e?.label)}</button></React.Fragment>
+                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", minHeight: "24px", padding: "4px 6px", borderRadius: "6px", border: "none", background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: `${T(e?.weight)} 12px/1.35 Inter, sans-serif`, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer", boxShadow: `${T(e?.ring)}` }}>{T(e?.label)}</button></React.Fragment>
                         ))}</div></React.Fragment>
                   ))}</div>{" "}
                 <DayList title={dayTitle} items={dayItems} empty="Nothing on the calendar this day." />

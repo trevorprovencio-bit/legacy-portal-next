@@ -17,15 +17,26 @@ import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
 
+// The check every real card number passes (Luhn), so a slip of one digit is caught.
+const passes = (digits) => [...digits].reverse().reduce((sum, x, i) => { const n = i % 2 ? +x * 2 : +x; return sum + (n > 9 ? n - 9 : n); }, 0) % 10 === 0;
+// Spaces and the slash are put in as the card is typed. Phone keypads have no slash.
+const TIDY = {
+num: (v) => v.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '),
+exp: (v) => { const d = v.replace(/^(\d)\s*\//, '0$1/').replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + ' / ' + d.slice(2) : d; },
+cvc: (v) => v.replace(/\D/g, '').slice(0, 4),
+zip: (v) => v.replace(/\D/g, '').slice(0, 5),
+};
+
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { amt: p.query.amount === 'part' ? 'part' : 'full', other: '', method: 0, card: { num: '', exp: '', cvc: '', zip: '' }, bad: {}, paid: null }; }
 form = React.createRef();
 /** The card form is only checked, never saved. */
 // What's wrong with each field of a new card, all at once.
 cardErrors() {
-const c = this.state.card, digits = c.num.replace(/\D/g, ''), m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(c.exp.trim()), bad = {};
+const c = this.state.card, digits = c.num.replace(/\D/g, ''), m = /^(\d{2})\s*\/?\s*(\d{2})$/.exec(c.exp.trim()), bad = {};
 if (digits.length < 13 || digits.length > 19) bad.num = 'Enter the full card number.';
-if (!m || +m[1] < 1 || +m[1] > 12) bad.exp = 'Use MM / YY.';
+else if (!passes(digits)) bad.num = 'Check the card number. One of the digits looks wrong.';
+if (!m || +m[1] < 1 || +m[1] > 12) bad.exp = 'Enter the month and year, like 08 / 28.';
 else if (+m[2] * 12 + +m[1] < 26 * 12 + 12) bad.exp = 'This card has expired.';
 if (!/^\d{3,4}$/.test(c.cvc.trim())) bad.cvc = 'Enter 3 or 4 digits.';
 if (!/^\d{5}$/.test(c.zip.trim())) bad.zip = 'Enter 5 digits.';
@@ -35,7 +46,7 @@ renderVals() {
 const s = this.state, forReg = this.props.query.for === 'registration';
 const reg = regOf(this.shared), b = bill(this.shared), rb = regBill(this.shared), booked = pickedClasses(this.shared);
 const due = forReg ? (reg.done || heldBack(this.shared) || !regIsOpen(this.shared) ? 0 : rb.total) : b.due;
-const typed = Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100, otherN = typed > due ? 0 : typed;
+const minus = /-/.test(s.other), typed = minus ? 0 : Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100, otherN = typed > due ? 0 : typed;
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer hours', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN || null]]);
 // A new family has no saved card or bank account yet, so the demo offers a sample card.
@@ -65,8 +76,9 @@ paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
 amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: n == null ? '' : money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k }) })),
 methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, bad: {} }) })),
 isOther: chosen[0] === 'part', isNewCard: s.method === 1,
-otherNote: typed > due ? 'You owe ' + money(due) + ', so that’s the most you can pay.' : 'Anything up to ' + money(due) + '.', otherBad: typed > due, other: s.other, setOther: (e) => this.setState({ other: e.target.value }),
-card: s.card, setCard: (k) => (e) => this.setState({ card: { ...s.card, [k]: e.target.value }, bad: { ...s.bad, [k]: '' } }), bad: s.bad,
+otherNote: minus ? 'Enter an amount above $0.' : typed > due ? 'You owe ' + money(due) + ', so that’s the most you can pay.' : 'Anything up to ' + money(due) + '.', otherBad: minus || typed > due, other: s.other, setOther: (e) => this.setState({ other: e.target.value }),
+card: s.card, // Someone fixing a digit in the middle is left alone until they're back at the end.
+setCard: (k) => (e) => this.setState({ card: { ...s.card, [k]: e.target.selectionStart === e.target.value.length ? TIDY[k](e.target.value) : e.target.value }, bad: { ...s.bad, [k]: '' } }), bad: s.bad,
 split: split.map(x => ({ ...x, amt: money(x.n) })), items: items.map(([label, n]) => ({ label, amt: money(n) })), total: money(due),
 payAmt: money(pay), payLabel: pay ? 'Pay ' + money(pay) : 'Enter an amount to pay', cantPay: pay <= 0,
 pay: () => {
@@ -127,7 +139,8 @@ class Checkout extends Component {
                                 <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(m?.note)}</span></span></button></React.Fragment>
                         ))}</div>{" "}
                       {isNewCard ? (<>
-                        <div ref={this.form} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "16px" }}>
+                        <p className="muted" style={{ marginTop: "16px", fontSize: "14px" }}>{"This is a demo, so please don't use a real card. Try 4242 4242 4242 4242."}</p>
+                        <div ref={this.form} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "12px" }}>
                           <label className="field" style={{ gridColumn: "span 3" }}>{"Card number"}
                             <input className="input" placeholder="1234 1234 1234 1234" name="num" aria-invalid={!!bad.num || undefined} aria-describedby={bad.num ? "num-error" : undefined} value={card.num} onChange={setCard("num")} inputMode="numeric" autoComplete="off" />{bad.num ? <span id="num-error" className="field-error">{bad.num}</span> : null}</label>{" "}
                           <label className="field">{"Expires"}

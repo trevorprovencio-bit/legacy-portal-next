@@ -83,7 +83,7 @@ upPct: isFall ? '0%' : (goal ? Math.min(100, total / goal * 100) : 100) + '%', g
 parentA, parentB, isNew: !!d.isNew, parentAHrs: fmt(sum(parentA)) + ' hrs', parentBHrs: parentB ? fmt(sum(parentB)) + ' hrs' : '',
 mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
-  offered: !isFall && !!offered[m.id], swapLabel: offered[m.id] ? 'Take it back' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
+  offered: !isFall && !!offered[m.id], swapLabel: offered[m.id] ? 'Take it back' : 'I can’t make it', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: filter === k ? 'true' : 'false', bg: filter === k ? '#171a33' : '#ffffff', line: filter === k ? '#171a33' : '#d5d9e0', color: filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null, booked: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
   warn: warn && warn.at === 'list' && warn.id === o.id ? warn : null, asking: s.ask === o.id && !(warn && warn.id === o.id && warn.at === 'list'), idle: s.ask !== o.id,
@@ -183,7 +183,7 @@ class Volunteering extends Component {
                               <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
                               <button autoFocus className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
                               {parentB ? <button className="btn btn-primary" onClick={o?.forRachel}>{parentB}</button> : null}
-                              <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
+                              <button className="btn" onClick={o?.cancel}>{"Cancel"}</button></span></>) : null}{" "}
                           {o?.warn ? <Clash w={o.warn} /> : null}{" "}
                           {o?.idle ? (<>
                             <button className="btn btn-primary" onClick={o?.ask}>{"Sign up"}</button></>) : null}</div></React.Fragment>
@@ -208,9 +208,9 @@ class Volunteering extends Component {
                             <div style={{ flex: "1 1 200px" }}>
                               <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(s?.role)}</p>
                               <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(s?.when)}{" · "}{T(s?.who)}</p>
-                              {s?.canEdit ? <DcLink href={s.onCal} className="link" aria-label={s.role + ", " + s.mon + " " + s.day + ", see it on your calendar"} style={{ display: "inline-flex", verticalAlign: "top", alignItems: "center", gap: "6px", minHeight: "28px", fontSize: "13px" }}><Icon d={ICONS.tick} size={14} strokeWidth={2.4} />{"On your calendar"}</DcLink> : null}
+                              {s?.canEdit ? <DcLink href={s.onCal} className="link" aria-label={"Signed up, " + s.role + ", " + s.mon + " " + s.day + ", see it on the calendar"} style={{ display: "inline-flex", verticalAlign: "top", alignItems: "center", gap: "6px", minHeight: "28px", fontSize: "13px" }}><Icon d={ICONS.tick} size={14} strokeWidth={2.4} />{"Signed up"}</DcLink> : null}
                               {s?.undo ? <button type="button" onClick={s.undo} aria-label={"Undo sign-up, " + s.role + ", " + s.mon + " " + s.day} className="link" style={{ minHeight: "28px", marginLeft: "16px", padding: "0", verticalAlign: "top", border: "none", background: "transparent", font: "600 13px Inter, sans-serif", color: "#3f51d6", cursor: "pointer" }}>{"Undo sign-up"}</button> : null}
-                              {s?.offered ? <p style={{ marginTop: "4px", fontSize: "14px", color: "#3a47b8" }}>{"Offered to swap. It's yours until another parent takes it."}</p> : null}
+                              {s?.offered ? <p style={{ marginTop: "4px", fontSize: "14px", color: "#3a47b8" }}>{"Offered to other parents. It's yours until someone takes it."}</p> : null}
                               {s?.clash ? <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "600", color: "#8a5a00" }}>{"Overlaps " + s.clash.role + ", " + s.clash.when.split(" · ")[1]}</p> : null}</div>{" "}
                             {s?.canEdit ? (<>
                               <span style={{ position: "relative", display: "inline-flex" }}>

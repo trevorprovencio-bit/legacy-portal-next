@@ -7,11 +7,13 @@ import DcLink from '@/components/DcLink';
 import Explain from '@/components/Explain';
 import KidSwitch from '@/components/KidSwitch';
 import { dayText, dateById } from '@/lib/co-op-dates';
-import { billSchool, catalogOf, gradeText, overlaps, paidBySchool, periodsOn, pickedClasses, regBill, regIsOpen, regOf, regSetup, schoolOf, seatsLeft, suggestedFor, togglePick, trackOf, tracksOf } from '@/lib/spring-catalog';
+import { billSchool, catalogOf, fallAgain, gradeText, overlaps, paidBySchool, periodsOn, pickedClasses, regBill, regIsOpen, regOf, regSetup, schoolOf, seatsLeft, togglePick, trackOf, tracksOf } from '@/lib/spring-catalog';
 import { heldBack } from '@/lib/approval';
 import { inDemo } from '@/lib/demo';
 import { DAYS, kidOf, kidsOf } from '@/lib/timetable';
 import { bill, money } from '@/lib/family-bill';
+import { coop } from '@/lib/data';
+import { StepTrail } from '@/lib/step-trail';
 import { hoursOf, myShifts } from '@/lib/shifts';
 import { listNames } from '@/lib/who';
 import Sidebar from '@/components/shell/Sidebar';
@@ -21,17 +23,21 @@ import { Icon, ICONS } from '@/components/ui';
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { day: 1, gradeOnly: true, swap: null, asking: {} }; }
 title = React.createRef();
+// The step and the child, so Back returns to the same child's classes.
+componentDidMount() { super.componentDidMount(); this.trail = new StepTrail((v) => { const [n, ...name] = v.split('-'), kid = name.join('-'); this.share(d => ({ ...(kidsOf(d).some(k => k.name === kid) ? { kid } : {}), reg: { ...regOf(d), step: this.ready[+n] ? +n : 1 } })); this.top(); }); }
+componentWillUnmount() { super.componentWillUnmount(); this.trail.stop(); }
+top() { this.setState({ swap: null }); requestAnimationFrame(() => { this.title.current?.focus(); window.scrollTo(0, 0); }); }
 // Choices are kept in the shared store, so "Save and finish later" and the payment page both see them.
 change(patch) { this.share(d => ({ reg: { ...regOf(d), ...patch } })); }
 renderVals() {
 const s = this.state, d = this.shared, reg = regOf(d), setup = regSetup(d), kid = kidOf(d), tracks = tracksOf(d);
 const picked = pickedClasses(d), b = regBill(d), st = reg.step, held = reg.done ? null : heldBack(d), closed = !reg.done && !held && !regIsOpen(d), going = !reg.done && !held && !closed;
 const starts = dateById(d, 'spring');
-const checked = reg.read && reg.contacts, hasClass = checked && picked.length > 0, ready = [true, checked, hasClass, hasClass];
+const checked = reg.read && reg.contacts, hasClass = checked && picked.length > 0, ready = this.ready = [true, checked, hasClass, hasClass], here = st + '-' + kid.name;
 // Every child gets a turn: the button goes to the next one with nothing picked, then on to the hours.
-const has = (k) => picked.some(p => p.kid === k.name), others = kidsOf(d).filter(k => k.name !== kid.name && !has(k)), usual = suggestedFor(d, kid.name), track = trackOf(d);
+const has = (k) => picked.some(p => p.kid === k.name), others = kidsOf(d).filter(k => k.name !== kid.name && !has(k)), { again: usual, gone } = fallAgain(d, kid.name), track = trackOf(d);
 const onDays = [...new Set(picked.map(p => p.day))].map(i => DAYS[i] + 's');
-const go = (n) => () => { if (!ready[n]) return; this.change({ step: n }); this.setState({ swap: null }); requestAnimationFrame(() => { this.title.current?.focus(); window.scrollTo(0, 0); }); };
+const go = (n) => () => { if (!ready[n]) return; if (n !== st) this.trail.push(here, n + '-' + kid.name); this.change({ step: n }); this.top(); };
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 return {
 done: reg.done, held, closed, s0: going && st === 0, s1: going && st === 1, s2: going && st === 2, s3: going && st === 3,
@@ -40,9 +46,9 @@ students: kidsOf(d).map(k => k.name + ' · ' + k.grade).join(', '),
 groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).map(p => { const by = paidBySchool(d, p); return { ...p, by, priceLabel: money(p.price), bill: (e) => { const on = e.target.checked; this.share(x => billSchool(x, k.name, [p.id], on)); } }; }), school = schoolOf(d, k.name), all = mine.length > 0 && mine.every(p => p.by); return { name: k.name, mine, school, all, asking: !!s.asking[k.name] || (!!d.saved && ('school-' + k.name) in d.saved), typed: String((d.saved || {})['school-' + k.name] ?? ''), ask: () => this.setState({ asking: { ...s.asking, [k.name]: true } }), setSchool: (e) => { const v = e.target.value; this.share(x => ({ saved: { ...x.saved, ['school-' + k.name]: v } })); }, billAll: () => this.share(x => billSchool(x, k.name, mine.map(p => p.id), !all)), count: mine.length + (mine.length === 1 ? ' class' : ' classes') }; }),
 title: reg.done ? "You're registered for spring" : held === 'waiting' ? 'Waiting for the office' : held ? 'Your family isn’t approved yet' : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', "Choose " + kid.name + "'s classes", 'Volunteer hours', 'Review and pay'][st],
 swap: s.swap, owed: bill(d).since ? bill(d) : null, hasPicks: has(kid), clearKid: () => { const was = regOf(this.shared).picks; this.change({ picks: { ...was, [kid.name]: [] } }); this.setState({ swap: { text: kid.name + "'s classes are cleared.", undo: () => { this.change({ picks: was }); this.setState({ swap: null }); } } }); },
-again: !has(kid) && usual.length ? { note: usual.map(x => x.name).join(', ') + ' · ' + money(usual.reduce((a, x) => a + x.price, 0)).replace('.00', ''), add: () => { const was = regOf(this.shared).picks; this.change({ picks: { ...was, [kid.name]: usual.map(x => x.id) } }); this.setState({ day: usual[0].day, swap: { text: usual.length + ' classes added for ' + kid.name + '. Switch or remove any of them below.', undo: () => { this.change({ picks: was }); this.setState({ swap: null }); } } }); } } : null,
-next: others.length ? { label: 'Next: ' + others[0].name + "'s classes", off: false, go: () => { this.share({ kid: others[0].name }); this.setState({ swap: null }); requestAnimationFrame(() => { this.title.current?.focus(); window.scrollTo(0, 0); }); } } : { label: has(kid) || !picked.length ? 'Continue' : 'Skip ' + kid.name + "'s classes", off: !hasClass, go: go(2) },
-owes: tracks[track === 2 ? 0 : track][0], buyout: track === 2, onDays: listNames(onDays), oneTrack: !(picked.some(p => p.day % 2 === 0) && picked.some(p => p.day % 2 === 1)), signedUp: hoursOf(myShifts(d)), back: going && st > 0 ? go(st - 1) : null,
+again: !has(kid) && usual.length ? { days: DAYS.map((day, i) => [day.slice(0, 3), usual.filter(x => x.day === i).map(x => x.name).join(', ')]).filter(x => x[1]), gone: listNames(gone), sum: usual.length + (usual.length === 1 ? ' class' : ' classes') + ' · ' + money(usual.reduce((a, x) => a + x.price, 0)).replace('.00', ''), add: () => { const was = regOf(this.shared).picks; this.change({ picks: { ...was, [kid.name]: usual.map(x => x.id) } }); this.setState({ day: usual[0].day, swap: { text: usual.length + ' classes added for ' + kid.name + '. Switch or remove any of them below.', undo: () => { this.change({ picks: was }); this.setState({ swap: null }); } } }); } } : null,
+next: others.length ? { label: 'Next: ' + others[0].name + "'s classes", off: false, go: () => { this.trail.push(here, '1-' + others[0].name); this.share({ kid: others[0].name }); this.top(); } } : { label: has(kid) || !picked.length ? 'Continue' : 'Skip ' + kid.name + "'s classes", off: !hasClass, go: go(2) },
+owes: tracks[track === 2 ? 0 : track][0], buyout: track === 2, onDays: listNames(onDays), oneTrack: !(picked.some(p => p.day % 2 === 0) && picked.some(p => p.day % 2 === 1)), signedUp: hoursOf(myShifts(d)), back: going && st > 0 ? () => { if (!this.trail.back()) go(st - 1)(); } : null, contacts: ['em1', 'em2'].map((id, i) => String((d.saved || {})[id] ?? (d.isNew ? '' : coop.family.contacts[i]))).filter(Boolean),
 steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Choose classes', 'Volunteer hours', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : ready[i] ? '#e6e8ee' : 'transparent', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#4d5564', go: go(i) })),
 toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !checked,
 set: (k) => (e) => this.change({ [k]: e.target.checked }),
@@ -63,7 +69,7 @@ total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−'
 export default class Registration extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { held, title, steps, s0, toStep1, s1, tracks, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, gradeOnly, toggleGrade, toCharter, isNew, swap, owed, clearKid, hasPicks, again, next, owes, onDays, oneTrack, signedUp, back, schools, stepCount } = vals;
+    const { held, title, steps, s0, toStep1, s1, tracks, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, gradeOnly, toggleGrade, toCharter, isNew, swap, owed, clearKid, hasPicks, again, next, owes, onDays, oneTrack, signedUp, back, schools, stepCount, contacts } = vals;
     return (
       <div className="b-Registration" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -120,15 +126,18 @@ export default class Registration extends Component {
                     <span>{"Students"}</span>
                     <span>{students}</span></div>{" "}
                   <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "52px", marginTop: "8px", fontSize: "15px" }}>
-                    <input type="checkbox" checked={reg.read} onChange={set("read")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"I've read the 2026–27 membership handbook"}</label>{" "}
+                    <input type="checkbox" checked={reg.read} onChange={set("read")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"I've read the 2026–27 membership handbook"}</label>
+                  <DcLink href={"/resources/handbook"} className="link reg-under">{"Read the handbook"}</DcLink>{" "}
                   <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "52px", fontSize: "15px" }}>
-                    <input type="checkbox" checked={reg.contacts} onChange={set("contacts")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Our emergency contacts are up to date"}</label>{" "}
-                  <button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{"Continue"}</button>{needsBoth ? <p className="muted" style={{ marginTop: "10px", fontSize: "14px" }}>{isNew && reg.contacts ? "Check the handbook box to continue." : "Check both boxes to continue."}</p> : null}</section></>) : null}{" "}
+                    <input type="checkbox" checked={reg.contacts} onChange={set("contacts")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Our emergency contacts are up to date"}</label>
+                  <div className="reg-under muted" style={{ fontSize: "14px", lineHeight: "1.6" }}>{contacts.map((c) => <p key={c}>{c}</p>)}<DcLink href={"/account"} className="link">{"Change contacts"}</DcLink></div>
+                  {needsBoth ? <p className="muted" style={{ marginTop: "20px", fontSize: "14px" }}>{isNew && reg.contacts ? "Check the handbook box to continue." : "Check both boxes to continue."}</p> : null}
+                  <div className="phone-bar" style={{ marginTop: needsBoth ? "10px" : "20px" }}><button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ minHeight: "52px", fontSize: "16px" }}>{"Continue"}</button></div></section></>) : null}{" "}
               {s1 ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <div style={{ flex: "2 1 560px", minWidth: "0" }}>
                     <div style={{ marginBottom: "16px" }}><KidSwitch /></div>
-{again ? <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 20px", marginBottom: "16px", padding: "18px 20px" }}><div style={{ flex: "1 1 260px" }}><p style={{ fontSize: "16px", fontWeight: "600" }}>{"Same classes as this fall?"}</p><p className="muted" style={{ marginTop: "4px", fontSize: "14px", lineHeight: "1.5" }}>{again.note}</p></div><button className="btn" onClick={again.add}>{"Add them for " + kid.name}</button></div> : null}
+{again ? <div className="card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 20px", marginBottom: "16px", padding: "18px 20px" }}><div style={{ flex: "1 1 260px" }}><p style={{ fontSize: "16px", fontWeight: "600" }}>{"Same classes as this fall?"}</p><p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{again.sum}</p><dl className="reg-again">{again.days.map(([day, names]) => <div key={day}><dt>{day}</dt><dd>{names}</dd></div>)}</dl>{again.gone ? <p className="muted" style={{ marginTop: "6px", fontSize: "14px" }}>{"Not offered or full this spring: " + again.gone + "."}</p> : null}</div><button className="btn" onClick={again.add}>{"Add them for " + kid.name}</button></div> : null}
                     <div role="status">{swap ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px", marginBottom: "16px", padding: "10px 16px", borderRadius: "12px", background: "#e8f5ee", color: "#14532d", fontSize: "15px" }}><span style={{ flex: "1 1 200px" }}>{swap.text}</span><button className="btn" onClick={swap.undo}>{"Undo"}</button></p> : null}</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                       <div role="group" aria-label="Day" className="reg-days" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
@@ -189,7 +198,7 @@ export default class Registration extends Component {
                             <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(k?.note)}</span></span>
                           <span style={{ fontWeight: "600" }}>{T(k?.fee)}</span></button></React.Fragment>
                     ))}</div>{" "}
-                  <button className="btn btn-primary" onClick={toStep3} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{"Continue"}</button></section></>) : null}{" "}
+                  <div className="phone-bar" style={{ marginTop: "20px" }}><button className="btn btn-primary" onClick={toStep3} style={{ minHeight: "52px", fontSize: "16px" }}>{"Continue"}</button></div></section></>) : null}{" "}
               {s3 ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <section className="card" style={{ flex: "2 1 480px", minWidth: "0" }}>

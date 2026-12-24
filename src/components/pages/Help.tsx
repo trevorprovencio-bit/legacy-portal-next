@@ -44,7 +44,7 @@ function Help({ query }: { query: Record<string, string> }) {
               <Icon d={ICONS.right} size={16} strokeWidth={2} className="flex-none text-ink-subtle" />
             </DcLink>
           ))}
-          <DcLink href="/resources/handbook" className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-brand-ink no-underline">Read the family handbook</DcLink>
+          <DcLink href="/resources/handbook" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink no-underline">Read the family handbook</DcLink>
         </Card>
       </div>
     </Shell>

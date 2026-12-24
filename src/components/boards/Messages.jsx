@@ -37,13 +37,16 @@ const to = PEOPLE.find(x => x.name === p.query.to);
 this.state = { sel: (to || THREADS[0]).name, q: '', picking: false, open: !!to };
 }
 log = React.createRef();
-componentDidMount() { super.componentDidMount(); this.start(); this.toNewest(); }
+componentDidMount() { super.componentDidMount(); this.start(); this.toNewest(); if (window.history.state?.inbox) document.querySelector('.talk-back')?.focus(); }
 componentDidUpdate(...a) { super.componentDidUpdate?.(...a); this.toNewest(); }
 // A conversation opens at its newest message, and stays there as messages are sent.
 toNewest() { const el = this.log.current, at = this.state.sel + this.state.open + (el ? el.childElementCount : 0); if (el && at !== this.at) { this.at = at; el.scrollTop = el.scrollHeight; } }
 // The saved data has loaded by now, so this knows who is signed in and who they can write to.
 start() { const people = peopleFor(this.shared), to = people.find(p => p.name === this.props.query.to), sel = (to || people[0]).name; if (to) this.show(sel); else { this.setState({ sel }); if (window.innerWidth >= 900) this.read(sel); } }
 read(name) { this.share(d => ({ readThreads: { ...d.readThreads, [name]: true } })); }
+// On a phone a conversation is its own page (?to=), so the Back button returns to the list.
+pick(sel) { if (window.innerWidth < 640) window.history.pushState({ inbox: true }, '', '?to=' + encodeURIComponent(sel)); else this.show(sel); }
+back() { if (window.history.state?.inbox) window.history.back(); else if (window.location.search) window.history.replaceState(null, '', window.location.pathname); else this.setState({ open: false }); }
 show(sel) { this.setState({ sel, open: true, picking: false }); this.read(sel); }
 renderVals() {
 const s = this.state, sent = this.shared.sentMessages || {}, mine = (p) => (sent[p.name] || []).map(x => ['me', x]);
@@ -60,14 +63,14 @@ this.share(keepDraft('to-' + cur.name, ''));
 this.share(d => ({ sentMessages: { ...d.sentMessages, [cur.name]: ((d.sentMessages || {})[cur.name] || []).concat(v) } }));
 };
 return {
-open: s.open, back: () => this.setState({ open: false }),
-threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, fresh: isUnread(this.shared, p), preview: draftOf(p) && !on ? 'Draft: ' + draftOf(p) : m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => this.show(p.name) }; }),
+open: s.open, back: () => this.back(),
+threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, fresh: isUnread(this.shared, p), preview: draftOf(p) && !on ? 'Draft: ' + draftOf(p) : m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => this.pick(p.name) }; }),
 noThreads: listed.length === 0, q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
 cur, empty: all(cur).length === 0,
 msgs: all(cur).map(([who, text]) => who === 'me'
   ? { text, align: 'flex-end', bg: '#5266eb', color: '#ffffff', radius: '16px 16px 4px 16px' }
   : { text, align: 'flex-start', bg: '#f1f3f6', color: '#171a33', radius: '16px 16px 16px 4px' }),
-draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) this.show(e.target.value); },
+draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) this.pick(e.target.value); },
 newMsg: () => this.setState({ picking: !s.picking }),
 onDraft: (e) => this.share(keepDraft('to-' + cur.name, e.target.value)),
 onKey: (e) => { if (e.key === 'Enter') send(); },
@@ -102,7 +105,7 @@ class Messages extends Component {
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6472" strokeWidth="2" aria-hidden="true">
                         <circle cx="11" cy="11" r="7" />
                         <path d="m20 20-3.5-3.5" /></svg>
-                      <input aria-label="Search messages" placeholder="Search messages" value={q} onChange={onQ} style={{ minWidth: "0", border: "none", background: "transparent", font: "14px Inter, sans-serif", outline: "none", flex: "1" }} /></label></div>{" "}
+                      <input aria-label="Search messages" className="soft-hint" placeholder="Search messages" value={q} onChange={onQ} style={{ minWidth: "0", border: "none", background: "transparent", font: "14px Inter, sans-serif", outline: "none", flex: "1" }} /></label></div>{" "}
                   {L(threads).map((t, $index) => (
                     <React.Fragment key={$index}>
                       <button onClick={t?.pick} aria-current={A(t?.cur)} style={{ display: "flex", width: "100%", gap: "12px", padding: "16px 20px", textAlign: "left", border: "none", borderTop: "1px solid #f1f3f6", font: "inherit", color: "#171a33", background: `${T(t?.bg)}`, cursor: "pointer" }}>

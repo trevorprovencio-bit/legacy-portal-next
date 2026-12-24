@@ -35,7 +35,7 @@ export type StudentRecord = { name: string; grade: string; firstClass: string; l
 /** Everything about the family that is signed in. */
 export type FamilyAccount = {
   name: string; parents: (Parent & { role: string })[]; address: string; contacts: string[]; alsoPicksUp: string[]; passwordChanged: string;
-  students: StudentRecord[]; springPicks: Record<string, string[]>;
+  students: StudentRecord[];
   charges: Charge[]; pastPayments: { date: string; label: string; amt: number }[];
   card: { label: string; short: string; note: string }; bank: { label: string; note: string };
   fallShifts: Shift[]; springShifts: Shift[];

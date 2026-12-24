@@ -17,20 +17,31 @@ const meals = (pick?: Pick) => Object.values(pick ?? {}).filter((x) => x != null
 const count = (n: number) => n + (n === 1 ? ' lunch' : ' lunches');
 const same = (a?: Pick, b?: Pick) => DAYS.every((_, i) => (a?.[i] ?? null) === (b?.[i] ?? null));
 
+const PICK_LABEL = 'block min-w-0 text-sm text-ink-muted max-sm:flex max-sm:items-center max-sm:gap-3';
+const PICK = 'mt-1 block min-h-12 w-full min-w-0 max-sm:mt-0 cursor-pointer rounded-xl border bg-panel px-2.5 font-sans text-sm text-ink';
+
 export default function Lunch() {
   const d = useShared(), kids = kidsOf(d), [editing, setEditing] = useState(false);
+  // The last button that filled in several days, so it can be taken back.
+  const [filled, setFilled] = useState<{ text: string; before: [string, Pick][] } | null>(null);
   const ordered = d.lunch ?? {}, hasOrder = kids.some((k) => meals(ordered[k.name]));
   // Choices are kept as they're made, so leaving the page doesn't lose them.
   const of = (name: string): Pick => d.lunchDraft?.[name] ?? ordered[name] ?? {};
-  const set = (name: string, pick: Pick) => share((now: Shared) => ({ lunchDraft: { ...now.lunchDraft, [name]: pick } }));
+  const put = (name: string, pick: Pick) => share((now: Shared) => ({ lunchDraft: { ...now.lunchDraft, [name]: pick } }));
+  const set = (name: string, pick: Pick) => { setFilled(null); put(name, pick); };
+  const fill = (name: string, pick: Pick, text: string) => { setFilled({ text, before: [[name, of(name)]] }); put(name, pick); };
   const total = kids.reduce((a, k) => a + lunchTotal(of(k.name)), 0), n = kids.reduce((a, k) => a + meals(of(k.name)), 0);
   const changed = kids.some((k) => !same(of(k.name), ordered[k.name]));
   const [first, ...rest] = kids;
   const usualOf = (name: string) => (d.isNew ? undefined : coop.family.students.find((x) => x.name === name)?.usualLunch) as Pick | undefined;
+  const say = (pick: Pick) => DAYS.flatMap((day, i) => (pick[i] == null ? [] : day.slice(0, 3) + ' ' + MENU[pick[i]!][0].toLowerCase())).join(', ');
+  // Days a child already has a meal for are left as they are.
+  const withFirst = (name: string): Pick => Object.fromEntries(DAYS.map((_, i) => [i, of(name)[i] ?? of(first.name)[i] ?? null]));
   const quick = [
-    ...kids.filter((k) => meals(usualOf(k.name)) && !meals(of(k.name))).map((k) => ({ label: 'Add ' + k.name + '’s usual', go: () => set(k.name, usualOf(k.name)!) })),
-    ...rest.filter((k) => meals(of(first.name)) && !same(of(first.name), of(k.name))).map((k) => ({ label: 'Same for ' + k.name + ' as ' + first.name, go: () => set(k.name, of(first.name)) })),
+    ...kids.filter((k) => meals(usualOf(k.name)) && !meals(of(k.name))).map((k) => ({ label: k.name + '’s usual: ' + say(usualOf(k.name)!), go: () => fill(k.name, usualOf(k.name)!, k.name + '’s usual is added.') })),
+    ...rest.filter((k) => !same(withFirst(k.name), of(k.name))).map((k) => ({ label: meals(of(k.name)) ? 'Fill ' + k.name + '’s empty days like ' + first.name + '’s' : 'Same for ' + k.name + ' as ' + first.name, go: () => fill(k.name, withFirst(k.name), k.name + ' has the same lunches as ' + first.name + (meals(of(k.name)) ? ' on the days that were empty.' : '.')) })),
   ];
+  const everyDay = (name: string) => { const all = DAYS.map((_, i) => of(name)[i] ?? null); return all.every((x) => x === all[0]) ? all[0] : null; };
   const place = () => {
     share((now: Shared) => ({ lunch: Object.fromEntries(kids.map((k) => [k.name, of(k.name)] as const).filter(([, pick]) => meals(pick))), lunchDraft: now.lunchDraft && undefined }));
     setEditing(false);
@@ -61,14 +72,29 @@ export default function Lunch() {
       <div className="flex flex-wrap items-start gap-6">
         <Card className="box-border min-w-0 flex-[2_1_480px]">
           {quick.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{quick.map((x) => <Button key={x.label} onClick={x.go}>{x.label}</Button>)}</div>}
+          <div role="status">{filled && <p className="mt-0 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-success-soft px-4 py-2.5 text-[15px] text-[#14532d]"><span className="flex-[1_1_200px]">{filled.text}</span><Button onClick={() => { filled.before.forEach(([name, pick]) => put(name, pick)); setFilled(null); }}>Undo</Button></p>}</div>
+          <div role="group" aria-label="Same meal every day" className="mb-2 grid items-center gap-x-4 gap-y-3 rounded-xl bg-surface px-4 py-3.5 sm:grid-cols-[92px_minmax(0,1fr)]">
+            <p className="m-0 text-base font-semibold">Every day</p>
+            <div className="grid gap-3 max-sm:gap-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+              {kids.map((k) => (
+                <label key={k.name} className={PICK_LABEL}><span className="max-sm:w-14 max-sm:flex-none">{k.name}</span>
+                  <select value={everyDay(k.name) ?? ''} onChange={(e) => { const at = e.target.value === 'none' ? null : +e.target.value; fill(k.name, Object.fromEntries(DAYS.map((_, i) => [i, at])), at == null ? k.name + ' has no lunches this week.' : k.name + ' has ' + MENU[at][0].toLowerCase() + ' every day.'); }} className={PICK + ' border-line-strong'}>
+                    <option value="" disabled>Same meal all week</option>
+                    {meals(of(k.name)) > 0 && <option value="none">No lunches</option>}
+                    {MENU.map(([name], at) => <option key={name} value={at}>{name}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
           {DAYS.map((day, i) => (
-            <div key={day} role="group" aria-label={day} className={'grid items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[92px_minmax(0,1fr)] ' + (i ? 'border-0 border-t border-solid border-[#eef0f3]' : 'pt-0')}>
+            <div key={day} role="group" aria-label={day} className={'grid items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[92px_minmax(0,1fr)] ' + (i ? 'border-0 border-t border-solid border-[#eef0f3]' : '')}>
               <p className="m-0"><span className="text-base font-semibold">{day}</span><span className="text-sm text-ink-muted sm:block max-sm:before:content-['_']"> {shortDay(addDays(coop.lunch.week, i))}</span></p>
               <div className="grid gap-3 max-sm:gap-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
                 {kids.map((k) => (
-                  <label key={k.name} className="block min-w-0 text-sm text-ink-muted max-sm:flex max-sm:items-center max-sm:gap-3"><span className="max-sm:w-14 max-sm:flex-none">{k.name}</span>
+                  <label key={k.name} className={PICK_LABEL}><span className="max-sm:w-14 max-sm:flex-none">{k.name}</span>
                     <select value={of(k.name)[i] ?? ''} onChange={(e) => set(k.name, { ...of(k.name), [i]: e.target.value === '' ? null : +e.target.value })}
-                      className={'mt-1 block min-h-12 w-full min-w-0 max-sm:mt-0 cursor-pointer rounded-xl border bg-panel px-2.5 font-sans text-sm text-ink ' + (of(k.name)[i] == null ? 'border-line-strong' : 'border-brand font-medium')}>
+                      className={PICK + ' ' + (of(k.name)[i] == null ? 'border-line-strong' : 'border-brand font-medium')}>
                       <option value="">No lunch</option>
                       {MENU.map(([name, price], at) => <option key={name} value={at}>{name} · {money(price)}</option>)}
                     </select>

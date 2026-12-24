@@ -39,7 +39,7 @@ export default function AdminSearch({ sections, go }: { /** Name and ?view= of e
     <div ref={box} className="relative mb-8 max-w-[520px]">
       <label className="flex h-11 items-center gap-2.5 rounded-xl border border-solid border-line-strong bg-panel px-3.5 text-ink-muted">
         <Icon d={ICONS.search} size={17} strokeWidth={2} />
-        <input ref={input} role="combobox" aria-label="Search the office" aria-expanded={hits.length > 0} aria-controls="office-hits" aria-autocomplete="list" aria-activedescendant={hits.length ? 'office-' + at : undefined} placeholder="Search families, classes, teachers or invoices" value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} className="min-w-0 flex-1 border-0 bg-transparent font-sans text-[15px] text-ink" style={{ outline: 'none' }} />
+        <input ref={input} role="combobox" aria-label="Search the office" aria-expanded={hits.length > 0} aria-controls="office-hits" aria-autocomplete="list" aria-activedescendant={hits.length ? 'office-' + at : undefined} placeholder="Search the office" value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} onKeyDown={onKey} className="min-w-0 flex-1 border-0 bg-transparent font-sans text-[15px] text-ink" style={{ outline: 'none' }} />
       </label>
       {find && (
         <div id="office-hits" role={hits.length ? 'listbox' : 'status'} aria-label={hits.length ? 'Results' : undefined} className="absolute top-[50px] right-0 left-0 z-30 flex flex-col rounded-2xl border border-solid border-line bg-panel p-1.5 shadow-[0_12px_32px_rgba(23,26,51,0.14)]">

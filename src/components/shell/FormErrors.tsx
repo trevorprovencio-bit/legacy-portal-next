@@ -15,7 +15,8 @@ function problem(el: Box) {
   if (v.rangeOverflow) return 'Enter ' + (el as HTMLInputElement).max + ' or less.';
   return 'Check this one.';
 }
-const noteOf = (el: Box) => el.closest('label')?.querySelector<HTMLElement>(':scope > .field-error');
+// Only the notes made here. A screen's own notes belong to React, and taking those out breaks the page.
+const noteOf = (el: Box) => el.closest('label')?.querySelector<HTMLElement>(':scope > .field-error[id^="field-error-"]');
 
 function show(el: Box) {
   const label = el.closest('label');

@@ -10,7 +10,7 @@ import { share } from '@/lib/store';
 import { NEXT_PAYOUT, classesOf, count, marksOf, meetsToday, nextSession, payoutsOf, postsOf, rosterOf, teach, teacherNow, timeOf } from '@/lib/teaching';
 import TeacherShell, { H2, ROW } from './TeacherShell';
 
-const LINK = 'text-sm font-semibold text-[#3f51d6] no-underline';
+const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-[#3f51d6] no-underline';
 const pick = (cls: string) => () => share((s: Shared) => teach(s, { cls }));
 
 export default function Home() {

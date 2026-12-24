@@ -20,7 +20,7 @@ To host at the root of a domain (for example on Vercel), set `NEXT_PUBLIC_BASE_P
 
 | Area | Routes |
 | --- | --- |
-| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/account`, `/sign-in`, `/join` |
+| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/absence`, `/account`, `/sign-in`, `/join` |
 | Teacher | `/teacher`, `/teacher/attendance`, `/teacher/updates`, `/teacher/files`, `/teacher/payouts` |
 | Admin | `/admin` (owner and volunteer coordinator views, calendar editor, teacher payouts, shift coverage, team and roles) |
 | Phone | Every page works on a phone. `/more` is the phone menu. Old `/m/…` links forward to the matching page. |

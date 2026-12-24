@@ -211,6 +211,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Main main > *, .b-Main .home-cols > * { margin: 0 !important; }
   .b-Main .home-cols { display: contents !important; }
   .b-Main .home-week, .b-Main .home-todo-title { display: none !important; }
+  .b-Main .home-next { order: 0; }
   .b-Main .home-who { padding: 0 !important; border: 0 !important; }
   .b-Main .home-who > .eyebrow { display: none; }
   .b-Main .home-todo { order: 1; }
@@ -264,8 +265,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Registration .reg-count { display: block; margin-top: 20px !important; font-size: 14px; }
   .b-Registration .reg-steps { flex-wrap: nowrap !important; gap: 6px !important; margin-top: 0 !important; }
   .b-Registration .reg-steps li { flex: 1; min-width: 0; }
-  .b-Registration .reg-step { position: relative; width: 100%; height: 28px !important; padding: 0 !important; overflow: hidden; background: transparent !important; color: transparent !important; }
-  .b-Registration .reg-step::after { content: ""; position: absolute; right: 0; left: 0; top: 11px; height: 6px; border-radius: 999px; background: #dcdfe7; }
+  .b-Registration .reg-step { position: relative; width: 100%; height: 44px !important; margin-block: -8px; padding: 0 !important; overflow: hidden; background: transparent !important; color: transparent !important; }
+  .b-Registration .reg-step::after { content: ""; position: absolute; right: 0; left: 0; top: 19px; height: 6px; border-radius: 999px; background: #dcdfe7; }
   .b-Registration .reg-step[data-done]::after { background: #5fa883; }
   .reg-days { width: 100%; box-sizing: border-box; }
   .reg-days button { flex: 1; min-width: 0; padding: 0 !important; }
@@ -319,4 +320,32 @@ summary::-webkit-details-marker { display: none; }
   main .home-today .row { min-height: 44px; box-sizing: border-box; }
   /* Taller to tap without moving anything around it. */
   main a.link { padding-block: 12px; margin-block: -12px; }
+}
+
+/* Each child's next class, at the top of Home. */
+.home-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 24px; }
+.home-next a { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 14px 18px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); color: var(--color-ink); text-decoration: none; }
+.home-next b { display: block; font-size: 15px; font-weight: 600; }
+.home-next .muted { display: block; margin-top: 2px; font-size: 14px; }
+.home-next .ini { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #ffffff; font-size: 13px; font-weight: 700; }
+.at[data-at="Away"] { background: var(--color-warning-soft); color: #6b4a00; }
+
+/* Registration: this fall's classes by day, and what goes with each box to tick. */
+.reg-again { margin: 10px 0 0; font-size: 14px; line-height: 1.5; }
+.reg-again > div { display: flex; gap: 12px; padding: 2px 0; }
+.reg-again dt { width: 32px; flex: none; font-weight: 600; }
+.reg-again dd { margin: 0; color: var(--color-ink-muted); }
+.reg-under { display: block; margin: 0 0 8px 32px !important; }
+.reg-under p { margin: 0; }
+.soft-hint::placeholder { color: #5b6472; opacity: 1; }
+
+/* Moving back with the keyboard, a control stops below the sticky top bar. */
+@media (min-width: 640px) { html { scroll-padding-top: 88px; } }
+@media (max-width: 639px) {
+  .home-next { gap: 8px; }
+  .home-next a { padding: 10px 14px; }
+  .b-Main .home-shift .btn { padding: 0 10px !important; }
+  .b-Calendar main button.btn { min-width: 44px; }
+  .b-Calendar [aria-label="Show on calendar"] button, .b-Schedule .day-row > a, .b-Account .side, .b-Account main .set button { min-height: 44px !important; }
+  .b-ClassPage [aria-label="Student"] a { min-height: 44px !important; }
 }

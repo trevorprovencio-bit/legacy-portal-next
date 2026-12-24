@@ -1,6 +1,8 @@
 'use client';
 // Joining as a new family: the parents, the kids, then home and emergency details. Three short steps.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import type { Shared } from '@/lib/shared';
+import { StepTrail } from '@/lib/step-trail';
 import { useRouter } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { useShared } from '@/components/Saved';
@@ -45,14 +47,19 @@ export default function Join() {
   const { joinDraft } = useShared(), step = joinDraft?.step ?? 0, form = joinDraft?.form ?? BLANK_JOIN, [error, setError] = useState('');
   // Kept as it's typed, so a closed tab or a reload loses nothing.
   const setForm = (next: JoinForm) => share({ joinDraft: { step, form: next } });
-  const setStep = (n: number) => share({ joinDraft: { step: n, form } });
+  const setStep = (n: number) => share((d: Shared) => ({ joinDraft: { step: n, form: d.joinDraft?.form ?? BLANK_JOIN } }));
   const joined = useRef(false);
   useEffect(() => () => { if (joined.current) share({ joinDraft: undefined }); }, []);
   const heading = useRef<HTMLHeadingElement>(null), moved = useRef(false);
   useEffect(loadStore, []); // the fee and the approval setting are Admin's
   // On each new step, start at the top and let screen readers hear its title.
   useEffect(() => { if (moved.current) { heading.current?.focus(); window.scrollTo(0, 0); } }, [step]);
-  const go = (n: number) => { moved.current = true; setError(''); setStep(n); };
+  const show = (n: number) => { moved.current = true; setError(''); setStep(n); };
+  // The browser's Back button goes back one step, not off the form.
+  const trail = useRef<StepTrail>(null);
+  useEffect(() => { const t = new StepTrail((s) => { moved.current = true; setError(''); share((d: Shared) => ({ joinDraft: { step: Math.min(2, Math.max(0, +s || 0)), form: d.joinDraft?.form ?? BLANK_JOIN } })); }); trail.current = t; return () => t.stop(); }, []);
+  const go = (n: number) => { trail.current?.push(String(step), String(n)); show(n); };
+  const back = () => { if (!trail.current?.back()) go(step - 1); };
   const kid = (i: number, patch: Partial<JoinForm['kids'][number]>) => { setError(''); setForm({ ...form, kids: form.kids.map((k, j) => (j === i ? { ...k, ...patch } : k)) }); };
 
   const submit = (e: FormEvent) => {
@@ -108,7 +115,7 @@ export default function Join() {
           )}
           {error && <p role="alert" className="mt-4 mb-0 text-sm text-[#a8322a]">{error}</p>}
           <div className="mt-6 flex gap-3">
-            {step > 0 && <Button size="lg" onClick={() => go(step - 1)}>Back</Button>}
+            {step > 0 && <Button size="lg" onClick={back}>Back</Button>}
             <Button type="submit" variant="primary" size="lg" className="flex-1">{step < 2 ? 'Continue' : 'Join Cedar Grove'}</Button>
           </div>
           {step === 2 && <p className="mt-4 mb-0 text-center text-sm text-ink-muted">{setup.approval && 'The office approves new families before they register for classes. '}Nothing to pay now. The {money(fee).replace('.00', '')} membership is paid when you register.</p>}

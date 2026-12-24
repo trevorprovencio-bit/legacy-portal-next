@@ -22,9 +22,9 @@ const TEACHERS = Object.values(Object.values(CLASS_DATA).reduce((by, c) => { con
 const ranked = (all, q) => { const words = q.split(/\s+/), hits = (text) => words.every(w => text.toLowerCase().includes(w)); return all.filter(([l]) => hits(l)).concat(all.filter(([l, k, , more]) => !hits(l) && hits(l + ' ' + k + ' ' + (more || '')))); };
 // Everyday words for things the portal calls something else.
 const PLAIN = [
-['Offer to swap a shift', 'Action', '/volunteering?show=mine', 'trade switch cancel cant make miss change'],
+['Can’t make a shift', 'Action', '/volunteering?show=mine', 'offer swap trade switch cancel cant make miss change'],
 ['Swap board', 'Page', '/volunteering?show=swaps', 'trade switch pick up'],
-['Tell a teacher about an absence', 'Action', '/messages', 'absent sick ill late away missing out report'],
+['Report an absence', 'Action', '/absence', 'absent sick ill away missing out tell teacher late'],
 ['Make-up shift fees', 'Page', '/payments', 'fees fine owe charge late missed penalty'],
 ['Payments and receipts', 'Page', '/payments', 'fees bill invoice money owe balance history card autopay'],
 ];

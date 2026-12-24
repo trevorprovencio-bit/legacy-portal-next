@@ -13,12 +13,12 @@ export const help: HelpGroup[] = [
   ] },
   { title: 'Volunteering', items: [
     { id: 'tracks', ask: 'How many hours do we owe, and what is a track?', answer: 'A track is the pair of days your students come: Monday and Wednesday, or Tuesday and Thursday. A family owes 12 hours each semester for one track, or 18 for both.', see: ['See your hours', '/volunteering'] },
-    { id: 'missed-shift', ask: 'What if I can’t make my shift?', answer: 'Open Your shifts and tap Offer to swap. The shift stays yours until another parent takes it. If you miss it, you owe that shift and one more.', see: ['See your shifts', '/volunteering?show=mine'] },
+    { id: 'missed-shift', ask: 'What if I can’t make my shift?', answer: 'Open Your shifts and tap I can’t make it. That puts it on the swap board. The shift stays yours until another parent takes it. If you miss it, you owe that shift and one more.', see: ['See your shifts', '/volunteering?show=mine'] },
     { id: 'buy-out', ask: 'Can we pay instead of volunteering?', answer: 'Yes. Choose Buy out of shifts on the third step of registration. The price is shown there, and it covers the whole semester.', see: ['Go to registration', '/registration'] },
   ] },
   { title: 'Classes and lunch', items: [
     { id: 'change-class', ask: 'Can I change a class after I register?', answer: 'Yes, if there is a place in the other class. Message the office with the class you want to leave and the one you want to join.', see: ['Message the office', '/messages'] },
-    { id: 'absence', ask: 'How do I report an absence?', answer: 'Message the teacher before class. Attendance shows on the class page once the teacher saves it.', see: ['Message a teacher', '/messages'] },
+    { id: 'absence', ask: 'How do I report an absence?', answer: 'Tap Report an absence on Home and pick the day. Every teacher that day is told at once, and the class list is marked for you.', see: ['Report an absence', '/absence'] },
     { id: 'lunch', ask: 'When do lunch orders close?', answer: 'Friday at noon, for the week after. Lunch is added to your balance.', see: ['Order lunch', '/lunch'] },
   ] },
 ];

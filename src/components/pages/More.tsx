@@ -22,6 +22,7 @@ export default function More() {
   const groups: [string, Row[]][] = [
     ['School', [
       ['Messages', unreadCount(d) ? unreadCount(d) + ' new' : 'Teachers and coordinators', '/messages', ICONS.chat],
+      ...(d.isNew ? [] : [['Report an absence', 'Tell every teacher at once', '/absence', ICONS.calendarOff] as Row]),
       ['Classes', listNames(kids) + '’s class pages', '/classes', ICONS.book],
       ['Calendar', 'Class days, breaks and deadlines', '/calendar', ICONS.calendar],
       ['Events', next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', '/events', ICONS.star],

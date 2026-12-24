@@ -4,11 +4,12 @@ import type { CoopDate } from './co-op-dates';
 import type { SpringClass, RegSetup, Registration } from './spring-catalog';
 import type { Family, Invoice } from './families';
 import type { SiteEdits } from './site-settings';
-import type { Teaching } from './teaching';
+import type { Marks, Teaching } from './teaching';
 
 export type NewKid = { name: string; grade: string; approved?: boolean };
 export type Approval = 'waiting' | 'approved' | 'declined';
 export type Notice = { title: string; sub: string; href: string };
+export type Absence = { id: string; kid: string; date: string; classes: { name: string; start: string; teacher: string }[]; why: string };
 export type Shared = {
   kid?: string;
   dates?: CoopDate[];
@@ -39,6 +40,10 @@ export type Shared = {
   readThreads?: Record<string, boolean>;
   /** Things typed but not sent yet, by where they were typed. */
   drafts?: Record<string, string>;
+  /** Days a parent said a student will miss (see absences.ts). */
+  absences?: Absence[];
+  /** Attendance marked but not saved yet, by class and day. */
+  marksDraft?: Record<string, Marks>;
   /** The join form, kept as it is filled in. */
   joinDraft?: { step: number; form: JoinForm };
   /** Open volunteer shifts the office gave to a parent, by shift id. */

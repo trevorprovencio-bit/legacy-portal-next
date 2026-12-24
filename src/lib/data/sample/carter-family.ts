@@ -16,8 +16,6 @@ export const family: FamilyAccount = {
     { name: 'Lucy', grade: '2nd grade', firstClass: 'Marine Biology', lunchPref: 'No pork', usualLunch: { 1: 0 }, charterTeacher: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown Charter', email: 'hart@example.com' }, charterSchool: 'Anytown Charter' },
     { name: 'Owen', grade: '6th grade', firstClass: 'Pre-Algebra', lunchPref: 'None', usualLunch: {}, charterTeacher: { name: 'Mr. Lopez', ini: 'L', role: 'Charter teacher, Anytown Charter', email: 'lopez@example.com' }, charterSchool: 'Anytown Charter' },
   ],
-  /** Registration offers this fall's Tuesday classes to start from, by id in spring-catalog.ts. */
-  springPicks: { Lucy: ['t1', 't4', 't7', 't10', 't13'], Owen: ['t3', 't6', 't9', 't12', 't15'] },
   /** What they owe. Payments clear these from the top. */
   charges: [
     { id: 'f1', group: 'fees', label: 'Setup shift, Sep 21 · late', long: 'Setup shift, Mon Sep 21 · 30 min late', how: 'One more shift: 1 hour × $22.50', due: 'Oct 5', amt: 22.5 },

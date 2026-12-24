@@ -1,8 +1,9 @@
 'use client';
 // Attendance: tap who is late or away, mark everyone else here, save. The family's class page and hours log follow.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useShared } from '@/components/Saved';
 import { Button, Card } from '@/components/ui';
+import { toldAbsent } from '@/lib/absences';
 import { TODAY, dayText, shortDay } from '@/lib/co-op-dates';
 import { classPath } from '@/lib/routes';
 import { notice, type Shared } from '@/lib/shared';
@@ -16,9 +17,6 @@ const MARKS: { mark: Mark; label: string; on: string }[] = [
   { mark: 'absent', label: 'Absent', on: 'bg-danger-soft border-danger text-[#a8322a]' },
 ];
 
-// Unsaved marks, by class and day, so switching classes or looking at another screen doesn't lose them.
-let unsaved: Record<string, Marks> = {};
-
 export default function Attendance() {
   return <TeacherShell active="attendance" title="Attendance" sub="Families see their own student’s record as soon as you save." pickClass><Sheet /></TeacherShell>;
 }
@@ -26,19 +24,20 @@ export default function Attendance() {
 function Sheet() {
   const d = useShared(), flash = useFlash(), cls = classNow(d);
   const [picked, setPicked] = useState('');
-  const [drafts, setDrafts] = useState(unsaved);
-  useEffect(() => { unsaved = drafts; }, [drafts]);
   const days = sessionsOf(d, cls), date = days.includes(picked) ? picked : days[days.length - 1];
-  const key = cls.name + '|' + date, saved = marksOf(d, cls, date), draft = drafts[key], marks = draft ?? saved ?? {};
+  const key = cls.name + '|' + date, saved = marksOf(d, cls, date), draft = d.marksDraft?.[key];
+  // Absences families reported are already filled in.
+  const told = toldAbsent(d, cls.name, date, fullName), marks = draft ?? saved ?? Object.fromEntries(Object.entries(told).filter(([name]) => rosterOf(d, cls).some((s) => s.name === name)));
   const roster = rosterOf(d, cls), left = roster.filter((s) => !marks[s.name]).length, next = nextSession(d, cls);
-  const setDraft = (m?: Marks) => setDrafts((all) => { const rest = { ...all }; if (m) rest[key] = m; else delete rest[key]; return rest; });
+  // Kept as it's marked, so another screen or a reload loses nothing.
+  const setDraft = (m?: Marks) => share((s: Shared) => { const rest = { ...s.marksDraft }; if (m) rest[key] = m; else delete rest[key]; return { marksDraft: rest }; });
   const mark = (name: string, entry: Entry) => setDraft({ ...marks, [name]: entry });
   const markRest = () => setDraft({ ...Object.fromEntries(roster.map((s) => [s.name, { mark: 'here' as Mark }])), ...marks });
 
   const save = () => {
     // The parent portal shows one family. They hear about a late or absent mark that is new.
     const mine = marks[fullName(cls.kid)], before = saved?.[fullName(cls.kid)];
-    const tell = mine && mine.mark !== 'here' && mine.mark !== before?.mark;
+    const tell = mine && mine.mark !== 'here' && !told[fullName(cls.kid)] && mine.mark !== before?.mark;
     share((s: Shared) => ({
       ...saveMarks(s, cls, date, marks),
       ...(tell ? notice(s, { title: cls.kid + ' was marked ' + mine.mark + ' in ' + cls.name, sub: dayText(date) + (mine.why ? ' · ' + mine.why : ''), href: classPath(cls.name) + '#attendance' }) : {}),
@@ -66,6 +65,7 @@ function Sheet() {
               <span className="min-w-0 flex-[1_1_200px]">
                 <span className="block text-[15px] font-medium">{s.name}</span>
                 <span className="mt-0.5 block text-[13px] text-ink-muted">{s.grade} · came to {sum.attended} of {sum.held}</span>
+                {told[s.name] && <span className="mt-0.5 block text-[13px] font-medium text-brand-ink">Family told you they’ll be away</span>}
               </span>
               {e?.mark === 'absent' && (
                 <select aria-label={'Why ' + s.first + ' was absent'} value={e.why ?? WHY[3]} onChange={(x) => mark(s.name, { mark: 'absent', why: x.target.value })} className="box-border min-h-11 rounded-full border border-line-strong bg-panel px-4 font-sans text-sm text-ink max-sm:order-3 max-sm:w-full">

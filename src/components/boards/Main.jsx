@@ -14,6 +14,7 @@ import { docHref } from '@/lib/documents';
 import { LUNCH_WEEK, NIGHT_OUT_PRICE, bill, feeText, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
 import { unreadCount } from '@/lib/messages';
+import { awayOn } from '@/lib/absences';
 import { NEXT_SHIFT, NEXT_SHIFT_TEXT, goalOf, hoursNote, hoursOf, myShifts, openShifts, toggleOffer } from '@/lib/shifts';
 import { latestUpdates } from '@/lib/teaching';
 import Sidebar from '@/components/shell/Sidebar';
@@ -27,13 +28,15 @@ const d = this.shared, kids = kidsOf(d), one = this.state.all ? null : kidOf(d);
 const s = this.state, site = siteOf(d), bannerDate = dateById(d, site.banner.date);
 const b = bill(d), hours = hoursOf(myShifts(d)), goal = goalOf(d), registered = !!(d.reg && d.reg.done);
 // What's on now and what comes next, for each child.
-const status = (k, c) => { if (c.lunch) return ''; if (minutes(c.start) <= minutes(NOW)) return minutes(c.end) > minutes(NOW) ? 'Now' : 'done'; const next = dayPlan(fallClasses(k.name), 1).find(x => !x.lunch && minutes(x.start) > minutes(NOW)); return next && next.name === c.name && next.start === c.start ? 'Next' : ''; };
+const toGo = (k) => dayPlan(fallClasses(k.name), 1).filter(x => !x.lunch && minutes(x.end) > minutes(NOW) && !awayOn(d, k.name, TODAY, x.name));
+const status = (k, c) => { if (c.lunch) return ''; if (awayOn(d, k.name, TODAY, c.name)) return 'Away'; if (minutes(c.start) <= minutes(NOW)) return minutes(c.end) > minutes(NOW) ? 'Now' : 'done'; const next = toGo(k).find(x => minutes(x.start) > minutes(NOW)); return next && next.name === c.name && next.start === c.start ? 'Next' : ''; };
 return {
 due: b.due > 0 ? money(b.due) + ' due' : null, dueNote: b.fees > 0 ? 'Includes ' + feeText(b.feeCount) + ' · past due' : 'See what it covers in Payments',
 registered, hours, goal, note: hoursNote(hours, goal), hoursPct: (goal ? Math.min(100, hours / goal * 100) : 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for ' + LUNCH_WEEK : 'Closes Fri at noon', msgNote: unreadCount(d) ? unreadCount(d) + ' new' : 'Teachers and coordinators',
 views: kids.map(k => ({ label: k.name, grade: ' · ' + k.grade, ini: k.ini, dot: k.dot, on: !!one && one.name === k.name, pick: () => { this.share({ kid: k.name }); this.setState({ all: false }); } })).concat({ label: 'Whole family', ini: familyName(d)[0], dot: '#171a33', on: !one, pick: () => this.setState({ all: true }) }).map(v => ({ ...v, on: v.on ? 'true' : 'false', bg: v.on ? '#ffffff' : 'transparent', weight: v.on ? 600 : 500, shadow: v.on ? '0 1px 2px rgba(23,26,51,0.1)' : 'none' })),
 todayTitle: one ? one.name + "'s classes today" : "Today's classes",
 updates: latestUpdates(d, one ? [one.name] : kids.map(k => k.name)).slice(0, one ? 2 : 3).map((u, i) => ({ ini: u.initial, bg: i ? '#f1f3f6' : '#e4e7fc', color: i ? '#374151' : '#3a47b8', meta: (one ? '' : u.kid + ' · ') + [u.cls, u.teacher, u.when].join(' · '), title: u.title, body: u.body, href: classPath(u.cls) })),
+nextUp: kids.filter(k => fallClasses(k.name).some(c => c.day === 1)).map(k => { const c = toGo(k)[0], now = c && minutes(c.start) <= minutes(NOW), away = !c && dayPlan(fallClasses(k.name), 1).some(x => awayOn(d, k.name, TODAY, x.name)); return { k, text: c ? c.name : away ? 'Away today' : 'Done for today', sub: c ? (now ? 'Now, until ' + clock(c.end) : 'Next, ' + clock(c.start)) + ' · ' + c.room : '', href: c ? classPath(c.name) : '/schedule' }; }),
 showPromo: s.promo, hidePromo: () => this.setState({ promo: false }),
 sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { offered: !!(d.offered || {})[NEXT_SHIFT.id], offer: () => this.share(x => toggleOffer(x, NEXT_SHIFT.id)), calLabel: st.cal ? 'Added' : 'Add to calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
 today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, at: status(k, c), kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
@@ -50,7 +53,7 @@ export default class Main extends Component {
     const vals = this.renderVals() || {};
     // The bar at the top already says registration is open, so it isn't said twice.
     const askReg = !vals.registered && vals.regOpen && !(vals.bar.on && vals.bar.href === "/registration");
-    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, goal, note, hoursPct, openNow, lunchNote, msgNote } = vals;
+    const { nextUp, bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, goal, note, hoursPct, openNow, lunchNote, msgNote } = vals;
     return (
       <div className="b-Main" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -69,6 +72,12 @@ export default class Main extends Component {
               <header>
                 <h1 style={{ fontSize: "32px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Welcome back, " + parentNames(this.shared)[0]}</h1>{" "}
                 <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{longDay(TODAY) + ". Here's what's coming up for the " + familyName(this.shared) + " family."}</p></header>{" "}
+              {nextUp.length ? <section aria-label="Next class" className="home-next">
+                {nextUp.map((n) => (
+                  <DcLink key={n.k.name} href={n.href}>
+                    <span aria-hidden="true" className="ini" style={{ background: n.k.dot }}>{n.k.ini}</span>
+                    <span><b>{n.k.name + ": " + n.text}</b>{n.sub ? <span className="muted">{n.sub}</span> : null}</span></DcLink>
+                ))}</section> : null}{" "}
               <div className="home-who" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", marginTop: "28px", paddingTop: "24px", borderTop: "1px solid #e3e5eb" }}>
                 <span className="eyebrow">{"Showing"}</span>{" "}
                 <div role="group" aria-label="Viewing" style={{ display: "flex", padding: "3px", borderRadius: "999px", background: "#e6e8ee" }}>
@@ -110,10 +119,14 @@ export default class Main extends Component {
                       <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Charter packet"}</span>
                   <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"For your charter teacher"}</span></DcLink>{" "}
-                <DcLink href={"/help"} className="tile">
+                {nextUp.length ? <DcLink href={"/absence"} className="tile">
+                  <span className="tile-ic" style={{ color: "#4555d9" }}><Icon d={ICONS.calendarOff} size={24} strokeWidth={1.8} /></span>
+                  <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Report an absence"}</span>
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Tell every teacher at once"}</span></DcLink>
+                : <DcLink href={"/help"} className="tile">
                   <span className="tile-ic" style={{ color: "#4555d9" }}><Icon d={ICONS.help} size={24} strokeWidth={1.8} /></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Get help"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Answers and who to ask"}</span></DcLink></nav>{" "}
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Answers and who to ask"}</span></DcLink>}</nav>{" "}
               {due || askReg ? <><h2 className="home-todo-title" style={{ margin: "0 0 14px", fontSize: "18px" }}>{"Needs your attention"}</h2>{" "}
               <section aria-label="To do" className="home-todo" style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginBottom: "40px" }}>
                 {due ? <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", border: "1px solid #f6e3b8", background: "#fff7e6" }}>
@@ -153,7 +166,7 @@ export default class Main extends Component {
                         <DcLink href={R(c?.href)} className="row" style={{ textDecoration: "none", color: "#171a33" }}>
                           <span className="muted when" style={{ width: "112px", flex: "none", fontSize: "14px" }}>{T(c?.time)}</span>{" "}
                           <span style={{ flex: "1", fontSize: "16px", fontWeight: "500", color: c.at === "done" ? "#4d5564" : "inherit" }}>{T(c?.name)}
-                            {c.at === "Now" || c.at === "Next" ? <span className="at" data-at={c.at}>{c.at}</span> : null}
+                            {c.at && c.at !== "done" ? <span className="at" data-at={c.at}>{c.at}</span> : null}
                             {c?.showKid ? (<>
                               <span style={{ marginLeft: "8px", padding: "2px 8px", borderRadius: "999px", background: `${T(c?.kidBg)}`, color: `${T(c?.kidColor)}`, fontSize: "12px", fontWeight: "600" }}>{T(c?.kid)}</span></>) : null}</span>{" "}
                           <span className="muted" style={{ fontSize: "14px" }}>{T(c?.where)}</span></DcLink></React.Fragment>
@@ -177,7 +190,7 @@ export default class Main extends Component {
                     <p style={{ marginTop: "12px", fontSize: "16px", fontWeight: "600" }}>{NEXT_SHIFT.role}</p>{" "}
                     <p style={{ marginTop: "6px", fontSize: "15px", color: "#374151" }}>{NEXT_SHIFT_TEXT}</p>{" "}
                     <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{NEXT_SHIFT.who + " · reminder set for " + shortDay(addDays(NEXT_SHIFT.iso, -3))}</p>{" "}
-                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", marginTop: "20px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "8px", marginTop: "20px" }}>
                       <span style={{ position: "relative", display: "flex", minWidth: "0" }}>
                         <button className="btn" onClick={sh?.calToggle} data-pop="" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
                         {sh?.calMenu ? (<>
@@ -186,7 +199,7 @@ export default class Main extends Component {
                             <DcLink href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                      <button type="button" className="btn" onClick={sh?.offer} style={{ boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{sh.offered ? "Take it back" : "Offer to swap"}</button></div>{" "}
+                      <button type="button" className="btn" onClick={sh?.offer} style={{ boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{sh.offered ? "Take it back" : "I can't make it"}</button></div>{" "}
                     <p role="status" style={{ marginTop: sh.offered ? "12px" : "0", fontSize: "14px", color: "#3a47b8" }}>{sh.offered ? "Offered to other parents. It's yours until someone takes it." : ""}</p>{" "}
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>

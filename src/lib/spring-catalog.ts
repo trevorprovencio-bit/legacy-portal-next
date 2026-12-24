@@ -1,7 +1,7 @@
 // Spring 2027 registration: the class list and the settings admin controls, and what each student has picked.
 import { coop } from './data';
 import type { SpringClass } from './data/types';
-import { DAYS, kidsOf, periodLabel, periodTime, type Slot } from './timetable';
+import { DAYS, fallClasses, kidsOf, periodLabel, periodTime, type Slot } from './timetable';
 import { dateById, TODAY } from './co-op-dates';
 import type { Shared } from './shared';
 
@@ -33,8 +33,11 @@ export function trackOf(d: Shared) {
   const days = pickedClasses(d).map((x) => x.day);
   return days.some((x) => x % 2 === 0) && days.some((x) => x % 2 === 1) ? 1 : 0;
 }
-/** The classes a student could take again from this fall. */
-export const suggestedFor = (d: Shared, kid: string) => (d.isNew ? [] : catalogOf(d).filter((x) => !x.hidden && (coop.family.springPicks[kid] ?? []).includes(x.id)));
+/** The student's fall classes that run again this spring on the same day with a place left, and the ones that don't. */
+export function fallAgain(d: Shared, kid: string) {
+  const fall = fallClasses(kid), again = catalogOf(d).filter((x) => !x.hidden && seatsLeft(d, x, kid) > 0 && fall.some((f) => f.name === x.name && f.day === x.day));
+  return { again, gone: fall.filter((f) => !again.some((x) => x.name === f.name && x.day === f.day)).map((f) => f.name) };
+}
 
 /** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed. */
 export function pickedClasses(d: Shared, kid?: string): Booked[] {

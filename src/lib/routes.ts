@@ -19,6 +19,7 @@ export const SCREENS: Screen[] = [
   { name: 'CharterPacket', path: '/resources/charter-packet', title: 'Charter packet', group: 'Parent' },
   { name: 'DocViewer', path: '/resources/handbook', title: 'Family handbook', group: 'Parent' },
   { name: 'Events', path: '/events', title: 'Events', group: 'Parent' },
+  { name: 'Absence', path: '/absence', title: 'Report an absence', group: 'Parent' },
   { name: 'LunchOrder', path: '/lunch', title: 'Lunch order', group: 'Parent' },
   { name: 'Store', path: '/store', title: 'Spirit wear store', group: 'Parent' },
   { name: 'Donate', path: '/donate', title: 'Donate', group: 'Parent' },

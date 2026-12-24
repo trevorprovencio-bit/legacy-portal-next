@@ -70,6 +70,7 @@ class Schedule extends Component {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <KidSwitch />{" "}
                   {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}{" "}
+                  {today && !isNew ? <DcLink href="/absence" className="btn">{"Report an absence"}</DcLink> : null}{" "}
                   {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
