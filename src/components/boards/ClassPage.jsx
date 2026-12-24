@@ -5,6 +5,7 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { coop } from '@/lib/data';
 import { DAYS, kidsOf } from '@/lib/timetable';
+import ClassPicker from '@/components/ClassPicker';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
@@ -72,9 +73,11 @@ export default class ClassPage extends Component {
                   {L(kids).map((k2, $index) => (
                     <React.Fragment key={$index}>
                       <DcLink href={k2?.href} aria-current={A(k2?.on)} style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "36px", padding: "0 8px", border: "none", borderRadius: "999px", background: `${T(k2?.bg)}`, boxShadow: `${T(k2?.shadow)}`, font: `${T(k2?.weight)} 13px Inter, sans-serif`, color: "#171a33", cursor: "pointer" }}>
-                        <span aria-hidden="true" style={{ width: "22px", height: "22px", borderRadius: "50%", background: `${T(k2?.dot)}`, color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: "700" }}>{T(k2?.ini)}</span>{T(k2?.label)}</DcLink></React.Fragment>
+                        <span aria-hidden="true" style={{ width: "22px", height: "22px", borderRadius: "50%", background: `${T(k2?.dot)}`, color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: "700" }}>{T(k2?.ini)}</span>{T(k2?.label)}</DcLink></React.Fragment>
                   ))}</div>{" "}
                 <p className="eyebrow" style={{ marginTop: "16px" }}>{"Fall 2026 · "}{T(kidLine)}</p>{" "}
+                <ClassPicker days={days} />
+                <div className="class-list">
                 {L(days).map((d, $index) => (
                   <React.Fragment key={$index}>
                     <p style={{ margin: "20px 0 6px", fontSize: "13px", fontWeight: "600", color: "#374151" }}>{T(d?.day)}</p>{" "}
@@ -83,7 +86,7 @@ export default class ClassPage extends Component {
                         <DcLink href={c?.href} aria-current={A(c?.cur)} style={{ textDecoration: "none", boxSizing: "border-box", display: "flex", alignItems: "center", width: "100%", minHeight: "40px", padding: "0 12px", border: "none", borderRadius: "10px", background: `${T(c?.bg)}`, color: `${T(c?.color)}`, font: `${T(c?.weight)} 14px Inter, sans-serif`, textAlign: "left", cursor: "pointer" }}>{T(c?.name)}</DcLink></React.Fragment>
                     ))}</React.Fragment>
                 ))}{" "}
-                <DcLink href={"/schedule"} className="link" style={{ display: "inline-block", margin: "20px 0 0 12px" }}>{"See the week"}</DcLink></aside>{" "}
+                <DcLink href={"/schedule"} className="link" style={{ display: "inline-block", margin: "20px 0 0 12px" }}>{"See the week"}</DcLink></div></aside>{" "}
               <div style={{ flex: "999 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                 <section className="card class-top" style={{ overflow: "hidden" }}>
                   <img src={P(k.cover.src)} alt={k.cover.alt} width="1200" height="600" className="class-cover" />
@@ -105,8 +108,9 @@ export default class ClassPage extends Component {
                   <div role="tablist" aria-label="Class sections" style={{ display: "flex", flexWrap: "wrap", borderBottom: "1px solid #eef0f3" }}>
                     {L(tabs).map((tb, $index) => (
                       <React.Fragment key={$index}>
-                        <button role="tab" aria-selected={A(tb?.on)} className="tab" onClick={tb?.pick} style={{ borderBottomColor: `${T(tb?.line)}`, color: `${T(tb?.color)}`, fontWeight: `${T(tb?.weight)}` }}>{T(tb?.label)}</button></React.Fragment>
+                        <button role="tab" id={"tab-" + tb.label} aria-controls="class-section" tabIndex={B(tb?.on) ? 0 : -1} aria-selected={A(tb?.on)} className="tab" onClick={tb?.pick} style={{ borderBottomColor: `${T(tb?.line)}`, color: `${T(tb?.color)}`, fontWeight: `${T(tb?.weight)}` }}>{T(tb?.label)}</button></React.Fragment>
                     ))}</div>{" "}
+                  <div role="tabpanel" id="class-section" aria-labelledby={"tab-" + L(tabs).find((tb) => B(tb.on)).label} tabIndex={0}>
                   {tUpdates ? (<>
                     {!posts.length ? <p className="muted" style={{ paddingTop: "28px", fontSize: "15px" }}>{"No updates yet."}</p> : null}
                     {L(posts).map((p, $index) => (
@@ -125,11 +129,11 @@ export default class ClassPage extends Component {
                     <div style={{ paddingTop: "12px" }}>
                       {L(assign).map((a, $index) => (
                         <React.Fragment key={$index}>
-                          <label style={{ display: "flex", alignItems: "center", gap: "14px", minHeight: "64px", borderBottom: "1px solid #eef0f3" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "14px", borderBottom: "1px solid #eef0f3" }}><label style={{ flex: "1", display: "flex", alignItems: "center", gap: "14px", minHeight: "64px" }}>
                             <SavedCheck id={k.name + a?.id} defaultChecked={a?.done} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />
                             <span style={{ flex: "1" }}>
                               <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(a?.title)}</span>
-                              <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(a?.due)}</span></span>{a.get ? <button onClick={(e) => { e.preventDefault(); a.get(); }} aria-label={"Download " + a.title} className="btn" style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{"Download"}</button> : null}</label></React.Fragment>
+                              <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(a?.due)}</span></span></label>{a.get ? <button onClick={a.get} aria-label={"Download " + a.title} className="btn" style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{"Download"}</button> : null}</div></React.Fragment>
                       ))}{fileNote ? <p role="status" style={{ marginTop: "16px", fontSize: "14px", color: "#a8322a" }}>{fileNote}</p> : null}</div></>) : null}{" "}
                   {tRes ? (<>
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "20px 0 8px" }}>
@@ -167,7 +171,7 @@ export default class ClassPage extends Component {
                       <p style={{ marginTop: "16px" }}>
                         <strong style={{ color: "#171a33" }}>{"Supplies:"}</strong>{" none, everything is provided in class."}</p>{" "}
                       <p style={{ marginTop: "8px" }}>
-                        <strong style={{ color: "#171a33" }}>{"Ages:"}</strong>{" "}{T(k?.ages)}</p></div></>) : null}</section></div></main></div></div></div>
+                        <strong style={{ color: "#171a33" }}>{"Ages:"}</strong>{" "}{T(k?.ages)}</p></div></>) : null}</div></section></div></main></div></div></div>
       </div>
     );
   }

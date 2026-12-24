@@ -12,7 +12,7 @@ import { NEXT_PAYOUT, payoutsOf, teach, teacherNow } from '@/lib/teaching';
 import TeacherShell, { H2, ROW, useFlash } from './TeacherShell';
 
 export default function Payouts() {
-  return <TeacherShell active="payouts" title="Payouts" sub="Families pay the co-op once. Your class fees go to your bank account on Fridays."><Money /></TeacherShell>;
+  return <TeacherShell active="payouts" title="Payouts" sub="Families pay the co-op once. Your class fees go to your bank account once a month."><Money /></TeacherShell>;
 }
 
 function Money() {

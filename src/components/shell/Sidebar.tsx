@@ -1,13 +1,18 @@
 'use client';
-// The parent portal's left menu. Built with Tailwind and the UI kit. On phones it folds behind a Menu button.
-import { useState } from 'react';
+// The parent portal's left menu. Built with Tailwind and the UI kit. It folds behind a Menu button on tablets, and phones get the tab bar instead.
+import { useState, useSyncExternalStore } from 'react';
 import DcLink from '@/components/DcLink';
 import { useShared } from '@/components/Saved';
 import { Badge, Icon, ICONS } from '@/components/ui';
+import PhoneTabs from './PhoneTabs';
+import { inDemo } from '@/lib/demo';
 import { bill } from '@/lib/family-bill';
 import { siteOf } from '@/lib/site-settings';
 
 type Key = 'home' | 'schedule' | 'calendar' | 'classes' | 'volunteering' | 'payments' | 'messages' | 'resources' | 'registration' | 'account';
+/** The phone tab each page sits under. The rest are under More. */
+const TAB: Record<string, string> = { home: 'home', schedule: 'schedule', volunteering: 'shift', payments: 'pay' };
+const never = () => () => undefined;
 type Item = { key: Key; label: string; href: string; icon: string };
 
 const MAIN: Item[] = [
@@ -36,7 +41,7 @@ function NavItem({ item, active }: { item: Item; active: boolean }) {
     >
       <Icon d={item.icon} className="text-[#5b6072]" />
       <span className="flex-1">{item.label}</span>
-      {badge && <Badge>{badge}</Badge>}
+      {badge && <Badge tone="warning">{badge}</Badge>}
     </DcLink>
   );
 }
@@ -44,7 +49,9 @@ function NavItem({ item, active }: { item: Item; active: boolean }) {
 export default function Sidebar({ active = 'home' }: { active?: string }) {
   const [open, setOpen] = useState(false);
   const { links } = siteOf(useShared());
-  return (
+  // The guided demo has its own buttons at the bottom, so it keeps the Menu button.
+  const guided = useSyncExternalStore(never, () => inDemo, () => false);
+  return (<>
     <aside aria-label="Main menu" className="app-sidebar box-border shrink-0 min-h-full w-[248px] border-r border-line bg-panel px-3 py-4 font-sans text-ink">
       <div className="flex items-center">
       <DcLink href="/" className="flex min-h-12 flex-1 items-center gap-2.5 rounded-control px-2.5 text-sm font-medium text-ink no-underline">
@@ -83,5 +90,6 @@ export default function Sidebar({ active = 'home' }: { active?: string }) {
       </div>
       </div>
     </aside>
-  );
+    {!guided && <PhoneTabs active={TAB[active] ?? 'more'} pinned />}
+  </>);
 }

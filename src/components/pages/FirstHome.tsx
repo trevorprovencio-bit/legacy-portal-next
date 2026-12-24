@@ -73,7 +73,7 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
             <div aria-hidden="true" className="mt-4 mb-5 h-2 overflow-hidden rounded-full bg-hover"><div className="h-full rounded-full bg-brand" style={{ width: (count / needed.length) * 100 + '%' }} /></div>
             <ol className="m-0 list-none p-0 [&>li:last-child]:pb-0">{steps.map((s) => <StepRow key={s.id} step={s} next={s.id === next} />)}</ol>
           </Card>
-          {held && !inDemo && <p className="m-0 text-sm text-ink-muted">Trying the prototype? You can play the office too: <DcLink href="/admin" className="font-semibold text-brand-ink">approve this family in Admin</DcLink>.</p>}
+          {held && !inDemo && <p className="m-0 text-sm text-ink-muted">Trying the prototype? You can play the office too: <DcLink href="/admin?view=families" className="font-semibold text-brand-ink">approve this family in Admin</DcLink>.</p>}
           {due > 0 && (
             <Card className="flex flex-wrap items-center gap-4 max-sm:p-5">
               <div className="min-w-0 flex-[1_1_200px]"><h2 className={H2}>{money(due)} due Jan 15</h2><p className="mt-1 mb-0 text-sm text-ink-muted">For what you’ve added since you joined</p></div>
@@ -107,7 +107,7 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
     <div className="flex min-h-screen flex-col bg-surface text-ink sm:min-h-[844px]">
       <header className="flex h-16 items-center justify-between border-0 border-b border-solid border-line bg-panel px-5">
         <span className="flex items-center gap-2.5 text-[15px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs text-white">CG</span>Cedar Grove Co-op</span>
-        <DcLink href="/m/more" aria-label="Account" className="flex h-10 w-10 items-center justify-center rounded-full bg-hover text-sm font-semibold text-ink no-underline">{initials(d)}</DcLink>
+        <DcLink href="/m/more" aria-label={initials(d) + ', your account'} className="flex h-10 w-10 items-center justify-center rounded-full bg-hover text-sm font-semibold text-ink no-underline">{initials(d)}</DcLink>
       </header>
       <div className="px-5 pt-6 pb-8 [&_h1]:text-[28px]">{body}</div>
       <PhoneTabs active="home" />

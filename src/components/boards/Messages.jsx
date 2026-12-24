@@ -126,14 +126,14 @@ class Messages extends Component {
                       <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(cur?.name)}</p>
                       <p className="muted" style={{ fontSize: "13px" }}>{T(cur?.sub)}</p></div>{" "}
                     <DcLink href={R(cur?.href)} className="btn">{T(cur?.action)}</DcLink></div>{" "}
-                  <div style={{ flex: "1", padding: "28px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <div role="log" aria-label={"Conversation with " + cur.name} style={{ flex: "1", padding: "28px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <p className="muted" style={{ alignSelf: "center", fontSize: "12px" }}>{empty ? "No messages yet. Write the first one below." : T(cur?.day)}</p>{" "}
                     {L(msgs).map((m, $index) => (
                       <React.Fragment key={$index}>
-                        <div className="pop" style={{ maxWidth: "70%", alignSelf: `${T(m?.align)}`, padding: "14px 16px", borderRadius: `${T(m?.radius)}`, background: `${T(m?.bg)}`, color: `${T(m?.color)}`, fontSize: "15px", lineHeight: "1.5" }}>{T(m?.text)}</div></React.Fragment>
+                        <div className="pop" style={{ maxWidth: "70%", alignSelf: `${T(m?.align)}`, padding: "14px 16px", borderRadius: `${T(m?.radius)}`, background: `${T(m?.bg)}`, color: `${T(m?.color)}`, fontSize: "15px", lineHeight: "1.5" }}><span className="sr-only">{m.align === "flex-end" ? "You: " : cur.name + ": "}</span>{T(m?.text)}</div></React.Fragment>
                     ))}{" "}
                     {typing ? (<>
-                      <div className="pop" aria-label="Typing" style={{ alignSelf: `${T(typeAlign)}`, display: "flex", gap: "5px", padding: "16px 18px", borderRadius: `${T(typeRadius)}`, background: `${T(typeBg)}` }}>
+                      <div className="pop" aria-hidden="true" style={{ alignSelf: `${T(typeAlign)}`, display: "flex", gap: "5px", padding: "16px 18px", borderRadius: `${T(typeRadius)}`, background: `${T(typeBg)}` }}>
                         <span className="dot"></span>
                         <span className="dot" style={{ animationDelay: ".15s" }}></span>
                         <span className="dot" style={{ animationDelay: ".3s" }}></span></div></>) : null}</div>{" "}

@@ -25,12 +25,19 @@ import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 const { office } = coop, first = (name) => name.split(' ')[0];
 const iniOf = (name) => name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const TONES = { good: '#1d8a4a', info: '#5266eb', teacher: '#7c4dcc', lunch: '#c28a1f' };
+/** Each section's ?view= address, in the order of `view`. */
+const VIEWS = ['home', 'announcements', 'payouts', 'shifts', 'team', 'calendar', 'classes', 'registration', 'accounting', 'website', 'families'];
 const ROLE_COLORS = { Owner: '#3a47b8', 'Volunteer coordinator': '#0b6b52', Treasurer: '#7a5310', Registrar: '#5e34a8' };
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: office.texts.used, nudged: false }; }
+constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: '', asking: false, sent: false, sched: null, used: office.texts.used, nudged: false }; }
+// The section is in the address, so refresh, bookmarks and the Back button all work.
+readView = () => { const view = VIEWS.indexOf(new URLSearchParams(window.location.search).get('view')); this.setState({ view: view < 0 ? 0 : view, role: 'owner', menu: false }); };
+open(view, patch) { if (view !== this.state.view) window.history.pushState(null, '', view ? '?view=' + VIEWS[view] : window.location.pathname); this.setState({ view, menu: false, ...patch }); window.scrollTo(0, 0); }
 componentDidMount() {
 super.componentDidMount();
+this.readView();
+window.addEventListener('popstate', this.readView);
 const Q = office.live;
 let i = 0;
 this.liveTimer = setInterval(() => {
@@ -40,8 +47,8 @@ if (e.fill) fills[e.fill.day + '|' + e.fill.role] = e.fill.who;
 this.setState({ feed: [{ what: e.what, dot: TONES[e.tone], at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
 }, 4000);
 }
-componentWillUnmount() { super.componentWillUnmount(); clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
-flash(msg, bad = false) { clearTimeout(this.toastTimer); this.setState({ toast: msg, toastBad: bad }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 3500); }
+componentWillUnmount() { super.componentWillUnmount(); window.removeEventListener('popstate', this.readView); clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
+flash(msg, bad = false) { clearTimeout(this.toastTimer); this.setState({ toast: msg, toastBad: bad }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), bad ? 6000 : 3500); }
 calVals() {
 const s = this.state, dates = coopDates(this.shared);
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -102,7 +109,7 @@ const owner = s.role === 'owner', books = accounts(this.shared), waitingKids = (
 const members = familyCount(this.shared), joining = waitingOf(this.shared), newcomer = this.shared.newcomer;
 const regs = s.regs + (this.shared.reg && this.shared.reg.done ? 1 : 0) + (newcomer && newcomer.reg && newcomer.reg.done ? 1 : 0), closes = dayText(regSetup(this.shared).closes);
 const I = {"home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", "msg": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", "pay": "M2 8a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM2 10h20", "vol": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "cal": "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4", "book": "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h12v2H6", "reg": "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9", "web": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", "fam": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7"};
-const go = (v) => () => { this.setState({ view: v, menu: false }); window.scrollTo(0, 0); };
+const go = (v) => () => this.open(v);
 const AUD = office.audiences.map((x, i) => [x.label, i ? x.count : members]).concat([['Families past due', books.lateFamilies]]), SHORT = office.audiences[4]; // the group shift reminders go to
 const n = AUD[s.aud][1];
 const len = s.text.length, segs = Math.max(1, Math.ceil(len / 160));
@@ -120,7 +127,7 @@ menu: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), feeding: s.fee
 view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
 ...this.calVals(),
 isCoord: !owner, msgTitle: owner ? 'Announcements' : 'Shift reminders',
-roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.setState(k === 'owner' ? { role: k, view: 0, menu: false } : { role: k, view: 3, menu: false, aud: 4, sent: false, text: 'Shifts are still open the week of ' + shortDay(office.coverageWeek) + '. Grab one in the portal under Volunteering. Thank you!' }) })),
+roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.open(k === 'owner' ? 0 : 3, k === 'owner' ? { role: k, aud: 0, asking: false, text: '' } : { role: k, aud: 4, asking: false, sent: false, text: 'Shifts are still open the week of ' + shortDay(office.coverageWeek) + '. Grab one in the portal under Volunteering. Thank you!' }) })),
 me: owner ? { ini: iniOf(office.owner), name: office.owner, title: 'Owner · full access', color: '#3a47b8' } : { ini: iniOf(office.coordinator), name: office.coordinator, title: 'Volunteer coordinator', color: '#0b6b52' },
 covEyebrow: owner ? 'W' + week.slice(1) : 'Hi ' + first(office.coordinator) + ' · W' + week.slice(1),
 invite: () => this.setState({ invite: s.invite ? null : { name: '', email: '', role: 'Volunteer coordinator' } }), inviteLabel: s.invite ? 'Cancel' : 'Invite someone', inv: s.invite,
@@ -131,13 +138,14 @@ kpis: [{ label: 'Member families', value: String(members), note: '+' + (office.n
 alerts: (joining.length ? [{ title: joining.length + (joining.length === 1 ? ' new family' : ' new families') + ' to approve', sub: listNames(joining.map(r => r.family.name)) + (joining.length === 1 ? ' is' : ' are') + ' waiting to register', cta: 'Review', go: go(10) }] : []).concat(open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open', sub: 'W' + week.slice(1) + ': ' + openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the ' + coop.family.name + ' family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: listNames(unset.map(t => t.name)) + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (members - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
 activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat(office.activity.map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
 composing: !s.sent, sent: s.sent,
-audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i }) })).filter(a => owner || a.i === 4 || a.i === 0),
-channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ ch: { ...s.ch, [i]: !s.ch[i] } }) })),
-text: s.text, onText: (e) => this.setState({ text: e.target.value, sched: null }),
+audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i, asking: false }) })).filter(a => owner || a.i === 4 || a.i === 0),
+channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ asking: false, ch: { ...s.ch, [i]: !s.ch[i] } }) })),
+text: s.text, onText: (e) => this.setState({ text: e.target.value, sched: null, asking: false }),
 chars: String(len), segments: segs === 1 ? '1 text' : segs + ' texts each', recipients: String(n), cost: String(s.ch[0] ? n * segs : 0),
 preview: s.text || 'Your message shows here.', used: String(s.used),
 blocked, blockedWhy: !s.text.trim() ? 'Write a message first.' : !WHERE.length ? 'Pick at least one way to send it.' : '',
-send: () => this.setState({ sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }), again: () => this.setState({ sent: false, text: '' }),
+asking: s.asking, ask: () => this.setState({ asking: true }), dontSend: () => this.setState({ asking: false }), sendWhat: 'Send to ' + AUD[s.aud][0].toLowerCase() + ' (' + n + ') by ' + listNames(WHERE.map(x => x.toLowerCase())) + '? Messages can’t be unsent.',
+send: () => this.setState({ asking: false, sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }), again: () => this.setState({ sent: false, text: '' }),
 schedLabel: s.sched ? 'Scheduled for 7:00 AM · Cancel' : 'Schedule for tomorrow 7 AM', schedule: () => { if (s.sched) { this.setState({ log: s.log.filter(x => x !== s.sched), sched: null }); return; } const x = entry('Tomorrow 7 AM'); this.setState({ sched: x, log: [x].concat(s.log) }); },
 sentWhere: WHERE.join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
 history: s.log.concat(office.announcements),
@@ -151,9 +159,10 @@ nudgeLabel: s.nudged ? 'Sent to ' + SHORT.count + ' families' : 'Text families s
 }
 
 export default class Admin extends Component {
+  focusSent = (el) => { if (el) el.focus(); };
   render() {
     const vals = this.renderVals() || {};
-    const { menu, toggleMenu, feeding, calDay, calDayTitle, calDayItems, calDayAdd, edOff, edEnd, edAbout, view, flash, regs, roles, me, nav, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, paidTotal, held, nextPayout, teachers, shiftCount, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv } = vals;
+    const { menu, toggleMenu, feeding, calDay, calDayTitle, calDayItems, calDayAdd, edOff, edEnd, edAbout, view, flash, regs, roles, me, nav, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, paidTotal, held, nextPayout, teachers, shiftCount, v3, covEyebrow, filled, days, openCount, nudge, nudgeLabel, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv, asking, ask, dontSend, sendWhat } = vals;
     return (
       <div className="b-Admin" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7", display: "flex", flexWrap: "wrap", alignItems: "stretch" }}>
@@ -187,9 +196,9 @@ export default class Admin extends Component {
           {isCoord ? (<>
             <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Not in your view"}</p>{" "}
             <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "1.6", color: "#c9cce0" }}>{"Payments, payouts, classes and family records. Ask " + first(office.owner) + " if you need access."}</p></>) : null}{" "}
-          <DcLink href={"/"} style={{ display: "block", margin: "28px 10px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "14px 10px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
+          <DcLink href={"/"} style={{ display: "block", margin: "22px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "2px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px", margin: "0 auto" }}>
-          {hasToast ? <p role="status" style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}
+          <div role="status">{hasToast ? <p style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}</div>
           {view === 6 ? <Catalog flash={flash} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting flash={flash} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords flash={flash} /> : null}
           {v0 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, " + first(office.owner)}</h1>{" "}
@@ -244,22 +253,24 @@ export default class Admin extends Component {
                           <input type="checkbox" checked={B(c?.on)} onChange={c?.toggle} style={{ width: "18px", height: "18px", accentColor: "#5266eb" }} />{T(c?.label)}</label></React.Fragment>
                     ))}</div>{" "}
                   <label style={{ display: "block", marginTop: "20px", fontSize: "14px", fontWeight: "600" }}>{"Message "}
-                    <textarea value={T(text)} onChange={onText} rows="4" style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: "8px", padding: "12px 14px", borderRadius: "12px", border: "1px solid #d5d9e0", font: "15px/1.5 Inter, sans-serif", color: "#171a33", resize: "vertical" }}></textarea></label>{" "}
+                    <textarea value={T(text)} onChange={onText} rows="4" placeholder="e.g. No classes Mon, Jan 18. Campus is closed." style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: "8px", padding: "12px 14px", borderRadius: "12px", border: "1px solid #d5d9e0", font: "15px/1.5 Inter, sans-serif", color: "#171a33", resize: "vertical" }}></textarea></label>{" "}
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px", fontSize: "13px" }}>
                     <span className="muted">{T(chars)}{" of 160 characters · "}{T(segments)}</span>
                     <span className="muted">{T(recipients)}{" recipients · uses "}{T(cost)}{" texts"}</span></div>{" "}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
-                    <button className="btn btn-primary" onClick={send} disabled={blocked}>{"Send now"}</button>
-                    <button className="btn" onClick={schedule} disabled={blocked}>{T(schedLabel)}</button></div>{blockedWhy ? <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{blockedWhy}</p> : null}</section>{" "}
+                  {asking ? <div role="group" aria-label="Confirm" style={{ marginTop: "20px", padding: "16px 18px", borderRadius: "12px", background: "#f5f6fe", border: "1px solid #c9cff5" }}>
+                    <p id="send-what" style={{ fontSize: "15px" }}>{sendWhat}</p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" }}><button autoFocus className="btn btn-primary" aria-describedby="send-what" onClick={send}>{"Send it"}</button><button className="btn" onClick={dontSend}>{"Keep editing"}</button></div></div> : <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
+                    <button className="btn btn-primary" onClick={ask} disabled={blocked}>{"Send now"}</button>
+                    <button className="btn" onClick={schedule} disabled={blocked}>{T(schedLabel)}</button></div>}{blockedWhy ? <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{blockedWhy}</p> : null}</section>{" "}
                 <aside style={{ flex: "1 1 260px", minWidth: "0" }}>
                   <div style={{ boxSizing: "border-box", width: "260px", maxWidth: "100%", margin: "0 auto", padding: "18px 14px 28px", borderRadius: "32px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 6px 20px rgba(23,26,51,0.06)" }}>
                     <p style={{ textAlign: "center", fontSize: "12px", color: "#555b6c" }}>{"Cedar Grove Co-op · Text"}</p>{" "}
                     <div style={{ marginTop: "14px", padding: "12px 14px", borderRadius: "16px 16px 16px 4px", background: "#eceef2", fontSize: "14px", lineHeight: "1.45" }}>{T(preview)}</div>{" "}
-                    <p style={{ marginTop: "8px", fontSize: "11px", color: "#555b6c" }}>{"Reply STOP to opt out"}</p></div>{" "}
+                    <p style={{ marginTop: "8px", fontSize: "12px", color: "#555b6c" }}>{"Reply STOP to opt out"}</p></div>{" "}
                   <p className="muted" style={{ marginTop: "16px", fontSize: "13px", textAlign: "center" }}>{"Texts used this year: "}{T(used)}{" of " + office.texts.limit.toLocaleString("en-US")}</p></aside></div></>) : null}{" "}
             {sent ? (<>
               <section className="card" style={{ marginTop: "28px", maxWidth: "620px" }}>
-                <h2 style={{ fontSize: "18px" }}>{"Sent to "}{T(recipients)}{" people"}</h2>
+                <h2 tabIndex={-1} ref={this.focusSent} style={{ outline: "none", fontSize: "18px" }}>{"Sent to "}{T(recipients)}{" people"}</h2>
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{T(sentWhere)}{". Delivery reports update over the next few minutes."}</p>
                 <button className="btn" onClick={again} style={{ marginTop: "16px" }}>{"Write another"}</button></section></>) : null}{" "}
             <section className="card" style={{ marginTop: "24px" }}>
@@ -274,7 +285,7 @@ export default class Admin extends Component {
               ))}</section></>) : null}{" "}
           {v2 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Teacher payouts"}</h1>{" "}
-            <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Families pay once. Each teacher's share is sent to their own account every Friday."}</p>{" "}
+            <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Families pay once. Each teacher's share is sent to their own account once a month."}</p>{" "}
             <div className="stack" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Paid to teachers this semester"}</p>
@@ -285,33 +296,33 @@ export default class Admin extends Component {
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Teachers connected"}</p>
                 <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{T(connected)}{" of " + TEACHERS.length}</p></div></div>{" "}
-            <section className="card" style={{ marginTop: "24px", padding: "8px 28px 16px", overflowX: "auto" }}>
-              <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "1.3fr 2.4fr 1.2fr 1fr 1fr 1.1fr", gap: "12px", padding: "14px 0", fontSize: "13px", color: "#555b6c" }}>
-                <span>{"Teacher"}</span>
-                <span>{"Classes"}</span>
-                <span>{"Payout account"}</span>
-                <span style={{ textAlign: "right" }}>{"This semester"}</span>
-                <span style={{ textAlign: "right" }}>{"Next payout"}</span>
-                <span></span></div>{" "}
+            <div className="card" role="table" aria-label="Teachers and payouts" style={{ marginTop: "24px", padding: "8px 28px 16px" }}>
+              <div role="row" className="pay-row pay-head" style={{ padding: "14px 0", fontSize: "13px", color: "#555b6c" }}>
+                <span role="columnheader">{"Teacher"}</span>
+                <span role="columnheader">{"Classes"}</span>
+                <span role="columnheader">{"Payout account"}</span>
+                <span role="columnheader" style={{ textAlign: "right" }}>{"This semester"}</span>
+                <span role="columnheader" style={{ textAlign: "right" }}>{"Next payout"}</span>
+                <span role="columnheader"><span className="sr-only">{"Invite"}</span></span></div>{" "}
               {L(teachers).map((t, $index) => (
                 <React.Fragment key={$index}>
-                  <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "1.3fr 2.4fr 1.2fr 1fr 1fr 1.1fr", gap: "12px", alignItems: "center", minHeight: "56px", borderTop: "1px solid #eef0f3", fontSize: "14px" }}>
-                    <span style={{ fontWeight: "500" }}>{T(t?.name)}</span>
-                    <span className="muted" style={{ padding: "8px 0" }}>{T(t?.classes)}</span>{" "}
-                    <span style={{ color: `${T(t?.color)}`, fontWeight: "600" }}>{T(t?.status)}</span>
-                    <span style={{ textAlign: "right" }}>{T(t?.paid)}</span>
-                    <span style={{ textAlign: "right", color: t.needs ? "#4d5564" : "#171a33" }}>{T(t?.next)}</span>{" "}
-                    <span style={{ textAlign: "right" }}>
+                  <div role="row" className="pay-row" style={{ alignItems: "center", minHeight: "56px", borderTop: "1px solid #eef0f3", fontSize: "14px" }}>
+                    <span role="cell" style={{ fontWeight: "500" }}>{T(t?.name)}</span>
+                    <span role="cell" className="muted pay-classes" style={{ padding: "8px 0" }}>{T(t?.classes)}</span>{" "}
+                    <span role="cell" className="pay-end" style={{ color: `${T(t?.color)}`, fontWeight: "600" }}>{T(t?.status)}</span>
+                    <span role="cell" data-label="This semester" style={{ textAlign: "right" }}>{T(t?.paid)}</span>
+                    <span role="cell" data-label="Next" style={{ textAlign: "right", color: t.needs ? "#4d5564" : "#171a33" }}>{T(t?.next)}</span>{" "}
+                    <span role="cell" className="pay-act" style={{ textAlign: "right" }}>
                       {t?.needs ? (<>
                         <button className="btn" onClick={t?.invite} style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{T(t?.inviteLabel)}</button></>) : null}</span></div></React.Fragment>
               ))}
-              <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "1.3fr 2.4fr 1.2fr 1fr 1fr 1.1fr", gap: "12px", alignItems: "center", minHeight: "56px", borderTop: "1px solid #d5d9e0", fontSize: "14px", fontWeight: "600" }}>
-                <span>{"All " + TEACHERS.length + " teachers"}</span>
-                <span></span>
-                <span>{connected + " connected"}</span>
-                <span style={{ textAlign: "right" }}>{paidTotal}</span>
-                <span style={{ textAlign: "right" }}>{nextPayout}</span>
-                <span></span></div></section>{" "}
+              <div role="row" className="pay-row" style={{ alignItems: "center", minHeight: "56px", borderTop: "1px solid #d5d9e0", fontSize: "14px", fontWeight: "600" }}>
+                <span role="cell">{"All " + TEACHERS.length + " teachers"}</span>
+                <span role="cell" className="pay-act"></span>
+                <span role="cell" className="pay-end">{connected + " connected"}</span>
+                <span role="cell" data-label="This semester" style={{ textAlign: "right" }}>{paidTotal}</span>
+                <span role="cell" data-label="Next" style={{ textAlign: "right" }}>{nextPayout}</span>
+                <span role="cell" className="pay-act"></span></div></div>{" "}
             {held ? <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{held + " more is on hold for teachers without a payout account."}</p> : null}
             <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{"Teachers enter their own bank details with the payments provider. Year-end 1099s come from the provider."}</p></>) : null}{" "}
           {v3 ? (<>
@@ -377,12 +388,12 @@ export default class Admin extends Component {
                   <section className="card" style={{ padding: "20px" }} aria-label="Edit date">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{T(editTitle)}</h2>{" "}
                     <label className="field" style={{ marginTop: "14px" }}>{"Title"}
-                      <input className="input" value={T(ed?.title)} onChange={edTitle} placeholder="e.g. Field trip to the aquarium" /></label>{" "}
+                      <input className="input" value={T(ed?.title)} autoFocus onChange={edTitle} placeholder="e.g. Field trip to the aquarium" /></label>{" "}
                     <p className="field" style={{ marginTop: "12px" }}>{"Type"}</p>{" "}
                     <div role="radiogroup" aria-label="Type" style={{ display: "flex", gap: "6px", marginTop: "6px" }}>
                       {L(typeOpts).map((o, $index) => (
                         <React.Fragment key={$index}>
-                          <button role="radio" aria-checked={A(o?.on)} onClick={o?.pick} style={{ flex: "1", minHeight: "40px", borderRadius: "10px", border: `1px solid ${T(o?.line)}`, background: `${T(o?.bg)}`, color: `${T(o?.color)}`, font: "600 13px Inter, sans-serif", cursor: "pointer" }}>{T(o?.label)}</button></React.Fragment>
+                          <button role="radio" tabIndex={B(o?.on) ? 0 : -1} aria-checked={A(o?.on)} onClick={o?.pick} style={{ flex: "1", minHeight: "40px", borderRadius: "10px", border: `1px solid ${T(o?.line)}`, background: `${T(o?.bg)}`, color: `${T(o?.color)}`, font: "600 13px Inter, sans-serif", cursor: "pointer" }}>{T(o?.label)}</button></React.Fragment>
                       ))}</div>{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "12px" }}>
                       <label className="field">{"Date"}

@@ -7,25 +7,27 @@ import { coop } from '@/lib/data';
 import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { bill, money, receiptNo } from '@/lib/family-bill';
+import Sheet from '@/components/Sheet';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { paid: null }; }
+constructor(p) { super(p); this.state = { paid: null, asking: false }; }
 renderVals() {
 const b = bill(this.shared), past = this.shared.payments || [];
 return {
-isNew: !!this.shared.isNew, payWith: this.shared.isNew ? 'Pay with sample card' : 'Pay with ' + coop.family.card.short, due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
+isNew: !!this.shared.isNew, card: this.shared.isNew ? 'Sample card ending 4242' : coop.family.card.label, asking: this.state.asking, ask: () => this.setState({ asking: true }), cancel: () => this.setState({ asking: false }), due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
 items: b.items.map(x => ({ label: x.label, amt: money(x.left) })), past: past.map(p => ({ label: shortDay(TODAY) + ' · ' + p.label, amt: money(p.amt) })).reverse(),
-pay: () => { this.setState({ paid: { amt: money(b.due), receipt: receiptNo(this.shared, past.length) } }); this.share(d => ({ payments: (d.payments || []).concat({ amt: b.due, label: 'Payment' }) })); }
+pay: () => { this.setState({ asking: false, paid: { amt: money(b.due), receipt: receiptNo(this.shared, past.length) } }); this.share(d => ({ payments: (d.payments || []).concat({ amt: b.due, label: 'Payment' }) })); }
 };
 }
 }
 
 export default class MobilePay extends Component {
+  focusDone = (el) => { if (el) el.focus(); };
   render() {
     const vals = this.renderVals() || {};
-    const { isNew, payWith, due, pay, done, amount, since, clear, items, past } = vals;
+    const { isNew, card, asking, ask, cancel, due, pay, done, amount, since, clear, items, past } = vals;
     return (
       <div className="b-MobilePay" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -36,10 +38,10 @@ export default class MobilePay extends Component {
             <section className="card" style={{ background: "#fff7e6", borderColor: "#f6e3b8" }}>
               <p style={{ fontSize: "14px", color: "#6b4a00" }}>{since}</p>{" "}
               <p style={{ marginTop: "6px", fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em" }}>{amount}</p>{" "}
-              <button className="btn btn-primary" onClick={pay} style={{ width: "100%", minHeight: "52px", marginTop: "16px", fontSize: "16px" }}>{payWith}</button>{" "}
+              <button className="btn btn-primary" onClick={ask} style={{ width: "100%", minHeight: "52px", marginTop: "16px", fontSize: "16px" }}>{"Pay " + amount}</button>{" "}
               <DcLink href={"/payments/checkout"} className="btn" style={{ width: "100%", marginTop: "8px" }}>{"Other amount or method"}</DcLink></section></>) : null}{" "}
           {done ? (<>
-            <section className="card" style={{ background: "#e7f6ec", borderColor: "#cbe9d5" }}>
+            <section className="card" role="status" tabIndex={-1} ref={this.focusDone} style={{ outline: "none", background: "#e7f6ec", borderColor: "#cbe9d5" }}>
               <p style={{ fontSize: "18px", fontWeight: "600", color: "#1d4d2f" }}>{"Paid "}{done.amt}</p>{" "}
               <p style={{ marginTop: "4px", fontSize: "14px", color: "#1d4d2f" }}>{"Receipt #"}{done.receipt}{" is in your email. You're all caught up."}</p></section></>) : null}{" "}
           {clear ? <section className="card"><p style={{ fontSize: "18px", fontWeight: "600" }}>{"Nothing to pay right now"}</p></section> : null}{" "}
@@ -63,7 +65,11 @@ export default class MobilePay extends Component {
                 <span className="muted">{shortDay(x.date) + " · " + x.label}</span>
                 <span>{money(x.amt)}</span></div></React.Fragment>
             ))}</>}</section></div>{" "}
-        <PhoneTabs active="pay" /></div>
+        <PhoneTabs active="pay" />{asking ? <Sheet label="Confirm payment" close={cancel}>
+          <h2 style={{ fontSize: "22px", fontWeight: "500", letterSpacing: "-0.01em" }}>{"Pay " + amount + "?"}</h2>{" "}
+          <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"With " + card + ". You'll get a receipt by email."}</p>{" "}
+          <button onClick={pay} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "16px" }}>{"Pay " + amount}</button>{" "}
+          <button onClick={cancel} className="btn" style={{ width: "100%", marginTop: "8px" }}>{"Cancel"}</button></Sheet> : null}</div>
       </div>
     );
   }

@@ -21,12 +21,12 @@ export const regIsOpen = (d: Shared) => regSetup(d).open && regSetup(d).closes >
 
 export type Booked = SpringClass & { kid: string; when: string };
 export type Registration = { step: number; track: number; picks: Record<string, string[]>; read: boolean; contacts: boolean; charter: boolean; done: boolean; booked?: Booked[] };
-/** Each student starts with this fall's Tuesday classes. */
+/** Each student starts with a sample week of picks. */
 const REG_START: Registration = { step: 0, track: 1, picks: coop.family.springPicks, read: false, contacts: false, charter: false, done: false };
 /** A new family starts with nothing picked. They gave an emergency contact when they joined. */
 const NEW_START: Registration = { ...REG_START, picks: {}, contacts: true };
 export const regOf = (d: Shared): Registration => ({ ...(d.isNew ? NEW_START : REG_START), ...d.reg });
-export const tracksOf = (d: Shared): [string, string, number][] => [['12-hour track', 'One parent, about 1 shift a month', 0], ['18-hour track', 'Both tracks; most families pick this', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
+export const tracksOf = (d: Shared): [string, string, number][] => [['12 hours', 'If your students take classes in one track', 0], ['18 hours', 'If they take classes in both tracks. Most families pick this.', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
 
 /** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed. */
 export function pickedClasses(d: Shared, kid?: string): Booked[] {

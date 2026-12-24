@@ -23,7 +23,7 @@ const D = DAYS.map((name, i) => [name + ', ' + shortDay(addDays(coop.lunch.week,
 const lines = D.map(([, short], d) => s.pick[d] == null ? null : { day: short, item: MENU[s.pick[d]][0], n: MENU[s.pick[d]][1] }).filter(Boolean);
 const tot = lunchTotal(s.pick), drop = !!order && lines.length === 0;
 return {
-kid, ordering: !s.placed, placed: s.placed,
+kid, ordering: !s.placed, placed: s.placed, usual: !order && !st.pick[kid] && lines.length > 0,
 days: D.map(([label], d) => ({ label, picked: s.pick[d] == null ? 'No lunch' : money(MENU[s.pick[d]][1]), items: MENU.map(([name, price], i) => { const on = s.pick[d] === i; return { label: name + ' · ' + money(price), on: on ? 'true' : 'false', bg: on ? '#171a33' : '#ffffff', line: on ? '#171a33' : '#d5d9e0', color: on ? '#ffffff' : '#171a33', pick: () => choose({ ...s.pick, [d]: on ? null : i }) }; }) })),
 lines: lines.map(l => ({ ...l, price: money(l.n) })), none: lines.length === 0,
 total: money(tot), count: lines.length + (lines.length === 1 ? ' lunch' : ' lunches'), placeLabel: drop ? 'Cancel order' : order ? 'Update order' : 'Place order', cantPlace: lines.length === 0 && !order,
@@ -35,7 +35,7 @@ place: () => { this.share(d => ({ lunch: { ...d.lunch, [kid]: drop ? undefined :
 export default class LunchOrder extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { kid, ordering, days, lines, none, total, place, placed, count, edit, placeLabel, cantPlace } = vals;
+    const { kid, ordering, days, lines, none, total, place, placed, count, edit, placeLabel, cantPlace, usual } = vals;
     return (
       <div className="b-LunchOrder" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -66,6 +66,7 @@ export default class LunchOrder extends Component {
                     ))}</div>{" "}
                   <aside className="card" style={{ flex: "1 1 280px", minWidth: "0" }}>
                     <h2 style={{ fontSize: "18px" }}>{kid + "'s order"}</h2>{" "}
+                    {usual ? <p className="muted" style={{ fontSize: "14px" }}>{"We filled in " + kid + "'s usual. Change any day."}</p> : null}
                     {L(lines).map((l, $index) => (
                       <React.Fragment key={$index}>
                         <div className="line">

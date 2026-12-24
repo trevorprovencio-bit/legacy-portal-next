@@ -71,7 +71,7 @@ class Events extends Component {
                     <React.Fragment key={$index}>
                       <button onClick={e?.pick} aria-current={A(e?.cur)} style={{ display: "flex", alignItems: "center", gap: "16px", width: "100%", padding: "14px 24px", border: "none", background: `${T(e?.bg)}`, font: "inherit", color: "#171a33", textAlign: "left", cursor: "pointer" }}>
                         <span style={{ width: "52px", flex: "none", textAlign: "center", padding: "6px 0", borderRadius: "12px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
-                          <span className="muted" style={{ display: "block", fontSize: "11px", fontWeight: "600" }}>{T(e?.mon)}</span>
+                          <span className="muted" style={{ display: "block", fontSize: "12px", fontWeight: "600" }}>{T(e?.mon)}</span>
                           <span style={{ display: "block", fontSize: "20px", fontWeight: "600" }}>{T(e?.day)}</span></span>{" "}
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(e?.name)}</span>

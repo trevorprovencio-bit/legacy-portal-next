@@ -83,7 +83,7 @@ class Schedule extends Component {
                   <span className="muted" style={{ fontSize: "14px" }}>{shiftNote}</span></> : null}</div>{" "}
                 <div className="day-view">
                   <div role="group" aria-label="Day" className="day-tabs">
-                    {dayTabs.map((t) => <button key={t.name} type="button" aria-pressed={t.on} aria-label={t.name} onClick={t.pick}>{t.name.slice(0, 3)}</button>)}</div>
+                    {dayTabs.map((t) => <button key={t.name} type="button" aria-pressed={t.on} onClick={t.pick}>{t.name.slice(0, 3)}</button>)}</div>
                   <div className="card" style={{ marginTop: "12px", padding: "4px 20px" }}>
                     {rows.map((r) => { const c = r.cells[day]; return (
                       <div key={r.period} className="day-row">

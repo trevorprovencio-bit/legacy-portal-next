@@ -19,13 +19,15 @@ export default function Updates() {
   return <TeacherShell active="updates" title="Class updates" sub="Tell families what the class did. A few sentences is plenty." pickClass><Board key={cls.name} /></TeacherShell>;
 }
 
+const Problem = ({ text }: { text: string }) => <p id="update-problem" role="alert" className="m-0 -mt-2 text-sm text-[#a8322a]">{text}</p>;
+
 type Draft = { id?: string; title: string; body: string; photos: Photo[] };
 const BLANK: Draft = { title: '', body: '', photos: [] };
 
 function Board() {
   const d = useShared(), flash = useFlash(), cls = classNow(d), posts = postsOf(d, cls.name);
   const [draft, setDraft] = useState<Draft>(BLANK);
-  const [removing, setRemoving] = useState('');
+  const [removing, setRemoving] = useState(''), [missing, setMissing] = useState('');
   const form = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
   const old = posts.find((p) => p.id === draft.id);
   const isOld = (p: Photo) => !!old?.photos?.some((x) => x.id === p.id);
@@ -48,7 +50,8 @@ function Board() {
   const post = (e: FormEvent) => {
     e.preventDefault();
     const title = draft.title.trim(), body = draft.body.trim();
-    if (!title || !body) return flash('Add a title and a message first', true);
+    if (!title || !body) { setMissing(title ? 'body' : 'title'); form.current?.querySelector<HTMLElement>(title ? 'textarea' : 'input')?.focus(); return; }
+    setMissing('');
     old?.photos?.filter((p) => !draft.photos.some((x) => x.id === p.id)).forEach((p) => removeFile(p.id));
     share((s: Shared) => {
       const list = postsOf(s, cls.name), photos = draft.photos.length ? draft.photos : undefined;
@@ -72,8 +75,10 @@ function Board() {
       <Card>
         <form ref={form} onSubmit={post} className="flex flex-col gap-4" aria-label={draft.id ? 'Edit update' : 'New update'}>
           <h2 className={H2}>{draft.id ? 'Edit update' : 'New update'}</h2>
-          <label className={LABEL}>Title<input className={FIELD} value={draft.title} maxLength={80} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. We built paper boats" /></label>
-          <label className={LABEL}>Message<textarea className={FIELD + ' py-3 leading-normal'} rows={4} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="What the class did, and anything to bring next time" /></label>
+          <label className={LABEL}>Title<input className={FIELD} aria-invalid={missing === 'title' || undefined} aria-describedby={missing === 'title' ? 'update-problem' : undefined} value={draft.title} maxLength={80} onChange={(e) => { setMissing(''); setDraft({ ...draft, title: e.target.value }); }} placeholder="e.g. We built paper boats" /></label>
+          {missing === 'title' && <Problem text="Add a title first." />}
+          <label className={LABEL}>Message<textarea className={FIELD + ' py-3 leading-normal'} rows={4} aria-invalid={missing === 'body' || undefined} aria-describedby={missing === 'body' ? 'update-problem' : undefined} value={draft.body} onChange={(e) => { setMissing(''); setDraft({ ...draft, body: e.target.value }); }} placeholder="What the class did, and anything to bring next time" /></label>
+          {missing === 'body' && <Problem text="Write a message first." />}
           {draft.photos.length > 0 && (
             <div className="grid max-w-[600px] grid-cols-3 gap-3">
               {draft.photos.map((p) => (

@@ -47,7 +47,7 @@ export default class Payments extends Component {
                         <span style={{ fontSize: "26px", verticalAlign: "top", lineHeight: "1.6" }}>{cents}</span></p>{" "}
                       <p style={{ marginTop: "8px", display: "inline-flex", alignItems: "center", height: "28px", padding: "0 12px", borderRadius: "999px", background: late ? "#fff7e6" : "#e7f6ec", color: late ? "#6b4a00" : "#1d4d2f", fontSize: "13px", fontWeight: "600" }}>{status}</p></div>{" "}
                     {b.due > 0 ? <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: "200px" }} className="pay-actions">
-                      <DcLink href={"/payments/checkout"} className="btn btn-primary" style={{ minHeight: "52px", fontSize: "16px" }}>{"Pay "}{money(b.due)}</DcLink>{" "}
+                      <DcLink href={"/payments/checkout"} className="btn btn-primary" style={{ minHeight: "52px", fontSize: "16px" }}>{"Review and pay"}</DcLink>{" "}
                       <DcLink href={"/payments/checkout?amount=part"} className="btn">{"Pay part"}</DcLink></div> : null}</section>{" "}
                   <section aria-label="Breakdown" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"What it's for"}</h2>{" "}

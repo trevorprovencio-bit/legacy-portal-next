@@ -30,7 +30,7 @@ export default function ScreensMenu() {
         onClick={() => setOpen(!open)}
         className="screens-button fixed bottom-4 left-4 z-[1000] inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border-0 bg-ink px-[18px] text-sm font-semibold text-white ring-1 ring-white/25 shadow-[0_8px_24px_rgba(23,26,51,0.25)]"
       >
-        <Icon d={open ? ICONS.close : ICONS.menu} size={16} strokeWidth={2.2} />{open ? 'Close' : 'All screens'}
+        <Icon d={open ? ICONS.close : ICONS.menu} size={16} strokeWidth={2.2} /><span className="screens-label">{open ? 'Close' : 'All screens'}</span>
       </button>
       {open && (
         <nav id="screens-panel" aria-label="All screens" className="screens-panel fixed bottom-[72px] left-4 z-[1000] max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-line bg-panel p-3 shadow-[0_16px_40px_rgba(23,26,51,0.18)]">

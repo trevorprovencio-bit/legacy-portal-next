@@ -142,7 +142,7 @@ export default class Account extends Component {
                           <span>
                             <span style={{ display: "block", fontWeight: "500" }}>{"Text messages"}</span>
                             <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"Message and data rates may apply"}</span></span>
-                          <SavedCheck id="set3" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></div>{" "}
+                          <SavedCheck id="set3" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></div>{" "}
                       <label className="set">
                         <span>
                           <span style={{ display: "block", fontWeight: "500" }}>{"Payment reminders and receipts"}</span>

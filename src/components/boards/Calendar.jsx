@@ -120,17 +120,17 @@ class Calendar extends Component {
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Calendar"}</h1>
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Every co-op date in one place: class days, days off, events and deadlines."}</p></div>{" "}
                 <span style={{ position: "relative", display: "inline-flex" }}>
-                  <button className="btn btn-primary" onClick={subToggle} aria-haspopup="menu" aria-expanded={A(subOpen)}>
+                  <button className="btn btn-primary" onClick={subToggle} data-pop="" aria-expanded={A(subOpen)}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4" /></svg>{"Subscribe"}</button>{" "}
                   {subMenu ? (<>
-                    <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", right: "0", width: "280px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
+                    <span role="group" aria-label="Calendar apps" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", right: "0", width: "280px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
                       <span style={{ padding: "10px 10px 6px", fontSize: "13px", lineHeight: "1.45", color: "#4d5564" }}>{"Add the co-op calendar to your phone. When dates change, it updates on its own."}</span>{" "}
-                      <DcLink role="menuitem" className="mi" href={"https://calendar.google.com/calendar/r/settings/addbyurl"} target="_blank" rel="noopener" onClick={subClose}>{"Google Calendar"}</DcLink>{" "}
-                      <button role="menuitem" className="mi" onClick={subIcs}>{"Apple Calendar"}</button>{" "}
-                      <button role="menuitem" className="mi" onClick={subIcs}>{"Outlook"}</button>{" "}
+                      <DcLink className="mi" href={"https://calendar.google.com/calendar/r/settings/addbyurl"} target="_blank" rel="noopener" onClick={subClose}>{"Google Calendar"}</DcLink>{" "}
+                      <button className="mi" onClick={subIcs}>{"Apple Calendar"}</button>{" "}
+                      <button className="mi" onClick={subIcs}>{"Outlook"}</button>{" "}
                       <span style={{ height: "1px", margin: "4px 6px", background: "#eef0f3" }}></span>{" "}
-                      <button role="menuitem" className="mi" onClick={subIcs}>{"Download .ics file"}</button></span></>) : null}</span></div>{" "}
+                      <button className="mi" onClick={subIcs}>{"Download .ics file"}</button></span></>) : null}</span></div>{" "}
               <div role="group" aria-label="Show on calendar" style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "28px" }}>
                 {L(cats).map((c, $index) => (
                   <React.Fragment key={$index}>
@@ -172,12 +172,12 @@ class Calendar extends Component {
                       {p?.hasLink ? (<>
                         <DcLink href={R(p?.href)} className="btn btn-primary" style={{ minHeight: "40px" }}>{T(p?.cta)}</DcLink></>) : null}{" "}
                       <span style={{ position: "relative", display: "inline-flex" }}>
-                        <button className="btn" onClick={addToggle} aria-haspopup="menu" aria-expanded={A(addOpen)} style={{ minHeight: "40px" }}>{T(addLabel)}</button>{" "}
+                        <button className="btn" onClick={addToggle} data-pop="" aria-expanded={A(addOpen)} style={{ minHeight: "40px" }}>{T(addLabel)}</button>{" "}
                         {addMenu ? (<>
-                          <span role="menu" style={{ position: "absolute", zIndex: "30", bottom: "calc(100% + 6px)", right: "0", width: "210px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
-                            <DcLink role="menuitem" className="mi" href={R(p?.gcal)} target="_blank" rel="noopener" onClick={addDone}>{"Google Calendar"}</DcLink>{" "}
-                            <button role="menuitem" className="mi" onClick={addIcs}>{"Apple Calendar"}</button>{" "}
-                            <button role="menuitem" className="mi" onClick={addIcs}>{"Outlook"}</button></span></>) : null}</span>{" "}
+                          <span role="group" aria-label="Calendar apps" style={{ position: "absolute", zIndex: "30", bottom: "calc(100% + 6px)", right: "0", width: "210px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
+                            <DcLink className="mi" href={R(p?.gcal)} target="_blank" rel="noopener" onClick={addDone}>{"Google Calendar"}</DcLink>{" "}
+                            <button className="mi" onClick={addIcs}>{"Apple Calendar"}</button>{" "}
+                            <button className="mi" onClick={addIcs}>{"Outlook"}</button></span></>) : null}</span>{" "}
                       <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "40px", width: "40px", padding: "0" }}><Icon d={ICONS.close} size={18} /></button></div></div></>) : null}</section>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "24px" }}>
                 <section aria-label="Coming up" className="card" style={{ flex: "3 1 420px", padding: "24px 28px 12px" }}>
@@ -186,7 +186,7 @@ class Calendar extends Component {
                     <React.Fragment key={$index}>
                       <button onClick={u?.pick} style={{ display: "flex", alignItems: "center", gap: "16px", width: "100%", minHeight: "64px", padding: "10px 0", border: "none", borderTop: "1px solid #eef0f3", background: "transparent", font: "inherit", color: "#171a33", textAlign: "left", cursor: "pointer" }}>
                         <span style={{ width: "52px", flex: "none", textAlign: "center", padding: "6px 0", borderRadius: "10px", background: "#f3f4f7" }}>
-                          <span className="muted" style={{ display: "block", fontSize: "11px", fontWeight: "600" }}>{T(u?.mon)}</span>
+                          <span className="muted" style={{ display: "block", fontSize: "12px", fontWeight: "600" }}>{T(u?.mon)}</span>
                           <span style={{ display: "block", fontSize: "18px", fontWeight: "700" }}>{T(u?.day)}</span></span>{" "}
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(u?.title)}</span>

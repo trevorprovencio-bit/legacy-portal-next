@@ -150,10 +150,10 @@ export default class CharterPacket extends Component {
                     <section className="card">
                       <p className="step">
                         <span className="num">{"1"}</span>{"Time period"}</p>{" "}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "16px" }}>
+                      <div role="radiogroup" aria-label="Time period" style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "16px" }}>
                         {L(periods).map((o, $index) => (
                           <React.Fragment key={$index}>
-                            <button role="radio" aria-checked={A(o?.on)} onClick={o?.pick} className="opt" style={{ border: `1px solid ${T(o?.border)}`, background: `${T(o?.bg)}` }}>
+                            <button role="radio" tabIndex={B(o?.on) ? 0 : -1} aria-checked={A(o?.on)} onClick={o?.pick} className="opt" style={{ border: `1px solid ${T(o?.border)}`, background: `${T(o?.bg)}` }}>
                               <span className="dot" style={{ border: `${T(o?.ring)}` }}></span>
                               <span style={{ flex: "1" }}>
                                 <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(o?.label)}</span>
@@ -180,7 +180,7 @@ export default class CharterPacket extends Component {
                       <div role="radiogroup" aria-label="Format" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "16px" }}>
                         {L(formats).map((o, $index) => (
                           <React.Fragment key={$index}>
-                            <button role="radio" aria-checked={A(o?.on)} onClick={o?.pick} className="opt" style={{ border: `1px solid ${T(o?.border)}`, background: `${T(o?.bg)}` }}>
+                            <button role="radio" tabIndex={B(o?.on) ? 0 : -1} aria-checked={A(o?.on)} onClick={o?.pick} className="opt" style={{ border: `1px solid ${T(o?.border)}`, background: `${T(o?.bg)}` }}>
                               <span className="dot" style={{ border: `${T(o?.ring)}` }}></span>
                               <span style={{ flex: "1" }}>
                                 <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(o?.label)}</span>

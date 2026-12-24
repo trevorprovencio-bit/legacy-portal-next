@@ -107,8 +107,8 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
               <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : f.id); setDraft(null); }} className="flex w-full cursor-pointer flex-wrap items-center gap-3 border-0 bg-transparent py-3.5 text-left font-sans text-[15px] text-ink">
                 <span className="min-w-0 flex-[1_1_240px]"><span className="block font-medium">{f.name}</span><span className="muted block text-[13px]">{f.students.map((s) => s.name + ', ' + s.grade).join(' · ')}</span></span>
                 <Badge tone={f.spring ? 'success' : 'neutral'}>{f.spring ? 'Registered for spring' : 'Not registered'}</Badge>
-                <span className="w-32 text-right text-sm max-sm:ml-auto max-sm:w-auto" style={{ color: late ? '#b3261e' : '#4d5564' }}>{due ? money(due) + (late ? ' late' : ' due') : 'Paid up'}</span>
-                <Icon d={on ? ICONS.minus : ICONS.plus} className="flex-none text-ink-muted" />
+                <span className="w-36 text-right text-sm max-sm:ml-auto max-sm:w-auto" style={{ color: late ? '#b3261e' : '#4d5564' }}>{due ? money(due) + (late ? ' past due' : ' due') : 'Paid up'}</span>
+                <Icon d={ICONS.down} className={'flex-none text-ink-muted transition-transform ' + (on ? 'rotate-180' : '')} />
               </button>
               {on && <div className="mb-4 rounded-xl bg-surface p-5">{draft ? <Editor draft={draft} setDraft={setDraft} save={save} /> : <>
                 <div className="stack grid grid-cols-2 gap-5 text-sm">

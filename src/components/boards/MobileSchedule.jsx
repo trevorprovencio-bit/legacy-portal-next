@@ -41,10 +41,10 @@ export default class MobileSchedule extends Component {
           <h1 style={{ fontSize: "26px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(dayName)}</h1>{" "}
           <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{(isNew ? "Spring 2027 · " : "Fall 2026 · ") + kidName}</p>{" "}
           <div style={{ marginTop: "14px" }}><KidSwitch /></div>{" "}
-          <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "4px", marginTop: "16px", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
+          <div role="group" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "4px", marginTop: "16px", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
             {L(days).map((d, $index) => (
               <React.Fragment key={$index}>
-                <button role="tab" aria-selected={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "44px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 15px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
+                <button aria-pressed={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "44px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 15px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
             ))}</div>{" "}
           <div style={{ marginTop: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
             {toRegister ? <section className="card"><h2 style={{ fontSize: "18px" }}>{"No classes yet"}</h2><p className="muted" style={{ margin: "6px 0 16px", fontSize: "15px" }}>{held ? "You can choose " + kidName + "'s classes once the office approves your family." : "Register for spring to fill " + kidName + "'s week."}</p><DcLink href={held ? "/m" : "/registration"} className="btn btn-primary">{held ? "See what’s next" : "Choose spring classes"}</DcLink></section> : none ? <p className="muted" style={{ fontSize: "15px" }}>{kidName + " has no classes this day."}</p> : null}

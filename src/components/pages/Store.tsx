@@ -37,7 +37,7 @@ export default function Store() {
               <h2 className="mt-3.5 mb-0 text-base font-semibold">{x.name}</h2>
               <p className="m-0 mt-1 text-sm text-ink-muted">{money(x.price)}</p>
               <select aria-label={'Size, ' + x.name} value={sz} onChange={(e) => setSize({ ...size, [x.id]: e.target.value })} disabled={x.sizes.length === 1} className="mt-3 min-h-11 rounded-xl border border-line-strong bg-panel px-3 font-sans text-sm text-ink">{x.sizes.map((s) => <option key={s}>{s}</option>)}</select>
-              <Button className="mt-2.5 w-full" aria-label={'Add ' + x.name} onClick={() => add(x.id, sz, 1)}>Add to cart</Button>
+              <Button className="mt-2.5 w-full" aria-label={'Add to cart, ' + x.name} onClick={() => add(x.id, sz, 1)}>Add to cart</Button>
             </Card>
           ); })}
         </div>

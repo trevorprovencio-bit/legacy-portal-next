@@ -71,7 +71,7 @@ donePct: isFall ? Math.min(100, total / GOAL * 100) + '%' : '0%',
 upPct: isFall ? '0%' : Math.min(100, total / GOAL * 100) + '%',
 parentA, parentB, isNew: !!d.isNew, parentAHrs: fmt(sum(parentA)) + ' hrs', parentBHrs: parentB ? fmt(sum(parentB)) + ' hrs' : '',
 mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
-  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to phone', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
+  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Phone calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
   swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
@@ -93,13 +93,15 @@ function Clash({ w }) {
     <div role="alert" style={{ flex: "1 1 100%", padding: "14px 16px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "15px" }}>
       <p><b style={{ fontWeight: "600" }}>{"These shifts overlap."}</b>{" "}{w.text}</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-        {w.other ? <button className="btn btn-primary" onClick={w.useOther}>{"Sign up " + w.other + " instead"}</button> : null}
+        {w.other ? <button autoFocus className="btn btn-primary" onClick={w.useOther}>{"Sign up " + w.other + " instead"}</button> : null}
         <button className="btn" onClick={w.anyway}>{"Sign up " + w.who + " anyway"}</button>
         <button className="btn" onClick={w.cancel}>{"Cancel"}</button></div></div>
   );
 }
 
 export default class Volunteering extends Component {
+  // The button that was pressed is gone, so keyboard users continue from the confirmation.
+  focusBooked = (el) => { if (el) el.focus({ preventScroll: true }); };
   render() {
     const vals = this.renderVals() || {};
     const { terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
@@ -114,22 +116,22 @@ export default class Volunteering extends Component {
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "24px" }}>
                 <div>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Volunteering"}</h1>
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Your Parent Participation Commitment for the semester."}</p></div>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"The hours your family helps out each semester, and the shifts that count toward them."}</p></div>{" "}
                 {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}</div>{" "}
               <section aria-label="Hours" className="card" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
                     <span style={{ fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em", color: "#171a33" }}>{T(total)}</span>{" of " + GOAL + " hours "}{T(totalWord)}</p>{" "}
                   <p style={{ display: "flex", alignItems: "flex-start", gap: "6px", marginTop: "4px", fontSize: "15px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.done ? <Icon d={ICONS.tick} size={18} strokeWidth={2.4} className="flex-none" /> : null}<span>{note.text}</span></p>{" "}
-                  <div role="img" aria-label="Hours completed and signed up" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
+                  <div aria-hidden="true" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
                     <div style={{ width: `${T(donePct)}`, background: "#5266eb" }}></div>
                     <div style={{ width: `${T(upPct)}`, background: "#b9c1f6" }}></div></div>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px", marginTop: "12px", fontSize: "13px", color: "#4d5564" }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#5266eb" }}></span>{"Completed"}</span>{" "}
-                    <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#b9c1f6" }}></span>{"Signed up"}</span>{" "}
-                    <span>{"12 hours for one track, 18 for both"}</span></div></div>{" "}
+                    {donePct === "0%" ? null : <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#5266eb" }}></span>{"Completed"}</span>}{" "}
+                    {upPct === "0%" ? null : <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#b9c1f6" }}></span>{"Signed up"}</span>}{" "}
+                    <span>{"12 hours if your students take classes in one track, 18 for both"}</span></div></div>{" "}
                 <div style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{parentA}</p>
@@ -147,7 +149,7 @@ export default class Volunteering extends Component {
                         <React.Fragment key={$index}>
                           <div className="row">
                             <div style={{ width: "56px", flex: "none", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
-                              <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{T(s?.mon)}</p>
+                              <p className="muted" style={{ fontSize: "12px", fontWeight: "600" }}>{T(s?.mon)}</p>
                               <p style={{ fontSize: "20px", fontWeight: "700" }}>{T(s?.day)}</p></div>{" "}
                             <div style={{ flex: "1 1 200px" }}>
                               <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(s?.role)}</p>
@@ -157,14 +159,14 @@ export default class Volunteering extends Component {
                               {s?.clash ? <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "600", color: "#8a5a00" }}>{"Overlaps " + s.clash.role + ", " + s.clash.when.split(" · ")[1]}</p> : null}</div>{" "}
                             {s?.canEdit ? (<>
                               <span style={{ position: "relative", display: "inline-flex" }}>
-                                <button className="btn" onClick={s?.calToggle} aria-haspopup="menu" aria-expanded={A(s?.calOpen)}>{T(s?.calLabel)}</button>{" "}
+                                <button className="btn" onClick={s?.calToggle} data-pop="" aria-expanded={A(s?.calOpen)} aria-label={s.calLabel + ", " + s.role + ", " + s.mon + " " + s.day}>{T(s?.calLabel)}</button>{" "}
                                 {s?.calMenu ? (<>
-                                  <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
+                                  <span role="group" aria-label="Calendar apps" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
                                     <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Also add it to"}</span>{" "}
-                                    <DcLink role="menuitem" href={R(s?.gcal)} target="_blank" rel="noopener" onClick={s?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
-                                    <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
-                                    <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                              <button className="btn" onClick={s?.swap}>{T(s?.swapLabel)}</button></>) : null}{" "}
+                                    <DcLink href={R(s?.gcal)} target="_blank" rel="noopener" onClick={s?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
+                                    <button onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
+                                    <button onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
+                              <button className="btn" onClick={s?.swap} aria-label={s.swapLabel + ", " + s.role + ", " + s.mon + " " + s.day}>{T(s?.swapLabel)}</button></>) : null}{" "}
                             {s?.done ? (<>
                               <span style={{ height: "28px", padding: "0 12px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "#e7f6ec", fontSize: "13px", color: "#1d6b3a" }}>{"Completed"}</span></>) : null}</div></React.Fragment>
                       ))}</div></section>{" "}
@@ -178,7 +180,7 @@ export default class Volunteering extends Component {
                           <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
                       ))}</div>{" "}
                     <div role="status">
-                      {booked ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
+                      {booked ? <div key={booked.text} tabIndex={-1} ref={this.focusBooked} style={{ outline: "none", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
                         <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{booked.who ? " " + booked.who + " is signed up." : null}</span>
                         {booked.href ? <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                           <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink>
@@ -193,7 +195,7 @@ export default class Volunteering extends Component {
                           {o?.asking ? (<>
                             <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
                               <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
-                              <button className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
+                              <button autoFocus className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
                               {parentB ? <button className="btn btn-primary" onClick={o?.forRachel}>{parentB}</button> : null}
                               <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
                           {o?.warn ? <Clash w={o.warn} /> : null}{" "}

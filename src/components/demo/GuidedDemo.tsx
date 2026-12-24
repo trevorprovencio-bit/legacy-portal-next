@@ -145,7 +145,7 @@ function Player({ step, go }: { step: number; go: (n: number) => void }) {
         <div className="flex flex-wrap items-center gap-x-10 gap-y-3 px-5 pt-3 pb-4 sm:px-8">
           <div className="min-w-0 flex-[1_1_300px]">
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-muted"><Badge tone={TONE[s.side]} className="h-6 px-2 text-xs">{s.side}</Badge>You’re {s.who}<span>Sample data, nothing is sent or charged</span></p>
-            <h1 ref={heading} tabIndex={-1} className="mt-2 mb-0 text-lg font-semibold outline-none!">{s.title}</h1>
+            <h2 ref={heading} tabIndex={-1} className="mt-2 mb-0 text-lg font-semibold outline-none!">{s.title}</h2>
             {/* Short phones need the room for the screen itself. */}
             <p className="mt-1 mb-0 text-sm leading-normal text-ink-muted max-sm:[@media(max-height:700px)]:hidden">{s.about}</p>
           </div>

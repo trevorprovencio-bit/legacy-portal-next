@@ -36,7 +36,7 @@ src/
   app/                    one folder per route; pages are thin wrappers
   components/
     ui/                   shared kit: Button, ButtonLink, Card, Badge, Eyebrow, SegmentedToggle, Icon
-    shell/                Sidebar (Tailwind + kit), All screens menu
+    shell/                Sidebar and phone tab bar (Tailwind + kit), All screens menu, Keys.tsx (skip link, Escape and arrow keys)
     teacher/              the teacher screens
     demo/                 the guided demo: steps.ts is the script, GuidedDemo.tsx plays it over the real screens
     boards/               the screens, ported from the clickable prototype
@@ -46,6 +46,7 @@ src/
     family-bill.js, shifts.js, spring-catalog.ts, families.ts, co-op-dates.ts   what screens work out from that data
     demo.ts               keeps what happens in the guided demo apart from the normal sample data
     who.ts, new-family.ts   who is signed in, and a new family's first days
+    approval.ts           office approval for new families, switched on or off in Admin > Registration setup
     teaching.ts           updates, files, attendance and payouts: teachers change them, parent and admin screens read them
     file-store.ts         files teachers upload, kept in this browser only
     documents.js, files.js   opening documents, and making PDF, ZIP and calendar files
@@ -65,6 +66,12 @@ scripts/port-prototype.mjs  the one-time port from the prototype (kept for refer
 
 Two things are still worked out from the data instead of listed in it: class rosters and teachers' payout amounts, both
 in `teaching.ts`. The banner examples on `/promos` are a design sheet and keep their own text.
+
+**Class photos** are free Unsplash photos in `public/img/classes/`, matched to classes in `data/sample/class-photos.ts`.
+
+**Keyboard and screen readers.** `Keys.tsx` handles the shared parts. A button that opens a small pop-up needs `data-pop`
+and `aria-expanded`, with the pop-up inside the same parent. Tabs and radio choices need `role="tab"` or `role="radio"`
+in a `tablist` or `radiogroup`, with `tabIndex={0}` only on the chosen one. Phone confirmations use `components/Sheet.tsx`.
 
 **Design tokens** live in `globals.css` under `@theme`, so they work as Tailwind classes:
 `bg-brand`, `text-ink-muted`, `border-line`, `rounded-card`, `shadow-card` and so on.

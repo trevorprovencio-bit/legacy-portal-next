@@ -32,18 +32,12 @@ views: kids.map(k => ({ label: k.name, grade: ' · ' + k.grade, ini: k.ini, dot:
 todayTitle: one ? one.name + "'s classes today" : "Today's classes",
 updates: latestUpdates(d, one ? [one.name] : kids.map(k => k.name)).slice(0, one ? 2 : 3).map((u, i) => ({ ini: u.initial, bg: i ? '#f1f3f6' : '#e4e7fc', color: i ? '#374151' : '#3a47b8', meta: (one ? '' : u.kid + ' · ') + [u.cls, u.teacher, u.when].join(' · '), title: u.title, body: u.body, href: classPath(u.cls) })),
 showPromo: s.promo, hidePromo: () => this.setState({ promo: false }),
-sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
+sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Phone calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
 today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
 .filter((c, i, all) => !c.lunch || all.findIndex(x => x.lunch) === i).sort((a, b) => a.first - b.first),
 bar: site.bar, banner: site.banner, bannerAlt: (PHOTOS.find(x => x[0] === site.banner.photo) || PHOTOS[0])[1],
 bannerWhen: bannerDate ? [dayText(bannerDate.date), bannerDate.time, bannerDate.id === 'pno' ? '$' + NIGHT_OUT_PRICE + ' per student' : ''].filter(Boolean).join(' · ') : '', bannerHref: bannerDate ? '/events?event=' + bannerDate.id : '',
 regOpen: regIsOpen(d), coming: coopDates(d).filter(x => x.type !== 'off' && x.date > TODAY).slice(0, 5).map(x => ({ ...x, mon: shortDay(x.date).slice(0, 3).toUpperCase(), day: shortDay(x.date).slice(4), when: [weekday(x.date).slice(0, 3), x.time].filter(Boolean).join(' · ') })),
-links: [
-{ label: 'Order lunch', kind: 'Page', href: 'LunchOrder.dc.html' },
-{ label: 'Academic calendar', kind: 'View', href: 'Calendar.dc.html' },
-{ label: 'Campus map', kind: 'PDF', href: docHref('campus-map') },
-{ label: 'Membership handbook', kind: 'PDF', href: 'DocViewer.dc.html' }
-]
 };
 }
 }
@@ -51,7 +45,7 @@ links: [
 export default class Main extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, links, due, dueNote, registered, hours, note, hoursPct, openNow, lunchNote, msgNote } = vals;
+    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, note, hoursPct, openNow, lunchNote, msgNote } = vals;
     return (
       <div className="b-Main" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -60,7 +54,7 @@ export default class Main extends Component {
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              {bar.on ? <DcLink href={bar.href} className="home-bar" style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "44px", padding: "12px 18px", borderRadius: "999px", background: "#2e2466", textDecoration: "none", color: "#ffffff", fontSize: "14px", boxShadow: "0 6px 20px rgba(46, 36, 102, 0.25)" }}>
+              {bar.on && !(registered && bar.href === "/registration") ? <DcLink href={bar.href} className="home-bar" style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "44px", padding: "12px 18px", borderRadius: "999px", background: "#2e2466", textDecoration: "none", color: "#ffffff", fontSize: "14px", boxShadow: "0 6px 20px rgba(46, 36, 102, 0.25)" }}>
                 <span style={{ flex: "none", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "rgba(255, 255, 255, 0.16)", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span>{" "}
                 <span style={{ flex: "1" }}>{bar.text}</span>{" "}
                 <span style={{ flex: "none", color: "#ffffff", fontWeight: "600" }}>{bar.button}</span></DcLink> : null}{" "}
@@ -170,13 +164,6 @@ export default class Main extends Component {
                             <span className="muted" style={{ display: "block", fontSize: "13px" }}>{T(u?.meta)}</span>
                             <span style={{ display: "block", marginTop: "4px", fontSize: "16px", fontWeight: "600" }}>{T(u?.title)}</span>
                             <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "15px" }}>{T(u?.body)}</span></span></DcLink></React.Fragment>
-                    ))}</section>{" "}
-                  <section aria-label="Quick links" className="card home-links">
-                    <h2 style={{ fontSize: "18px" }}>{"Quick links"}</h2>{" "}
-                    {L(links).map((l, $index) => (
-                      <React.Fragment key={$index}>
-                        <DcLink href={R(l?.href)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: "48px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33", fontSize: "15px", fontWeight: "500" }}>{T(l?.label)}
-                          <span className="muted" style={{ fontSize: "13px" }}>{T(l?.kind)}</span></DcLink></React.Fragment>
                     ))}</section></div>{" "}
                 <div className="home-cols" style={{ flex: "1 1 300px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                   <section aria-label="Next shift" className="card home-shift">
@@ -186,20 +173,20 @@ export default class Main extends Component {
                     <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{NEXT_SHIFT.who + " · reminder set for " + shortDay(addDays(NEXT_SHIFT.iso, -3))}</p>{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", marginTop: "20px" }}>
                       <span style={{ position: "relative", display: "flex", minWidth: "0" }}>
-                        <button className="btn" onClick={sh?.calToggle} aria-haspopup="menu" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
+                        <button className="btn" onClick={sh?.calToggle} data-pop="" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
                         {sh?.calMenu ? (<>
-                          <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
+                          <span role="group" aria-label="Calendar apps" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
                             <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Add to your calendar"}</span>{" "}
-                            <DcLink role="menuitem" href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
-                            <button role="menuitem" onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
-                            <button role="menuitem" onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                      <DcLink href={"/volunteering"} className="btn" style={{ flex: "1 1 0", boxSizing: "border-box", padding: "0 12px" }}>{"Swap"}</DcLink></div>{" "}
+                            <DcLink href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
+                            <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
+                            <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
+                      <DcLink href={"/volunteering"} className="btn" style={{ flex: "1 1 0", boxSizing: "border-box", padding: "0 12px" }}>{"Offer to swap"}</DcLink></div>{" "}
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                         <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
-                        <span className="muted">{hours}{" of " + GOAL}</span></div>{" "}
-                      <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
-                        <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
+                        <span className="muted">{hours}{" of " + GOAL + " signed up"}</span></div>{" "}
+                      <div aria-hidden="true" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
+                        <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#b9c1f6" }}></div></div>{" "}
                       <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p>{" "}
                       <DcLink href={"/volunteering"} className="link" style={{ display: "inline-block", marginTop: "14px" }}>{note.done ? "See your shifts" : "Find a shift"}</DcLink></div></section>{" "}
                   <section aria-label="Events" className="card home-coming">
@@ -207,7 +194,7 @@ export default class Main extends Component {
                     {coming.map((e) => (
                       <div key={e.id} className="home-date" style={{ display: "flex", gap: "14px", marginTop: "16px" }}>
                         <div style={{ width: "52px", flex: "none", alignSelf: "flex-start", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
-                          <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{e.mon}</p>
+                          <p className="muted" style={{ fontSize: "12px", fontWeight: "600" }}>{e.mon}</p>
                           <p style={{ fontSize: "20px", fontWeight: "700" }}>{e.day}</p></div>{" "}
                         <div style={{ minWidth: "0" }}>
                           <p style={{ fontSize: "16px", fontWeight: "600" }}>{e.title}</p>
@@ -230,8 +217,8 @@ export default class Main extends Component {
                     <img src={P("img/drawing.jpg")} alt="A student drawing at her desk in class" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>
                       <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Class Registration"}</p>
-                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Spring 2027 is open"}</p>
-                      <DcLink href={"/registration"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"Register for spring"}</DcLink></div></article>{" "}
+                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{registered ? "Your spring classes are booked" : regOpen ? "Spring 2027 is open" : "Spring 2027 is closed right now"}</p>
+                      <DcLink href={registered ? "/schedule?term=spring" : "/registration"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{registered ? "See spring schedule" : "Register for spring"}</DcLink></div></article>{" "}
                   <article style={{ background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "14px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <img src={P("img/balloons.jpg")} alt="Colorful balloons" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>

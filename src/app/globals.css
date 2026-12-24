@@ -48,10 +48,18 @@
 
 /* Keyboard focus looks the same everywhere. Search boxes show it on the whole box. */
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-label:has(> input:not([type="checkbox"]):focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 1px; }
-label:has(> input:not([type="checkbox"]):focus-visible) > input[style*="outline"] { outline: none; }
-label:has(> .input:focus-visible) { outline: none; }
+label:has(> input[style*="outline"]:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+label:has(> input[style*="outline"]:focus-visible) > input { outline: none; }
 .b-Admin aside[aria-label="Admin menu"] :focus-visible, .b-DocViewer header :focus-visible { outline-color: #ffffff; }
+.skip-link { position: fixed; top: 12px; left: 12px; z-index: 2000; padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #ffffff; font: 600 14px var(--font-sans); text-decoration: none; }
+.skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+main:focus { outline: none; }
+/* Text links get a taller target without moving anything around them. */
+main .link { padding-block: 5px; }
+/* The chosen option gets a thicker edge that doesn't push its text. */
+.opt:is([aria-checked="true"], [aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--color-brand); }
+[aria-invalid="true"] { border-color: #b3261e !important; }
+.b-Registration .reg-step:disabled { opacity: 1; }
 ::selection { background: #d5dafb; color: var(--color-ink); }
 input, textarea { caret-color: var(--color-brand); }
 main .line, main .muted { font-variant-numeric: tabular-nums; }
@@ -72,7 +80,7 @@ select {
 .b-Admin .menu-button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; background: transparent; color: #ffffff; font: 500 14px var(--font-sans); cursor: pointer; }
 
 /* Phone versions of the month and week views (PhoneCalendar.tsx, Schedule.jsx). Hidden until the screen is small. */
-.cal-day, .cal-list, .day-view, .talk-back { display: none !important; }
+.cal-day, .cal-list, .day-view, .talk-back, .class-pick, .app-tabs { display: none !important; }
 .cal-list h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
 .cal-list p { margin: 0; padding: 0 0 12px; font-size: 14px; color: var(--color-ink-muted); }
 .cal-list > button:not(.btn) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid #eef0f3; background: transparent; color: var(--color-ink); font: 15px var(--font-sans); text-align: left; cursor: pointer; }
@@ -134,7 +142,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .topbar { flex-wrap: wrap; gap: 8px !important; padding: 10px 16px !important; }
   .topbar > span:first-child { flex: 1 1 100% !important; max-width: none !important; }
   .topbar .keys { display: none !important; }
-  .b-ClassPage main > aside { order: 2; flex-basis: 100% !important; max-width: none !important; }
+  .b-ClassPage main { gap: 20px !important; }
+  .b-ClassPage main > aside { flex-basis: 100% !important; max-width: none !important; }
+  .b-ClassPage .class-list { display: none; }
+  .class-pick { display: block !important; }
   .b-Account main nav { flex-basis: 100% !important; max-width: none !important; }
   .b-Messages .threads { flex-basis: 100% !important; max-width: none !important; border-right: 0 !important; }
   .b-Schedule main > div:first-child { gap: 16px !important; }
@@ -151,12 +162,38 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .row-actions > .btn { flex: 1; }
   .pay-actions { width: 100%; }
 }
+/* Admin > Teacher payouts: a table that becomes short cards on a phone. */
+.pay-row { display: grid; grid-template-columns: 1.3fr 2.4fr 1.2fr 1fr 1fr 1.1fr; gap: 12px; }
+/* Phones: the tab bar stands in for the menu, and the top bar is one row. */
+@media (max-width: 639px) {
+  .app-tabs { display: grid !important; }
+  body:has(.app-tabs) .app-sidebar .menu-button { display: none; }
+  body:has(.app-tabs) main:not(.phone-main) { padding-bottom: 168px !important; }
+  body:has(.app-tabs) .screens-button { bottom: 96px; }
+  body:has(.app-tabs) .screens-panel { bottom: 152px; }
+  .screens-button { width: 44px; justify-content: center; padding: 0 !important; }
+  .screens-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topbar { flex-wrap: nowrap; }
+  .topbar > span:first-child , .topbar label { flex: 1 1 0 !important; min-width: 0; }
+  .topbar > .gap, .topbar > .quick { display: none; }
+  .topbar > a { flex: none; }
+  .pay-row { grid-template-columns: 1fr auto !important; gap: 2px 12px !important; padding: 14px 0; min-height: 0 !important; }
+  .pay-row.pay-head { display: none !important; }
+  .pay-row > .pay-end, .pay-row > [data-label="Next"] { text-align: right; }
+  .pay-row > .pay-classes { grid-column: 1 / -1; grid-row: 2; padding: 0 0 6px !important; }
+  .pay-row > [data-label] { text-align: left !important; }
+  .pay-row > [data-label="Next"] { text-align: right !important; }
+  .pay-row > [data-label]::before { content: attr(data-label) " "; font-weight: 400; color: var(--color-ink-muted); }
+  .pay-row > .pay-act { grid-column: 1 / -1; text-align: left !important; }
+  .pay-row > .pay-act .btn { margin-top: 8px; }
+  .pay-row > .pay-act:empty { display: none; }
+}
 /* Home on a phone: what's due and what's next come first, and anything shown twice is left out. */
 @media (max-width: 639px) {
   .b-Main main { display: flex; flex-direction: column; gap: 20px; }
   .b-Main main > *, .b-Main .home-cols > * { margin: 0 !important; }
   .b-Main .home-cols { display: contents !important; }
-  .b-Main .home-week, .b-Main .home-todo-title, .b-Main .home-links, .b-Main .home-repeat { display: none !important; }
+  .b-Main .home-week, .b-Main .home-todo-title, .b-Main .home-repeat { display: none !important; }
   .b-Main .home-who { padding: 0 !important; border: 0 !important; }
   .b-Main .home-who > .eyebrow { display: none; }
   .b-Main .home-todo:has(> .home-repeat:only-child) { display: none !important; }
@@ -201,12 +238,12 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 }
 
 @media print {
-  .app-sidebar, .b-TopBar, .screens-button, .screens-panel { display: none !important; }
+  .app-sidebar, .app-tabs, .skip-link, .b-TopBar, .screens-button, .screens-panel { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
-/* The prototype's own button steps aside while the phone sign-up sheet is open, so it never covers the main action. */
-body:has([role="dialog"][aria-label="Confirm sign-up"]) aside[aria-label="Screens in this prototype"] { display: none; }
+/* The prototype's own button steps aside while a phone sheet is open, so it never covers the main action. */
+body:has([role="dialog"][aria-modal="true"]) aside[aria-label="Screens in this prototype"] { display: none; }

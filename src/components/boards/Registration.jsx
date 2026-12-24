@@ -6,17 +6,18 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
 import { dayText, dateById } from '@/lib/co-op-dates';
-import { gradeText, periodsOn, pickedClasses, regBill, regIsOpen, regOf, regSetup, seatsLeft, togglePick, tracksOf } from '@/lib/spring-catalog';
+import { catalogOf, gradeText, overlaps, periodsOn, pickedClasses, regBill, regIsOpen, regOf, regSetup, seatsLeft, togglePick, tracksOf } from '@/lib/spring-catalog';
 import { heldBack } from '@/lib/approval';
 import { inDemo } from '@/lib/demo';
 import { DAYS, kidOf, kidsOf } from '@/lib/timetable';
-import { money } from '@/lib/family-bill';
+import { bill, money } from '@/lib/family-bill';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { day: 1, gradeOnly: true }; }
+constructor(p) { super(p); this.state = { day: 1, gradeOnly: true, swap: null }; }
+title = React.createRef();
 // Choices are kept in the shared store, so "Save and finish later" and the payment page both see them.
 change(patch) { this.share(d => ({ reg: { ...regOf(d), ...patch } })); }
 renderVals() {
@@ -24,15 +25,16 @@ const s = this.state, d = this.shared, reg = regOf(d), setup = regSetup(d), kid 
 const picked = pickedClasses(d), b = regBill(d), st = reg.step, held = reg.done ? null : heldBack(d), closed = !reg.done && !held && !regIsOpen(d), going = !reg.done && !held && !closed;
 const starts = dateById(d, 'spring');
 const ready = [true, reg.read && reg.contacts, reg.read && reg.contacts, reg.read && reg.contacts && picked.length > 0];
-const go = (n) => () => { if (ready[n]) this.change({ step: n }); };
-const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
+const go = (n) => () => { if (!ready[n]) return; this.change({ step: n }); this.setState({ swap: null }); requestAnimationFrame(() => { this.title.current?.focus(); window.scrollTo(0, 0); }); };
+const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 return {
 done: reg.done, held, closed, s0: going && st === 0, s1: going && st === 1, s2: going && st === 2, s3: going && st === 3,
 kid, starts: starts ? 'Spring classes begin ' + dayText(starts.date) + '.' : '', closes: dayText(setup.closes), membership: money(setup.membership), canCharter: setup.charter,
 students: kidsOf(d).map(k => k.name + ' · ' + k.grade).join(', '),
 groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).map(p => ({ ...p, priceLabel: money(p.price) })); return { name: k.name, mine, count: mine.length + (mine.length === 1 ? ' class' : ' classes') }; }),
 title: reg.done ? "You're registered for spring" : held === 'waiting' ? 'Waiting for the office' : held ? 'Your family isn’t approved yet' : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
-steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : '#e6e8ee', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#374151', go: go(i) })),
+swap: s.swap, owed: bill(d).since ? bill(d) : null, started: !d.isNew && !(d.reg && d.reg.picks), clearAll: () => { this.change({ picks: {} }); this.setState({ swap: null }); },
+steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : ready[i] ? '#e6e8ee' : 'transparent', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#4d5564', go: go(i) })),
 toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !ready[1], needsClass: !ready[3],
 set: (k) => (e) => this.change({ [k]: e.target.checked }),
 gradeOnly: s.gradeOnly, toggleGrade: () => this.setState({ gradeOnly: !s.gradeOnly }),
@@ -40,8 +42,8 @@ tracks: tracks.map(([label, note, fee], i) => ({ label, note, fee: money(fee).re
 trackName: tracks[reg.track][0], trackFee: money(b.track),
 days: DAYS.map((label, i) => ({ label, sel: i === s.day ? 'true' : 'false', bg: i === s.day ? '#ffffff' : 'transparent', pick: () => this.setState({ day: i }) })),
 periods: periodsOn(d, s.day).map(p => ({ name: p.label, time: p.time, opts: p.classes.map(x => {
-const on = (reg.picks[kid.name] || []).includes(x.id), left = seatsLeft(d, x, kid.name) - (on ? 1 : 0), full = left <= 0 && !on;
-return { hide: s.gradeOnly && !on && (kid.level < x.lo || kid.level > x.hi), full, name: x.name, meta: gradeText(x) + ' · ' + x.teacher + ' · ' + (full ? 'full' : left + (left === 1 ? ' spot' : ' spots') + ' left') + ' · ' + money(x.price).replace('.00', ''), tag: on ? 'Added' : full ? 'Full' : 'Add', sel: on ? 'true' : 'false', border: sel(on).border, bg: sel(on).bg, pick: () => this.share(now => togglePick(now, kid.name, x)) };
+const mine = reg.picks[kid.name] || [], on = mine.includes(x.id), clash = on ? [] : catalogOf(d).filter(o => mine.includes(o.id) && overlaps(o, x)), left = seatsLeft(d, x, kid.name) - (on ? 1 : 0), full = left <= 0 && !on;
+return { hide: s.gradeOnly && !on && (kid.level < x.lo || kid.level > x.hi), full, name: x.name, meta: gradeText(x) + ' · ' + x.teacher + ' · ' + (full ? 'full' : left + (left === 1 ? ' spot' : ' spots') + ' left'), price: money(x.price).replace('.00', ''), tag: on ? 'Added' : full ? 'Full' : clash.length ? 'Switch' : 'Add', sel: on ? 'true' : 'false', border: sel(on).border, bg: sel(on).bg, pick: () => { this.share(now => togglePick(now, kid.name, x)); this.setState({ swap: clash.length ? { text: x.name + ' replaced ' + clash.map(o => o.name).join(' and ') + ' at that time.', undo: () => { this.change({ picks: { ...regOf(this.shared).picks, [kid.name]: mine } }); this.setState({ swap: null }); } } : null }); } };
 }).filter(o => !o.hide) })).filter(p => p.opts.length),
 countLabel: picked.length + (picked.length === 1 ? ' class' : ' classes'),
 total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−' + money(b.toCharter) : null, grand: money(b.total)
@@ -52,7 +54,7 @@ total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−'
 export default class Registration extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { held, title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter, isNew } = vals;
+    const { held, title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter, isNew, swap, owed, started, clearAll } = vals;
     return (
       <div className="b-Registration" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -61,13 +63,13 @@ export default class Registration extends Component {
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{T(title)}</h1>{" "}
+              <h1 ref={this.title} tabIndex={-1} style={{ outline: "none", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{T(title)}</h1>{" "}
               <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Spring 2027 registration"}</p>{" "}
               <ol aria-label="Steps" style={{ listStyle: "none", margin: "28px 0 0", padding: "0", display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 {L(steps).map((st, $index) => (
                   <React.Fragment key={$index}>
                     <li>
-                      <button onClick={st?.go} disabled={st?.off} aria-current={A(st?.cur)} style={{ display: "flex", alignItems: "center", gap: "8px", height: "40px", padding: "0 14px", border: "none", borderRadius: "999px", background: `${T(st?.bg)}`, color: `${T(st?.color)}`, font: "600 14px Inter, sans-serif", cursor: "pointer" }}>{st.done ? <Icon d={ICONS.tick} size={14} strokeWidth={2.6} /> : null}{T(st?.label)}</button></li></React.Fragment>
+                      <button onClick={st?.go} className="reg-step" disabled={st?.off} aria-current={A(st?.cur)} style={{ display: "flex", alignItems: "center", gap: "8px", height: "40px", padding: "0 14px", border: "none", borderRadius: "999px", background: `${T(st?.bg)}`, color: `${T(st?.color)}`, font: "600 14px Inter, sans-serif", cursor: "pointer" }}>{st.done ? <Icon d={ICONS.tick} size={14} strokeWidth={2.6} /> : null}{T(st?.label)}</button></li></React.Fragment>
                 ))}</ol>{" "}
               {held ? (
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
@@ -76,7 +78,7 @@ export default class Registration extends Component {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
                     {held === "waiting" ? <DcLink href={"/volunteering"} className="btn btn-primary">{"Find a volunteer shift"}</DcLink> : null}
                     <DcLink href={"/messages"} className={held === "waiting" ? "btn" : "btn btn-primary"}>{"Message the office"}</DcLink></div>
-                  {inDemo ? null : <p className="muted" style={{ marginTop: "20px", fontSize: "14px" }}>{"Trying the prototype? "}<DcLink href={"/admin"} className="link">{"Approve this family in Admin"}</DcLink></p>}</section>) : null}{" "}
+                  {inDemo ? null : <p className="muted" style={{ marginTop: "20px", fontSize: "14px" }}>{"Trying the prototype? "}<DcLink href={"/admin?view=families"} className="link">{"Approve this family in Admin"}</DcLink></p>}</section>) : null}{" "}
               {closed ? (
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"Spring registration isn't open right now"}</h2>{" "}
@@ -95,6 +97,7 @@ export default class Registration extends Component {
                       ))}</div>
                   ))}{" "}
                   <DcLink href={"/schedule?term=spring"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"See the spring schedule"}</DcLink></section>) : null}{" "}
+              {owed && (s0 || s3) ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", boxSizing: "border-box", maxWidth: s0 ? "640px" : "none", marginTop: "28px", padding: "14px 18px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "15px" }}><span style={{ flex: "1 1 240px" }}>{"You also have " + money(owed.due) + " due from fall. It isn't part of this total."}</span><DcLink href={"/payments"} style={{ fontWeight: "600", color: "#6b4a00" }}>{"See and pay"}</DcLink></p> : null}{" "}
               {s0 ? (<>
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"Family membership, 2026–27"}</h2>{" "}
@@ -109,15 +112,15 @@ export default class Registration extends Component {
                     <input type="checkbox" checked={reg.read} onChange={set("read")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"I've read the 2026–27 membership handbook"}</label>{" "}
                   <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "52px", fontSize: "15px" }}>
                     <input type="checkbox" checked={reg.contacts} onChange={set("contacts")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Our emergency contacts are up to date"}</label>{" "}
-                  <button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{isNew ? "Continue" : "Renew and continue"}</button>{needsBoth ? <p className="muted" style={{ marginTop: "10px", fontSize: "14px" }}>{isNew && reg.contacts ? "Check the handbook box to continue." : "Check both boxes to continue."}</p> : null}</section></>) : null}{" "}
+                  <button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{"Continue"}</button>{needsBoth ? <p className="muted" style={{ marginTop: "10px", fontSize: "14px" }}>{isNew && reg.contacts ? "Check the handbook box to continue." : "Check both boxes to continue."}</p> : null}</section></>) : null}{" "}
               {s1 ? (<>
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"How will your family volunteer?"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Every family helps run the co-op. Pick the commitment that fits your spring."}</p>{" "}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "20px" }}>
+                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Every family helps run the co-op. Pick the hours that match your students' classes, or pay instead."}</p>{" "}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "20px" }} role="radiogroup" aria-label="Volunteer hours">
                     {L(tracks).map((k, $index) => (
                       <React.Fragment key={$index}>
-                        <button className="opt" onClick={k?.pick} aria-pressed={A(k?.on)} style={{ display: "flex", alignItems: "center", gap: "14px", padding: "16px 18px", border: `${T(k?.border)}`, background: `${T(k?.bg)}` }}>
+                        <button className="opt" onClick={k?.pick} role="radio" tabIndex={B(k?.on) ? 0 : -1} aria-checked={A(k?.on)} style={{ display: "flex", alignItems: "center", gap: "14px", padding: "16px 18px", border: `${T(k?.border)}`, background: `${T(k?.bg)}` }}>
                           <span style={{ width: "18px", height: "18px", flex: "none", borderRadius: "50%", border: `${T(k?.dot)}`, boxSizing: "border-box" }}></span>
                           <span style={{ flex: "1" }}>
                             <span style={{ display: "block", fontWeight: "600" }}>{T(k?.label)}</span>
@@ -131,11 +134,13 @@ export default class Registration extends Component {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <div style={{ flex: "2 1 560px", minWidth: "0" }}>
                     <div style={{ marginBottom: "16px" }}><KidSwitch /></div>
+                    {started ? <p className="muted" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", marginBottom: "16px", fontSize: "15px" }}>{"We filled in classes to start with. Add, switch or remove any of them."}<button className="btn" onClick={clearAll} style={{ minHeight: "36px", padding: "0 14px" }}>{"Clear all"}</button></p> : null}
+                    <div role="status">{swap ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px", marginBottom: "16px", padding: "10px 16px", borderRadius: "12px", background: "#e8f5ee", color: "#14532d", fontSize: "15px" }}><span style={{ flex: "1 1 200px" }}>{swap.text}</span><button className="btn" onClick={swap.undo}>{"Undo"}</button></p> : null}</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                      <div role="tablist" aria-label="Day" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
+                      <div role="group" aria-label="Day" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
                         {L(days).map((d, $index) => (
                           <React.Fragment key={$index}>
-                            <button role="tab" aria-selected={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "40px", padding: "0 11px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
+                            <button aria-pressed={A(d?.sel)} onClick={d?.pick} style={{ minHeight: "40px", padding: "0 11px", border: "none", borderRadius: "10px", background: `${T(d?.bg)}`, font: "600 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(d?.label)}</button></React.Fragment>
                         ))}</div>{" "}
                       <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#374151" }}>
                         <input type="checkbox" checked={gradeOnly} onChange={toggleGrade} style={{ width: "18px", height: "18px", accentColor: "#5266eb" }} />{"Only classes for " + kid.grade}</label></div>{" "}
@@ -152,11 +157,11 @@ export default class Registration extends Component {
                                   <button className="opt" onClick={o?.pick} disabled={o.full} aria-pressed={A(o?.sel)} style={{ border: `${T(o?.border)}`, background: `${T(o?.bg)}` }}>
                                     <span style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
                                       <span style={{ fontSize: "15px", fontWeight: "600" }}>{T(o?.name)}</span>
-                                      <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "13px", fontWeight: "600", color: "#3a47b8" }}>{T(o?.tag)}</span></span>{" "}
+                                      <span style={{ flex: "none", whiteSpace: "nowrap", fontSize: "13px", fontWeight: "600", color: "#3a47b8" }}><span className="muted" style={{ fontWeight: "400" }}>{o.price}</span>{" · "}{T(o?.tag)}</span></span>{" "}
                                     <span style={{ display: "block", marginTop: "4px", fontSize: "13px", color: "#5b6472" }}>{T(o?.meta)}</span></button></React.Fragment>
                               ))}</div></section></React.Fragment>
                       ))}</div></div>{" "}
-                  <aside aria-label="Summary" className="card" style={{ flex: "1 1 300px", minWidth: "0", position: "sticky", top: "24px" }}>
+                  <aside aria-label="Summary" className="card" style={{ flex: "1 1 300px", minWidth: "0", position: "sticky", top: "88px" }}>
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Spring classes"}</h2>{" "}
                     <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{T(countLabel)}{" for the family · no time conflicts"}</p>{" "}
                     <div style={{ marginTop: "16px" }}>
@@ -192,7 +197,7 @@ export default class Registration extends Component {
                       <span>{"Family membership"}</span>
                       <span>{membership}</span></div>{" "}
                     <div className="line">
-                      <span>{"Volunteer track · "}{T(trackName)}</span>
+                      <span>{"Volunteer hours · "}{T(trackName)}</span>
                       <span>{T(trackFee)}</span></div>{" "}
                     <button className="btn" onClick={toStep2} style={{ marginTop: "16px" }}>{"Change classes"}</button></section>{" "}
                   <aside className="card" style={{ flex: "1 1 300px", minWidth: "0" }}>
@@ -201,7 +206,7 @@ export default class Registration extends Component {
                       <span>{"Classes"}</span>
                       <span>{T(total)}</span></div>{" "}
                     <div className="line">
-                      <span>{"Membership and track"}</span>
+                      <span>{"Membership and volunteer hours"}</span>
                       <span>{T(extras)}</span></div>{" "}
                     {toCharter ? <div className="line">
                       <span>{"Billed to your charter school"}</span>

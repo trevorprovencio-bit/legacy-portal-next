@@ -6,6 +6,7 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { GOAL, POOL, clashWith, hoursNote, hoursOf, isoOf, myShifts, signUp, undoSignUp } from '@/lib/shifts';
 import { parentNames } from '@/lib/who';
+import Sheet from '@/components/Sheet';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
@@ -37,6 +38,7 @@ confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + '
 }
 
 export default class MobileShift extends Component {
+  focusDone = (el) => { if (el) el.focus(); };
   render() {
     const vals = this.renderVals() || {};
     const { done, doneLabel, doneHref, note, clash, who, undoDone, hrs, pct, chips, shifts, sheetOpen, sel, parents, confirm, close } = vals;
@@ -50,7 +52,7 @@ export default class MobileShift extends Component {
           <h1 style={{ fontSize: "17px", fontWeight: "600" }}>{"Find a shift"}</h1></header>{" "}
         <div style={{ padding: "20px" }}>
           {done ? (<>
-            <div role="status" style={{ marginBottom: "16px", padding: "16px", borderRadius: "16px", background: "#e8f5ee", color: "#14532d" }}>
+            <div role="status" tabIndex={-1} ref={this.focusDone} style={{ outline: "none", marginBottom: "16px", padding: "16px", borderRadius: "16px", background: "#e8f5ee", color: "#14532d" }}>
               <p style={{ fontSize: "16px", fontWeight: "600" }}>{"You're signed up"}</p>{" "}
               <p style={{ marginTop: "4px", fontSize: "14px", lineHeight: "1.5" }}>{T(doneLabel)}{". It's on your calendar, and we'll remind you 3 days and 1 day before."}</p>
               <DcLink href={doneHref} className="link" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px" }}>{"See it on the calendar"}</DcLink>
@@ -58,9 +60,9 @@ export default class MobileShift extends Component {
           <div style={{ padding: "18px", borderRadius: "20px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring 2027"}</span>
-              <span className="muted">{T(hrs)}{" of " + GOAL + " hrs"}</span></div>{" "}
-            <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
-              <div style={{ width: `${T(pct)}`, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
+              <span className="muted">{T(hrs)}{" of " + GOAL + " hrs signed up"}</span></div>{" "}
+            <div aria-hidden="true" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
+              <div style={{ width: `${T(pct)}`, height: "100%", borderRadius: "999px", background: "#b9c1f6" }}></div></div>{" "}
             <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p></div>{" "}
           <div className="scroller" style={{ display: "flex", gap: "8px", overflowX: "auto", margin: "16px -20px 0", padding: "0 20px 4px" }}>
             {L(chips).map((c, $index) => (
@@ -83,9 +85,7 @@ export default class MobileShift extends Component {
           ))}</div>{" "}
         <PhoneTabs active="shift" />{" "}
         {sheetOpen ? (<>
-          <div style={{ position: "absolute", inset: "0", zIndex: 20, display: "flex", flexDirection: "column", justifyContent: "flex-end", background: "rgba(23,26,51,0.4)" }}>
-            <div role="dialog" aria-label="Confirm sign-up" style={{ position: "sticky", bottom: "0", background: "#ffffff", borderRadius: "24px 24px 0 0", padding: "12px 24px 36px" }}>
-              <div style={{ width: "40px", height: "4px", borderRadius: "2px", background: "#d5d9e0", margin: "0 auto 20px" }}></div>{" "}
+          <Sheet label="Confirm sign-up" close={close}>
               <h2 style={{ fontSize: "22px", fontWeight: "500", letterSpacing: "-0.01em" }}>{T(sel?.role)}</h2>{" "}
               <p style={{ marginTop: "4px", fontSize: "15px", color: "#374151" }}>{T(sel?.date)}{" · "}{T(sel?.time)}</p>{" "}
               <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{T(sel?.len)}{" toward your " + GOAL + " hours"}</p>{" "}
@@ -95,7 +95,7 @@ export default class MobileShift extends Component {
               <div role="status">{clash ? <p style={{ marginTop: "12px", padding: "12px 14px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "14px", lineHeight: "1.5" }}><b style={{ fontWeight: "600" }}>{"These shifts overlap."}</b>{" " + who + " already has " + clash.role + " that day, " + clash.when.split(" · ")[1] + "."}</p> : null}</div>{" "}
               <p className="muted" style={{ marginTop: "16px", fontSize: "13px", lineHeight: "1.5" }}>{"Sign in at the coordinator desk when you arrive to get credit."}</p>{" "}
               <button onClick={confirm} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "20px", fontSize: "16px" }}>{clash ? "Sign up anyway" : "Confirm"}</button>{" "}
-              <button onClick={close} className="btn" style={{ width: "100%", marginTop: "8px", border: "none" }}>{"Cancel"}</button></div></div></>) : null}</div>
+              <button onClick={close} className="btn" style={{ width: "100%", marginTop: "8px", border: "none" }}>{"Cancel"}</button></Sheet></>) : null}</div>
       </div>
     );
   }
