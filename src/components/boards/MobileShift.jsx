@@ -4,7 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
-import { isoOf, POOL, hoursOf, myShifts, signUp } from '@/lib/shifts';
+import { POOL, clashWith, hoursNote, hoursOf, isoOf, myShifts, signUp, undoSignUp } from '@/lib/shifts';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
@@ -20,17 +20,19 @@ const on = '2px solid #5266eb', off = '1px solid #d5d9e0';
 const dow = (x) => x.date.slice(0, 3);
 const ok = [() => true, (x) => dow(x) === 'Mon' || dow(x) === 'Wed', (x) => dow(x) === 'Tue' || dow(x) === 'Thu', (x) => x.h < 2][s.filter];
 const shown = list.map((x, i) => ({ ...x, i })).filter(ok);
-const hrs = hoursOf(myShifts(this.shared));
+const mine = myShifts(this.shared), hrs = hoursOf(mine), note = hoursNote(hrs);
+const clash = s.picked == null ? null : clashWith(mine, sel, s.who);
+const undo = (src) => () => { this.setState({ done: null }); this.share(d => undoSignUp(d, src)); };
 return {
-shifts: shown.map((x, k) => ({ ...x, first: k === 0 || shown[k - 1].date !== x.date, open: !who(x), mine: !!who(x), who: who(x) || '', pick: () => this.setState({ picked: x.i }) })),
+shifts: shown.map((x, k) => ({ ...x, first: k === 0 || shown[k - 1].date !== x.date, open: !who(x), mine: !!who(x), who: who(x) || '', undo: undo(x.id), pick: () => this.setState({ picked: x.i }) })),
 chips: ['All', 'Mon / Wed', 'Tue / Thu', 'Under 2 hrs'].map((label, i) => ({ label, on: s.filter === i ? 'true' : 'false', bg: s.filter === i ? '#171a33' : '#ffffff', line: s.filter === i ? '#171a33' : '#d5d9e0', color: s.filter === i ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: i }) })),
 hrs: String(hrs), pct: Math.min(100, hrs / 18 * 100) + '%',
-sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '', doneHref: '/calendar?on=' + s.on,
+sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '', note, clash, who: s.who, undoDone: undo(s.src), doneHref: '/calendar?on=' + s.on,
 parentABorder: s.who === 'Daniel' ? on : off, parentBBorder: s.who === 'Rachel' ? on : off,
 parentABg: s.who === 'Daniel' ? '#f5f6fe' : '#ffffff', parentBBg: s.who === 'Rachel' ? '#f5f6fe' : '#ffffff',
 pickDaniel: () => this.setState({ who: 'Daniel' }), pickRachel: () => this.setState({ who: 'Rachel' }),
 close: () => this.setState({ picked: null }),
-confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + ' on ' + sel.date, on: isoOf(sel.mon, sel.day) }); this.share(d => signUp(d, sel.id, s.who)); }
+confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + ' on ' + sel.date, on: isoOf(sel.mon, sel.day), src: sel.id }); this.share(d => signUp(d, sel.id, s.who)); }
 };
 }
 }
@@ -38,7 +40,7 @@ confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + '
 export default class MobileShift extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { done, doneLabel, doneHref, hrs, pct, chips, shifts, sheetOpen, sel, pickDaniel, parentABorder, parentABg, pickRachel, parentBBorder, parentBBg, confirm, close } = vals;
+    const { done, doneLabel, doneHref, note, clash, who, undoDone, hrs, pct, chips, shifts, sheetOpen, sel, pickDaniel, parentABorder, parentABg, pickRachel, parentBBorder, parentBBg, confirm, close } = vals;
     return (
       <div className="b-MobileShift" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -52,13 +54,15 @@ export default class MobileShift extends Component {
             <div role="status" style={{ marginBottom: "16px", padding: "16px", borderRadius: "16px", background: "#e8f5ee", color: "#14532d" }}>
               <p style={{ fontSize: "16px", fontWeight: "600" }}>{"You're signed up"}</p>{" "}
               <p style={{ marginTop: "4px", fontSize: "14px", lineHeight: "1.5" }}>{T(doneLabel)}{". It's on your calendar, and we'll remind you 3 days and 1 day before."}</p>
-              <DcLink href={doneHref} className="link" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px" }}>{"See it on the calendar"}</DcLink></div></>) : null}{" "}
+              <DcLink href={doneHref} className="link" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px" }}>{"See it on the calendar"}</DcLink>
+              <button className="btn" onClick={undoDone} style={{ marginLeft: "16px", minHeight: "44px" }}>{"Undo"}</button></div></>) : null}{" "}
           <div style={{ padding: "18px", borderRadius: "20px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring 2027"}</span>
               <span className="muted">{T(hrs)}{" of 18 hrs"}</span></div>{" "}
             <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
-              <div style={{ width: `${T(pct)}`, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div></div>{" "}
+              <div style={{ width: `${T(pct)}`, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
+            <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p></div>{" "}
           <div className="scroller" style={{ display: "flex", gap: "8px", overflowX: "auto", margin: "16px -20px 0", padding: "0 20px 4px" }}>
             {L(chips).map((c, $index) => (
               <React.Fragment key={$index}>
@@ -75,7 +79,8 @@ export default class MobileShift extends Component {
                 {s?.open ? (<>
                   <button className="btn btn-primary" onClick={s?.pick} style={{ minHeight: "44px" }}>{"Sign up"}</button></>) : null}
                 {s?.mine ? (<>
-                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d6b3a", whiteSpace: "nowrap" }}>{T(s?.who)}</span></>) : null}</div></React.Fragment>
+                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d6b3a", whiteSpace: "nowrap" }}>{T(s?.who)}</span>
+                  <button className="btn" onClick={s.undo} aria-label={"Undo sign-up, " + s.role + ", " + s.date} style={{ minHeight: "44px" }}>{"Undo"}</button></>) : null}</div></React.Fragment>
           ))}</div>{" "}
         <PhoneTabs active="shift" />{" "}
         {sheetOpen ? (<>
@@ -89,8 +94,9 @@ export default class MobileShift extends Component {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
                 <button onClick={pickDaniel} className="btn" style={{ border: `${T(parentABorder)}`, background: `${T(parentABg)}` }}>{"Daniel"}</button>{" "}
                 <button onClick={pickRachel} className="btn" style={{ border: `${T(parentBBorder)}`, background: `${T(parentBBg)}` }}>{"Rachel"}</button></div>{" "}
+              <div role="status">{clash ? <p style={{ marginTop: "12px", padding: "12px 14px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "14px", lineHeight: "1.5" }}><b style={{ fontWeight: "600" }}>{"These shifts overlap."}</b>{" " + who + " already has " + clash.role + " that day, " + clash.when.split(" · ")[1] + "."}</p> : null}</div>{" "}
               <p className="muted" style={{ marginTop: "16px", fontSize: "13px", lineHeight: "1.5" }}>{"Sign in at the coordinator desk when you arrive to get credit."}</p>{" "}
-              <button onClick={confirm} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "20px", fontSize: "16px" }}>{"Confirm"}</button>{" "}
+              <button onClick={confirm} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "20px", fontSize: "16px" }}>{clash ? "Sign up anyway" : "Confirm"}</button>{" "}
               <button onClick={close} className="btn" style={{ width: "100%", marginTop: "8px", border: "none" }}>{"Cancel"}</button></div></div></>) : null}</div>
       </div>
     );

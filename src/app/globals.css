@@ -146,6 +146,38 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .row-actions > .btn { flex: 1; }
   .pay-actions { width: 100%; }
 }
+/* Home on a phone: what's due and what's next come first, and anything shown twice is left out. */
+@media (max-width: 639px) {
+  .b-Main main { display: flex; flex-direction: column; gap: 20px; }
+  .b-Main main > *, .b-Main .home-cols > * { margin: 0 !important; }
+  .b-Main .home-cols { display: contents !important; }
+  .b-Main .home-week, .b-Main .home-todo-title, .b-Main .home-links, .b-Main .home-repeat { display: none !important; }
+  .b-Main .home-who { padding: 0 !important; border: 0 !important; }
+  .b-Main .home-who > .eyebrow { display: none; }
+  .b-Main .home-todo:has(> .home-repeat:only-child) { display: none !important; }
+  .b-Main .home-todo { order: 1; }
+  .b-Main .home-today { order: 2; }
+  .b-Main .home-shift { order: 3; }
+  .b-Main .home-coming { order: 4; }
+  .b-Main .home-shortcuts { order: 5; margin-bottom: -8px !important; }
+  .b-Main .home-tiles { order: 6; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .b-Main .home-updates { order: 7; }
+  .b-Main .home-promo { order: 8; min-height: 0 !important; }
+  .b-Main .home-more { order: 9; }
+  .b-Main .tile { padding: 14px 8px; text-align: center; }
+  .b-Main .tile > span:nth-of-type(2) { margin-top: 8px !important; font-size: 13px !important; }
+  .b-Main .tile > .muted { display: none !important; }
+  .b-Main .home-today .row { padding: 10px 0; }
+  .b-Main .home-date ~ .home-date ~ .home-date ~ .home-date { display: none !important; }
+  .b-Main .home-updates .muted:last-child { display: none !important; }
+  .b-Main .home-promo > div:not([aria-hidden]) { padding: 24px 20px !important; }
+  .b-Main .home-promo h2 { font-size: 24px !important; }
+  .b-Main .home-more .stack { gap: 10px !important; }
+  .b-Main .home-more article { flex-direction: row !important; align-items: center; }
+  .b-Main .home-more article img { width: 96px !important; height: 96px; aspect-ratio: auto !important; flex: none; align-self: stretch; height: auto; }
+  .b-Main .home-more article > div { padding: 12px 14px !important; }
+  .b-Main .home-more article .btn { margin-top: 8px !important; }
+}
 @media (max-width: 479px) {
   .b-Main .grade { display: none; }
   .b-Main .when { width: 72px !important; }
@@ -170,3 +202,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* The prototype's own button steps aside while the phone sign-up sheet is open, so it never covers the main action. */
+body:has([role="dialog"][aria-label="Confirm sign-up"]) aside[aria-label="Screens in this prototype"] { display: none; }
