@@ -53,7 +53,7 @@ function Cover({ end, go }: { end: boolean; go: (n: number) => void }) {
     <main className="mx-auto box-border flex min-h-dvh max-w-[1040px] flex-wrap content-center items-center gap-x-20 gap-y-10 text-ink" style={{ padding: '48px 24px' }}>
       <div className="min-w-0 flex-[1_1_360px]">
         <p className="m-0 flex items-center gap-2.5 text-sm font-medium"><span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-[11px] font-bold text-white">CG</span>Cedar Grove Co-op</p>
-        <h1 ref={heading} tabIndex={-1} className="mt-8 mb-0 text-[36px] leading-[1.15] font-medium tracking-[-0.02em] text-balance outline-none sm:text-[44px]">{end ? 'That’s the tour' : 'A co-op portal in two minutes'}</h1>
+        <h1 ref={heading} tabIndex={-1} className="mt-8 mb-0 text-[36px] leading-[1.15] font-medium tracking-[-0.02em] text-balance outline-none! sm:text-[44px]">{end ? 'That’s the tour' : 'A co-op portal in two minutes'}</h1>
         <p className="mt-4 mb-0 max-w-[440px] text-[17px] leading-relaxed text-ink-muted">
           {end ? 'Look around on your own next, or open any moment again.' : 'Follow one class day as a parent and as a teacher. You tap through the real screens, and we show you where.'}
         </p>
@@ -145,8 +145,9 @@ function Player({ step, go }: { step: number; go: (n: number) => void }) {
         <div className="flex flex-wrap items-center gap-x-10 gap-y-3 px-5 pt-3 pb-4 sm:px-8">
           <div className="min-w-0 flex-[1_1_300px]">
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-muted"><Badge tone={TONE[s.side]} className="h-6 px-2 text-xs">{s.side}</Badge>You’re {s.who}<span>Sample data, nothing is sent or charged</span></p>
-            <h1 ref={heading} tabIndex={-1} className="mt-2 mb-0 text-lg font-semibold outline-none">{s.title}</h1>
-            <p className="mt-1 mb-0 text-sm leading-normal text-ink-muted">{s.about}</p>
+            <h1 ref={heading} tabIndex={-1} className="mt-2 mb-0 text-lg font-semibold outline-none!">{s.title}</h1>
+            {/* Short phones need the room for the screen itself. */}
+            <p className="mt-1 mb-0 text-sm leading-normal text-ink-muted max-sm:[@media(max-height:700px)]:hidden">{s.about}</p>
           </div>
           <p role="status" className={'m-0 flex min-h-12 min-w-0 flex-[1_1_300px] items-center gap-2.5 rounded-xl px-4 py-2.5 text-[15px] leading-snug font-medium ' + (finished ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand-ink')}>
             {finished && <Icon d={ICONS.tick} size={18} strokeWidth={2.4} className="flex-none" />}
