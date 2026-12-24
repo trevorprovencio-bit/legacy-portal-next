@@ -19,7 +19,7 @@ renderVals() {
 const b = bill(this.shared), group = (g) => b.items.filter(x => x.group === g);
 return {
 isNew: !!this.shared.isNew, b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
-fees: group('fees').map(x => ({ what: x.long, due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
+fees: group('fees').map(x => ({ what: x.long, how: x.left === x.amt ? x.how : money(x.amt - x.left) + ' already paid', due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
 status: b.since ? 'Past due since ' + b.since : b.due ? 'Due Jan 15' : this.shared.isNew ? 'Nothing due yet' : 'All paid up', late: !!b.since,
 paid: (this.shared.payments || []).map(p => ({ what: shortDay(TODAY) + ' · ' + p.label, amt: money(p.amt) })).reverse()
 };
@@ -70,10 +70,11 @@ export default class Payments extends Component {
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "16px", padding: "10px 0 10px 20px", fontSize: "14px" }}>
                             <div>
                               <p>{T(f?.what)}</p>
+                              <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{f.how}</p>
                               <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{T(f?.due)}</p></div>
                             <p>{T(f?.amt)}</p></div></React.Fragment>
                       ))}{" "}
-                      {b.fees > 0 ? <Explain ask="Why do I have these fees?" topic="make-up-fees" className="pb-3"><p>{"Each one covers a volunteer shift your family missed or was late for. If one looks wrong, message the coordinators before you pay it."}</p></Explain> : null}
+                      {b.fees > 0 ? <Explain ask="Why do I have these fees?" topic="make-up-fees" className="pb-3"><p>{"If you're 15 or more minutes late, you owe one more shift of the same length. If you miss a shift, you owe that one and one more. Each of those hours is $22.50. If one looks wrong, message the coordinators before you pay it."}</p></Explain> : null}
                       {L(extras).map((x, i) => (
                         <div className="line" key={i}>
                           <p style={{ fontWeight: "600" }}>{x.what}</p>

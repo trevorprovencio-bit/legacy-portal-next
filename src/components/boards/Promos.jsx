@@ -108,7 +108,7 @@ export default class Promos extends Component {
           <div style={{ flex: "2 1 640px" }}>
             <div style={{ display: "flex", gap: "14px", maxWidth: "420px", padding: "20px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
               <div style={{ width: "52px", flex: "none", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f7f7f9" }}>
-                <p className="muted" style={{ fontSize: "11px", fontWeight: "600" }}>{"JAN"}</p>
+                <p className="muted" style={{ fontSize: "12px", fontWeight: "600" }}>{"JAN"}</p>
                 <p style={{ fontSize: "20px", fontWeight: "600" }}>{"9"}</p></div>{" "}
               <div>
                 <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Parent's Night Out"}</p>

@@ -1,10 +1,12 @@
 'use client';
 // Everything that doesn't have its own tab on a phone.
 import DcLink from '@/components/DcLink';
+import { OPEN_SCREENS } from '@/components/shell/ScreensMenu';
 import { useShared } from '@/components/Saved';
-import { ButtonLink, Card, Icon, ICONS } from '@/components/ui';
+import { Button, ButtonLink, Card, Icon, ICONS } from '@/components/ui';
 import { heldBack } from '@/lib/approval';
 import { TODAY, coopDates, shortDay } from '@/lib/co-op-dates';
+import { unreadCount } from '@/lib/messages';
 import { siteOf } from '@/lib/site-settings';
 import { regIsOpen, regOf } from '@/lib/spring-catalog';
 import { kidsOf } from '@/lib/timetable';
@@ -19,7 +21,7 @@ export default function More() {
   const reg = regOf(d).done ? 'You’re registered for spring' : heldBack(d) ? 'Waiting for the office' : regIsOpen(d) ? 'Spring 2027 is open' : 'Closed right now';
   const groups: [string, Row[]][] = [
     ['School', [
-      ['Messages', (d as { readMessages?: boolean }).readMessages ? 'Teachers and coordinators' : d.isNew ? '1 new from the office' : '2 new from teachers', '/messages', ICONS.chat],
+      ['Messages', unreadCount(d) ? unreadCount(d) + ' new' : 'Teachers and coordinators', '/messages', ICONS.chat],
       ['Classes', listNames(kids) + '’s class pages', '/classes', ICONS.book],
       ['Calendar', 'Class days, breaks and deadlines', '/calendar', ICONS.calendar],
       ['Events', next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', '/events', ICONS.star],
@@ -60,6 +62,7 @@ export default function More() {
           <span className="mt-1.5 block text-sm text-[#4555d9]">Shop the store</span>
         </DcLink>
         <ButtonLink href="/sign-in">Sign out</ButtonLink>
+        <Button variant="ghost" className="screens-link" onClick={() => window.dispatchEvent(new Event(OPEN_SCREENS))}>All screens in this prototype</Button>
       </div>
     </Shell>
   );

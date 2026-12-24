@@ -27,7 +27,7 @@ export type RegDefaults = { open: boolean; membership: number; buyout: number; c
 export type Parent = { name: string; email: string; phone: string };
 export type Family = { id: string; name: string; parents: Parent[]; address: string; students: { name: string; grade: string }[]; hours: number; spring: boolean; note: string };
 export type Invoice = { id: string; family: string; what: string; amt: number; due: string; paid?: string; reminded?: boolean };
-export type Charge = { id: string; group: 'fees' | 'classes'; label: string; long?: string; due?: string; ini?: string; who?: string; amt: number };
+export type Charge = { id: string; group: 'fees' | 'classes'; label: string; long?: string; /** How the amount was worked out. */ how?: string; due?: string; ini?: string; who?: string; amt: number };
 export type CharterTeacher = { name: string; ini: string; role: string; email: string };
 /** One subject on the Help page. `see` is a label and where it goes. */
 export type HelpGroup = { title: string; items: { id: string; ask: string; answer: string; see: [string, string] }[] };
@@ -94,7 +94,7 @@ export type Office = {
 
 /** Everything a screen can ask for. */
 export type CoopData = {
-  today: string;
+  today: string; now: string;
   year: SchoolYear;
   dates: CoopDate[];
   classes: Record<string, ClassInfo>;
@@ -106,7 +106,7 @@ export type CoopData = {
   invoices: Invoice[];
   openShifts: OpenShift[];
   swapOffer: SwapOffer;
-  volunteerGoal: number;
+  volunteerGoal: number; oneTrackGoal: number;
   lunch: Lunch;
   events: Record<string, EventInfo>;
   nightOutPrice: number;

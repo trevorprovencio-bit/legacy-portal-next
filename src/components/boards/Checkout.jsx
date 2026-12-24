@@ -18,17 +18,18 @@ import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { amt: p.query.amount === 'part' ? 'part' : 'full', other: '', method: 0, card: { num: '', exp: '', cvc: '', zip: '' }, error: '', bad: '', paid: null }; }
+constructor(p) { super(p); this.state = { amt: p.query.amount === 'part' ? 'part' : 'full', other: '', method: 0, card: { num: '', exp: '', cvc: '', zip: '' }, bad: {}, paid: null }; }
 form = React.createRef();
 /** The card form is only checked, never saved. */
-cardError() {
-const c = this.state.card, digits = c.num.replace(/\D/g, ''), m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(c.exp.trim());
-if (digits.length < 13 || digits.length > 19) return ['num', 'Enter the full card number.'];
-if (!m || +m[1] < 1 || +m[1] > 12) return ['exp', 'Enter the expiry date as MM / YY.'];
-if (+m[2] * 12 + +m[1] < 26 * 12 + 12) return ['exp', 'This card has expired.'];
-if (!/^\d{3,4}$/.test(c.cvc.trim())) return ['cvc', 'Enter the 3 or 4 digit CVC.'];
-if (!/^\d{5}$/.test(c.zip.trim())) return ['zip', 'Enter a 5-digit ZIP code.'];
-return null;
+// What's wrong with each field of a new card, all at once.
+cardErrors() {
+const c = this.state.card, digits = c.num.replace(/\D/g, ''), m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(c.exp.trim()), bad = {};
+if (digits.length < 13 || digits.length > 19) bad.num = 'Enter the full card number.';
+if (!m || +m[1] < 1 || +m[1] > 12) bad.exp = 'Use MM / YY.';
+else if (+m[2] * 12 + +m[1] < 26 * 12 + 12) bad.exp = 'This card has expired.';
+if (!/^\d{3,4}$/.test(c.cvc.trim())) bad.cvc = 'Enter 3 or 4 digits.';
+if (!/^\d{5}$/.test(c.zip.trim())) bad.zip = 'Enter 5 digits.';
+return bad;
 }
 renderVals() {
 const s = this.state, forReg = this.props.query.for === 'registration';
@@ -61,16 +62,16 @@ return {
 schoolNote: bySchool.length ? [...new Set(bySchool.map(c => paidBySchool(this.shared, c)))].join(' and ') + ' will be billed ' + money(rb.toCharter) + ' for ' + listNames([...new Set(bySchool.map(c => c.kid + '’s ' + c.name))]) + '.' : '',
 registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? 'Registration' : 'Payments',
 paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
-amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: n == null ? '' : money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k, error: '' }) })),
-methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, error: '' }) })),
+amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: n == null ? '' : money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k }) })),
+methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, bad: {} }) })),
 isOther: chosen[0] === 'part', isNewCard: s.method === 1,
 otherNote: typed > due ? 'You owe ' + money(due) + ', so that’s the most you can pay.' : 'Anything up to ' + money(due) + '.', otherBad: typed > due, other: s.other, setOther: (e) => this.setState({ other: e.target.value }),
-card: s.card, setCard: (k) => (e) => this.setState({ card: { ...s.card, [k]: e.target.value }, error: '', bad: '' }), error: s.error, bad: s.bad,
+card: s.card, setCard: (k) => (e) => this.setState({ card: { ...s.card, [k]: e.target.value }, bad: { ...s.bad, [k]: '' } }), bad: s.bad,
 split: split.map(x => ({ ...x, amt: money(x.n) })), items: items.map(([label, n]) => ({ label, amt: money(n) })), total: money(due),
 payAmt: money(pay), payLabel: pay ? 'Pay ' + money(pay) : 'Enter an amount to pay', cantPay: pay <= 0,
 pay: () => {
-const wrong = s.method === 1 ? this.cardError() : null;
-if (wrong) { this.setState({ bad: wrong[0], error: wrong[1] }); this.form.current?.querySelector('[name="' + wrong[0] + '"]')?.focus(); return; }
+const bad = s.method === 1 ? this.cardErrors() : {}, [wrong] = Object.keys(bad);
+if (wrong) { this.setState({ bad }); this.form.current?.querySelector('[name="' + wrong + '"]')?.focus(); return; }
 const digits = s.card.num.replace(/\D/g, '');
 const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? coop.family.bank.label : this.shared.isNew ? 'the sample card' : M[0][0];
 this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: receiptNo(this.shared, (this.shared.payments || []).length) } });
@@ -85,7 +86,7 @@ requestAnimationFrame(() => document.querySelector('main h1')?.focus());
 class Checkout extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay, schoolNote, otherNote, otherBad, bad } = vals;
+    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, items, total, cantPay, schoolNote, otherNote, otherBad, bad } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -128,13 +129,13 @@ class Checkout extends Component {
                       {isNewCard ? (<>
                         <div ref={this.form} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "16px" }}>
                           <label className="field" style={{ gridColumn: "span 3" }}>{"Card number"}
-                            <input className="input" placeholder="1234 1234 1234 1234" name="num" aria-invalid={bad === "num" || undefined} aria-describedby={bad === "num" ? "card-error" : undefined} value={card.num} onChange={setCard("num")} inputMode="numeric" autoComplete="off" /></label>{" "}
+                            <input className="input" placeholder="1234 1234 1234 1234" name="num" aria-invalid={!!bad.num || undefined} aria-describedby={bad.num ? "num-error" : undefined} value={card.num} onChange={setCard("num")} inputMode="numeric" autoComplete="off" />{bad.num ? <span id="num-error" className="field-error">{bad.num}</span> : null}</label>{" "}
                           <label className="field">{"Expires"}
-                            <input className="input" placeholder="MM / YY" name="exp" aria-invalid={bad === "exp" || undefined} aria-describedby={bad === "exp" ? "card-error" : undefined} value={card.exp} onChange={setCard("exp")} inputMode="numeric" autoComplete="off" /></label>{" "}
+                            <input className="input" placeholder="MM / YY" name="exp" aria-invalid={!!bad.exp || undefined} aria-describedby={bad.exp ? "exp-error" : undefined} value={card.exp} onChange={setCard("exp")} inputMode="numeric" autoComplete="off" />{bad.exp ? <span id="exp-error" className="field-error">{bad.exp}</span> : null}</label>{" "}
                           <label className="field">{"CVC"}
-                            <input className="input" placeholder="123" name="cvc" aria-invalid={bad === "cvc" || undefined} aria-describedby={bad === "cvc" ? "card-error" : undefined} value={card.cvc} onChange={setCard("cvc")} inputMode="numeric" autoComplete="off" /></label>{" "}
+                            <input className="input" placeholder="123" name="cvc" aria-invalid={!!bad.cvc || undefined} aria-describedby={bad.cvc ? "cvc-error" : undefined} value={card.cvc} onChange={setCard("cvc")} inputMode="numeric" autoComplete="off" />{bad.cvc ? <span id="cvc-error" className="field-error">{bad.cvc}</span> : null}</label>{" "}
                           <label className="field">{"ZIP"}
-                            <input className="input" placeholder="92078" name="zip" aria-invalid={bad === "zip" || undefined} aria-describedby={bad === "zip" ? "card-error" : undefined} value={card.zip} onChange={setCard("zip")} inputMode="numeric" autoComplete="off" /></label>{error ? <p id="card-error" role="alert" style={{ gridColumn: "span 3", fontSize: "14px", color: "#b3261e" }}>{error}</p> : null}</div></>) : null}{" "}
+                            <input className="input" placeholder="92078" name="zip" aria-invalid={!!bad.zip || undefined} aria-describedby={bad.zip ? "zip-error" : undefined} value={card.zip} onChange={setCard("zip")} inputMode="numeric" autoComplete="off" />{bad.zip ? <span id="zip-error" className="field-error">{bad.zip}</span> : null}</label></div></>) : null}{" "}
                       <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>
                         <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Use autopay for class fees each month"}</label></section>{" "}
                     <section className="card pay-split">
@@ -147,7 +148,7 @@ class Checkout extends Component {
                           <React.Fragment key={$index}>
                             <div className="line" style={{ alignItems: "center" }}>
                               <span style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <span style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8" }}>{T(p?.ini)}</span>
+                                <span style={{ width: "32px", height: "32px", flex: "none", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8" }}>{T(p?.ini)}</span>
                                 <span>
                                   <span style={{ display: "block", fontWeight: "500" }}>{T(p?.who)}</span>
                                   <span className="muted" style={{ display: "block", fontSize: "13px" }}>{T(p?.what)}</span></span></span>
@@ -155,11 +156,13 @@ class Checkout extends Component {
                         ))}</div></section></div>{" "}
                   <aside className="card pay-sum" style={{ flex: "1 1 300px", minWidth: "0" }}>
                     <h2 style={{ fontSize: "18px" }}>{"Summary"}</h2>{" "}
+                    <details className="explain" style={{ marginTop: "8px" }}>
+                      <summary style={{ display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "44px", cursor: "pointer", fontSize: "14px", fontWeight: "500", color: "#3a47b8" }}>{"What it's for · " + items.length + (items.length === 1 ? " item" : " items")}<Icon d={ICONS.down} size={16} strokeWidth={2} /></summary>
                     {L(items).map((x, i) => (
                       <div className="line" key={i}>
                         <span>{x.label}</span>
                         <span>{x.amt}</span></div>
-                    ))}{" "}
+                    ))}{" "}</details>{" "}
                     <div className="line">
                       <span>{"Total due"}</span>
                       <span>{total}</span></div>{" "}

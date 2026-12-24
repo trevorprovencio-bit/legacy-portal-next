@@ -3,7 +3,7 @@ import type { Thread } from '../types';
 
 export const threads: Thread[] = [
   { initial: 'C', name: 'Ms. Claire', about: 'Marine Biology', sub: 'Marine Biology · Tuesdays, Period 1', when: 'Dec 14', day: 'Monday, Dec 14', href: '/classes', action: 'View class',
-    msgs: [['them', 'Hi Daniel! Lucy did a great job presenting her penguin facts last week. She picked the emperor penguin.'], ['me', 'Thanks for letting us know! She practiced it all weekend.'], ['them', 'It showed. She even remembered that emperors huddle to stay warm.'], ['me', 'Ha, we heard that one at dinner too. Anything we should bring next week?'], ['them', 'Nope! We start sea turtles, and all materials are provided.'], ['me', 'Perfect, thank you Ms. Claire!']] },
+    msgs: [['them', 'Hi Daniel! Lucy did a great job presenting her penguin facts last week. She picked the emperor penguin.'], ['me', 'Thanks for letting us know! She practiced it all weekend.'], ['them', 'It showed. She even remembered that emperors huddle to stay warm.'], ['me', 'Ha, we heard that one at dinner too. Anything we should bring next week?'], ['them', 'Nope! We start sea turtles, and all materials are provided.']] },
   { initial: 'V', name: 'Volunteer coordinators', about: 'Volunteer shifts', sub: 'Parent Participation Commitment', when: 'Dec 11', day: 'Friday, Dec 11', href: '/volunteering', action: 'Open volunteering',
     msgs: [['them', 'Reminder: you are on Lunch Monitor Wed, Jan 6, 11:45 AM. Sign in at the coordinator desk when you arrive.'], ['me', 'Got it, thank you.']] },
   { initial: 'CG', name: 'Cedar Grove Co-op', about: 'Announcements', sub: 'Messages to all families', when: 'Dec 9', day: 'Wednesday, Dec 9', href: '/events', action: 'See events',

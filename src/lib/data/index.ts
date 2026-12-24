@@ -9,7 +9,7 @@ import type { CoopData } from './types';
 import { family } from './sample/carter-family';
 import { charterPeriods, pastPackets } from './sample/charter';
 import { classes } from './sample/classes';
-import { dates, today, year } from './sample/dates';
+import { dates, now, today, year } from './sample/dates';
 import { documents } from './sample/documents';
 import { events, nightOutPrice } from './sample/events';
 import { families, familyCount, invoices } from './sample/families';
@@ -19,7 +19,7 @@ import { applicants, sampleJoin } from './sample/join';
 import { lunch } from './sample/lunch';
 import { threads, welcome } from './sample/messages';
 import { office } from './sample/office';
-import { openShifts, swapOffer, volunteerGoal } from './sample/shifts';
+import { oneTrackGoal, openShifts, swapOffer, volunteerGoal } from './sample/shifts';
 import { links, photos, resources, site } from './sample/site';
 import { clips, howTos, socialPhotos } from './sample/social';
 import { registration, springClasses } from './sample/spring-catalog';
@@ -27,10 +27,10 @@ import { storeItems } from './sample/store';
 import { absenceReasons, attendance, classSize, payouts, teacherSignedIn } from './sample/teachers';
 
 export const coop: CoopData = {
-  today, year, dates,
+  today, now, year, dates,
   classes, springClasses, registration,
   family, families, familyCount, invoices,
-  openShifts, swapOffer, volunteerGoal,
+  openShifts, swapOffer, volunteerGoal, oneTrackGoal,
   lunch, events, nightOutPrice,
   messages: { threads, welcome },
   documents, resources, links, site, photos,

@@ -21,12 +21,20 @@ export const regIsOpen = (d: Shared) => regSetup(d).open && regSetup(d).closes >
 
 export type Booked = SpringClass & { kid: string; when: string };
 export type Registration = { step: number; track: number; picks: Record<string, string[]>; read: boolean; contacts: boolean; /** The classes each student's charter school pays for, by id. */ charter: Record<string, string[]>; done: boolean; booked?: Booked[] };
-/** Each student starts with a sample week of picks. */
-const REG_START: Registration = { step: 0, track: 1, picks: coop.family.springPicks, read: false, contacts: false, charter: {}, done: false };
-/** A new family starts with nothing picked. They gave an emergency contact when they joined. */
-const NEW_START: Registration = { ...REG_START, picks: {}, contacts: true };
+/** Nothing is picked, and nothing is added to the total, until a parent picks it. `track` is 2 for a buy-out; the rest is worked out by trackOf. */
+const REG_START: Registration = { step: 0, track: 1, picks: {}, read: false, contacts: false, charter: {}, done: false };
+/** A new family gave an emergency contact when they joined. */
+const NEW_START: Registration = { ...REG_START, contacts: true };
 export const regOf = (d: Shared): Registration => ({ ...(d.isNew ? NEW_START : REG_START), ...d.reg });
-export const tracksOf = (d: Shared): [string, string, number][] => [['12 hours', 'For one track: your students come Mon/Wed or Tue/Thu', 0], ['18 hours', 'For both tracks: they come Mon/Wed and Tue/Thu. Most families pick this.', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
+export const tracksOf = (d: Shared): [string, number][] => [[coop.oneTrackGoal + ' hours', 0], [coop.volunteerGoal + ' hours', 0], ['Buy out of shifts', regSetup(d).buyout]];
+/** 0 when the classes picked are on one pair of days (Mon/Wed or Tue/Thu), 1 when they're on both, 2 for a buy-out. */
+export function trackOf(d: Shared) {
+  if (regOf(d).track === 2) return 2;
+  const days = pickedClasses(d).map((x) => x.day);
+  return days.some((x) => x % 2 === 0) && days.some((x) => x % 2 === 1) ? 1 : 0;
+}
+/** The classes a student could take again from this fall. */
+export const suggestedFor = (d: Shared, kid: string) => (d.isNew ? [] : catalogOf(d).filter((x) => !x.hidden && (coop.family.springPicks[kid] ?? []).includes(x.id)));
 
 /** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed. */
 export function pickedClasses(d: Shared, kid?: string): Booked[] {
@@ -62,7 +70,7 @@ export function billSchool(d: Shared, kid: string, ids: string[], on: boolean): 
 
 /** What registration costs today. Classes a charter school pays for go to the school instead. */
 export function regBill(d: Shared) {
-  const reg = regOf(d), setup = regSetup(d), track = tracksOf(d)[reg.track][2];
+  const setup = regSetup(d), track = tracksOf(d)[trackOf(d)][1];
   const picked = pickedClasses(d), sum = (list: Booked[]) => list.reduce((a, p) => a + p.price, 0);
   const classes = sum(picked), toCharter = sum(picked.filter((p) => paidBySchool(d, p)));
   return { classes, track, membership: setup.membership, toCharter, extras: setup.membership + track, total: classes - toCharter + setup.membership + track };

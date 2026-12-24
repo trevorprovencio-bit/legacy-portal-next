@@ -3,6 +3,8 @@ import type { CoopDate, SchoolYear } from '../types';
 
 /** The demo is always on this day, so its story stays the same whenever it is opened. */
 export const today = '2026-12-15';
+/** And at this time, between Period 2 and Period 3. */
+export const now = '11:00';
 export const year: SchoolYear = {
   first: '2026-08-01',
   last: '2027-06-30',

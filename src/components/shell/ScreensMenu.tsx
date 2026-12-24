@@ -1,6 +1,6 @@
 'use client';
 // Floating "All screens" menu so reviewers can jump to any screen.
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { Icon, ICONS } from '@/components/ui';
@@ -12,6 +12,8 @@ import { useShared } from '@/components/Saved';
 import { newcomer, resetStore, signInAs } from '@/lib/store';
 import { familyName } from '@/lib/who';
 
+/** Opens the menu from somewhere else, such as the More page on a phone. */
+export const OPEN_SCREENS = 'portal:screens';
 const never = () => () => undefined;
 const GROUPS = ['Demo', 'Parent', 'Teacher', 'Admin', 'Design'] as const;
 
@@ -20,6 +22,11 @@ export default function ScreensMenu() {
   const path = usePathname(), d = useShared(), joined = newcomer();
   // The guided demo has its own buttons for getting around.
   const guided = useSyncExternalStore(never, () => inDemo, () => false);
+  useEffect(() => {
+    const show = () => { setOpen(true); requestAnimationFrame(() => document.querySelector<HTMLElement>('.screens-button')?.focus()); };
+    window.addEventListener(OPEN_SCREENS, show);
+    return () => window.removeEventListener(OPEN_SCREENS, show);
+  }, []);
   if (guided || /^\/demo\/?$/.test(path)) return null;
   return (
     <aside aria-label="Screens in this prototype" className="screens-menu">

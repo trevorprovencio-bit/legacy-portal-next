@@ -7,7 +7,7 @@ import { coop } from '@/lib/data';
 import DcLink from '@/components/DcLink';
 import { TODAY, coopDates, shortDay } from '@/lib/co-op-dates';
 import { siteOf } from '@/lib/site-settings';
-import { CLASS_DATA } from '@/lib/class-data';
+import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
 import { docHref } from '@/lib/documents';
 import { bill, money } from '@/lib/family-bill';
 import { classPath } from '@/lib/routes';
@@ -15,7 +15,19 @@ import { NEXT_SHIFT_TEXT, myShifts } from '@/lib/shifts';
 import { initials } from '@/lib/who';
 
 
-const CLASS_RESULTS = Object.values(CLASS_DATA).map(c => [c.name, 'Class · ' + c.day.slice(0, 3) + ' · ' + c.kid, classPath(c.name)]);
+const CLASS_RESULTS = Object.values(CLASS_DATA).map(c => [c.name, 'Class · ' + c.day.slice(0, 3) + ' · ' + c.kid, classPath(c.name), shortTeacher(c.teacher)]);
+
+const TEACHERS = Object.values(Object.values(CLASS_DATA).reduce((by, c) => { const name = shortTeacher(c.teacher); (by[name] = by[name] || [name, []])[1].push(c.name); return by; }, {})).map(([name, list]) => ['Message ' + name, 'Teacher', '/messages?to=' + encodeURIComponent(name), list.join(' ')]);
+// Every word typed has to be in there somewhere. A match in the name comes before one in the other words.
+const ranked = (all, q) => { const words = q.split(/\s+/), hits = (text) => words.every(w => text.toLowerCase().includes(w)); return all.filter(([l]) => hits(l)).concat(all.filter(([l, k, , more]) => !hits(l) && hits(l + ' ' + k + ' ' + (more || '')))); };
+// Everyday words for things the portal calls something else.
+const PLAIN = [
+['Offer to swap a shift', 'Action', '/volunteering?show=mine', 'trade switch cancel cant make miss change'],
+['Swap board', 'Page', '/volunteering?show=swaps', 'trade switch pick up'],
+['Tell a teacher about an absence', 'Action', '/messages', 'absent sick ill late away missing out report'],
+['Make-up shift fees', 'Page', '/payments', 'fees fine owe charge late missed penalty'],
+['Payments and receipts', 'Page', '/payments', 'fees bill invoice money owe balance history card autopay'],
+];
 
 class Component extends DCLogic {
 root = React.createRef();
@@ -30,9 +42,9 @@ if (e.key === 'Escape' && this.state.q) this.close();
 onOutside = (e) => { if (this.state.q && !this.root.current.contains(e.target)) this.close(); };
 constructor(p) { super(p); this.state = { open: false, q: '', bell: false, hit: 0 }; }
 renderVals() {
-const all = [['Home', 'Page', 'Main.dc.html'], ['Help', 'Page', '/help'], ...coop.help.flatMap(g => g.items).map(x => [x.ask, 'Help', '/help?q=' + x.id]), ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Payments and receipts', 'Page', 'Payments.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Spirit wear store', 'Store', siteOf(this.shared).links.store], ['Donate', 'Page', siteOf(this.shared).links.donate], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(coopDates(this.shared).filter(x => x.date >= TODAY).map(x => [x.title, { off: 'No school', event: 'Event', deadline: 'Deadline' }[x.type] + ' · ' + shortDay(x.date), x.type === 'off' ? '/calendar?on=' + x.date : '/events?event=' + x.id]), this.shared.isNew ? [] : CLASS_RESULTS);
+const all = [...PLAIN, ...(this.shared.isNew ? [] : TEACHERS), ['Home', 'Page', 'Main.dc.html'], ['Help', 'Page', '/help'], ...coop.help.flatMap(g => g.items).map(x => [x.ask, 'Help', '/help?q=' + x.id]), ['Charter packet', 'Download', 'CharterPacket.dc.html'], ['Calendar', 'Page', 'Calendar.dc.html'], ['No school days and breaks', 'Calendar', 'Calendar.dc.html'], ['Schedule', 'Page', 'Schedule.dc.html'], ['Volunteering and shifts', 'Page', 'Volunteering.dc.html'], ['Sign up for a shift', 'Action', 'Volunteering.dc.html'], ['Pay balance', 'Action', 'Checkout.dc.html'], ['Order lunch', 'Action', 'LunchOrder.dc.html'], ['Lunch café menu', 'Page', 'LunchOrder.dc.html'], ['Spirit wear store', 'Store', siteOf(this.shared).links.store], ['Donate', 'Page', siteOf(this.shared).links.donate], ['Messages', 'Page', 'Messages.dc.html'], ['Register for spring 2027', 'Action', 'Registration.dc.html'], ['Events calendar', 'Page', 'Events.dc.html'], ['Campus map', 'PDF', docHref('campus-map')], ['Resources and forms', 'Page', 'Resources.dc.html'], ['Membership handbook', 'PDF', docHref('handbook')], ['Account settings', 'Page', 'Account.dc.html']].concat(coopDates(this.shared).filter(x => x.date >= TODAY).map(x => [x.title, { off: 'No school', event: 'Event', deadline: 'Deadline' }[x.type] + ' · ' + shortDay(x.date), x.type === 'off' ? '/calendar?on=' + x.date : '/events?event=' + x.id]), this.shared.isNew ? [] : CLASS_RESULTS);
 const q = this.state.q.trim().toLowerCase();
-const res = q ? all.filter(([l, k]) => (l + ' ' + k).toLowerCase().includes(q)).slice(0, 8).map(([label, kind, href]) => ({ label, kind, href })) : [];
+const res = q ? ranked(all, q).slice(0, 8).map(([label, kind, href]) => ({ label, kind, href })) : [];
 const due = bill(this.shared).due, next = myShifts(this.shared)[0], isNew = this.shared.isNew;
 return {
 isOpen: this.state.open, open: this.state.open ? 'true' : 'false',
@@ -83,7 +95,7 @@ export default class TopBar extends Component {
                     <span style={{ fontSize: "12px", color: "#555b6c" }}>{T(x?.kind)}</span></DcLink></React.Fragment>
               ))}{" "}
               {noResults ? (<>
-                <span style={{ padding: "12px", fontSize: "14px", color: "#555b6c" }}>{"No matches. Try \"lunch\", \"shift\" or a class name."}</span></>) : null}</span></>) : null}</span>{" "}
+                <span style={{ padding: "12px", fontSize: "14px", color: "#555b6c" }}>{"No matches. Try another word, or "}<DcLink href={"/help"} onClick={this.close} style={{ fontWeight: "600", color: "#3f51d6" }}>{"ask in Help"}</DcLink>{"."}</span></>) : null}</span></>) : null}</span>{" "}
         <span className="gap" style={{ flex: "1" }}></span>{" "}
         <span className="quick" style={{ position: "relative" }}>
           <button onClick={toggle} data-pop="" aria-expanded={A(open)} style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "40px", padding: "0 16px", borderRadius: "999px", border: "1px solid #e3e5eb", background: "#ffffff", font: "500 14px Inter, sans-serif", color: "#4555d9", cursor: "pointer" }}>{"Quick actions"}

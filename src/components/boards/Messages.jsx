@@ -9,6 +9,7 @@ import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
 import { classPath } from '@/lib/routes';
 import { pickedClasses, regOf } from '@/lib/spring-catalog';
 import { keepDraft } from '@/lib/shared';
+import { isUnread } from '@/lib/messages';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -28,27 +29,22 @@ const had = list.find(p => p.name === c.teacher);
 if (had) { if (!had.about.includes(c.name)) { had.about += ', ' + c.name; had.sub = had.about; } return list; }
 return list.concat({ initial: c.teacher.split(' ').pop()[0], name: c.teacher, about: c.name, sub: c.name, when: '', day: '', href: '/classes', action: 'View classes', msgs: [] });
 }, [])));
-const played = new Set(); // conversations already shown once, so they don't replay
 
 class Component extends DCLogic {
 constructor(p) {
 super(p);
 const to = PEOPLE.find(x => x.name === p.query.to);
-this.state = { sel: (to || THREADS[0]).name, shown: 0, typing: false, q: '', picking: false, open: !!to };
+this.state = { sel: (to || THREADS[0]).name, q: '', picking: false, open: !!to };
 }
-componentDidMount() { super.componentDidMount(); this.share({ readMessages: true }); this.start(); }
+log = React.createRef();
+componentDidMount() { super.componentDidMount(); this.start(); this.toNewest(); }
+componentDidUpdate(...a) { super.componentDidUpdate?.(...a); this.toNewest(); }
+// A conversation opens at its newest message, and stays there as messages are sent.
+toNewest() { const el = this.log.current, at = this.state.sel + this.state.open + (el ? el.childElementCount : 0); if (el && at !== this.at) { this.at = at; el.scrollTop = el.scrollHeight; } }
 // The saved data has loaded by now, so this knows who is signed in and who they can write to.
-start() { const people = peopleFor(this.shared), to = people.find(p => p.name === this.props.query.to); if (to) this.setState({ open: true }); this.play((to || people[0]).name); }
-componentWillUnmount() { super.componentWillUnmount(); clearTimeout(this.timer); }
-play(sel) {
-clearTimeout(this.timer);
-const total = peopleFor(this.shared).find(p => p.name === sel).msgs.length, quick = played.has(sel) || !total;
-this.setState({ sel, shown: quick ? total : 0, typing: !quick, picking: false });
-if (quick) return;
-played.add(sel);
-const step = (n) => { this.timer = setTimeout(() => { this.setState({ shown: n, typing: n < total }); if (n < total) step(n + 1); }, n === 1 ? 900 : 1300); };
-step(1);
-}
+start() { const people = peopleFor(this.shared), to = people.find(p => p.name === this.props.query.to), sel = (to || people[0]).name; if (to) this.show(sel); else { this.setState({ sel }); if (window.innerWidth >= 900) this.read(sel); } }
+read(name) { this.share(d => ({ readThreads: { ...d.readThreads, [name]: true } })); }
+show(sel) { this.setState({ sel, open: true, picking: false }); this.read(sel); }
 renderVals() {
 const s = this.state, sent = this.shared.sentMessages || {}, mine = (p) => (sent[p.name] || []).map(x => ['me', x]);
 const everyone = peopleFor(this.shared), cur = everyone.find(p => p.name === s.sel) || everyone[0];
@@ -57,25 +53,21 @@ const q = s.q.trim().toLowerCase();
 const listed = everyone.filter(p => p.msgs.length || sent[p.name] || (this.shared.drafts || {})['to-' + p.name] || p === cur).filter(p => !q || (p.name + ' ' + p.about + ' ' + all(p).map(m => m[1]).join(' ')).toLowerCase().includes(q));
 // What's typed is kept for each person until it's sent.
 const drafts = this.shared.drafts || {}, draftOf = (p) => drafts['to-' + p.name] || '', draft = draftOf(cur);
-const nx = cur.msgs[s.shown], me = nx && nx[0] === 'me';
 const send = () => {
 const v = draft.trim();
 if (!v) return;
-clearTimeout(this.timer);
-this.setState({ shown: cur.msgs.length, typing: false });
 this.share(keepDraft('to-' + cur.name, ''));
 this.share(d => ({ sentMessages: { ...d.sentMessages, [cur.name]: ((d.sentMessages || {})[cur.name] || []).concat(v) } }));
 };
 return {
 open: s.open, back: () => this.setState({ open: false }),
-threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, preview: draftOf(p) && !on ? 'Draft: ' + draftOf(p) : m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => { this.setState({ open: true }); this.play(p.name); } }; }),
+threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, fresh: isUnread(this.shared, p), preview: draftOf(p) && !on ? 'Draft: ' + draftOf(p) : m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => this.show(p.name) }; }),
 noThreads: listed.length === 0, q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
 cur, empty: all(cur).length === 0,
-typing: !!(s.typing && nx), typeAlign: me ? 'flex-end' : 'flex-start', typeRadius: me ? '16px 16px 4px 16px' : '16px 16px 16px 4px', typeBg: me ? '#dfe3fb' : '#eceef2',
-msgs: cur.msgs.slice(0, s.shown).concat(mine(cur)).map(([who, text]) => who === 'me'
+msgs: all(cur).map(([who, text]) => who === 'me'
   ? { text, align: 'flex-end', bg: '#5266eb', color: '#ffffff', radius: '16px 16px 4px 16px' }
   : { text, align: 'flex-start', bg: '#f1f3f6', color: '#171a33', radius: '16px 16px 16px 4px' }),
-draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) { this.setState({ open: true }); this.play(e.target.value); }; },
+draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) this.show(e.target.value); },
 newMsg: () => this.setState({ picking: !s.picking }),
 onDraft: (e) => this.share(keepDraft('to-' + cur.name, e.target.value)),
 onKey: (e) => { if (e.key === 'Enter') send(); },
@@ -87,7 +79,7 @@ send
 class Messages extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { newMsg, threads, cur, msgs, typing, typeAlign, typeRadius, typeBg, draft, onDraft, onKey, send, q, onQ, noThreads, empty, picking, people, pickPerson, open, back } = vals;
+    const { newMsg, threads, cur, msgs, draft, onDraft, onKey, send, q, onQ, noThreads, empty, picking, people, pickPerson, open, back } = vals;
     return (
       <div className="b-Messages" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -96,14 +88,14 @@ class Messages extends Component {
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "16px", flexWrap: "wrap" }}>
+              <div className="inbox-head" data-open={open} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "16px", flexWrap: "wrap" }}>
                 <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Messages"}</h1>{" "}
                 <button className="btn btn-primary" onClick={newMsg}>{"New message"}</button></div>{" "}
               {picking ? <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", marginTop: "20px", fontSize: "15px", fontWeight: "600" }}>{"Who is it for?"}
                 <select autoFocus defaultValue="" onChange={pickPerson} style={{ flex: "0 1 420px", minWidth: "0", minHeight: "48px", padding: "0 12px", borderRadius: "12px", border: "1px solid #d5d9e0", background: "#ffffff", font: "15px Inter, sans-serif", color: "#171a33" }}>
                   <option value="" disabled>{"Pick a teacher or coordinator"}</option>
                   {L(people).map((p) => <option key={p.name} value={p.name}>{p.label}</option>)}</select></label> : null}{" "}
-              <div className="inbox" data-open={open} style={{ display: "flex", flexWrap: "wrap", marginTop: "32px", background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "16px", overflow: "hidden", minHeight: "600px" }}>
+              <div className="inbox" data-open={open} style={{ display: "flex", flexWrap: "wrap", marginTop: "32px", background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "16px", overflow: "hidden" }}>
                 <div className="threads" style={{ flex: "1 1 300px", maxWidth: "360px", minWidth: "0", borderRight: "1px solid #eef0f3" }}>
                   <div style={{ padding: "16px" }}>
                     <label className="muted" style={{ display: "flex", alignItems: "center", gap: "8px", height: "44px", padding: "0 14px", borderRadius: "12px", background: "#f7f7f9", fontSize: "14px" }}>
@@ -117,10 +109,10 @@ class Messages extends Component {
                         <span style={{ width: "40px", height: "40px", flex: "none", borderRadius: "50%", background: `${T(t?.avatarBg)}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600", color: "#3a47b8" }}>{T(t?.initial)}</span>{" "}
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                            <span style={{ fontSize: "15px", fontWeight: "600" }}>{T(t?.name)}</span>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "15px", fontWeight: t.fresh ? "700" : "500" }}>{T(t?.name)}{t.fresh ? <span style={{ padding: "1px 8px", borderRadius: "999px", background: "#5266eb", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span> : null}</span>
                             <span className="muted" style={{ flex: "none", fontSize: "12px" }}>{T(t?.when)}</span></span>
                           <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(t?.about)}</span>
-                          <span style={{ display: "block", marginTop: "4px", fontSize: "14px", color: "#374151", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{T(t?.preview)}</span></span></button></React.Fragment>
+                          <span style={{ display: "block", marginTop: "4px", fontSize: "14px", fontWeight: t.fresh ? "600" : "400", color: t.fresh ? "#171a33" : "#374151", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{T(t?.preview)}</span></span></button></React.Fragment>
                   ))}{noThreads ? <p className="muted" style={{ padding: "8px 20px 20px", fontSize: "14px" }}>{"No messages match."}</p> : null}</div>{" "}
                 <div className="talk" style={{ flex: "999 1 420px", minWidth: "0", display: "flex", flexDirection: "column" }}>
                   <div className="talk-head" style={{ padding: "20px 28px", borderBottom: "1px solid #eef0f3", display: "flex", alignItems: "center", gap: "12px" }}>
@@ -130,17 +122,13 @@ class Messages extends Component {
                       <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(cur?.name)}</p>
                       <p className="muted" style={{ fontSize: "13px" }}>{T(cur?.sub)}</p></div>{" "}
                     <DcLink href={R(cur?.href)} className="btn">{T(cur?.action)}</DcLink></div>{" "}
-                  <div role="log" aria-label={"Conversation with " + cur.name} style={{ flex: "1", padding: "28px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <div role="log" ref={this.log} tabIndex={0} aria-label={"Conversation with " + cur.name} style={{ flex: "1", minHeight: "0", overflowY: "auto", padding: "28px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <p className="muted" style={{ alignSelf: "center", fontSize: "12px" }}>{empty ? "No messages yet. Write the first one below." : T(cur?.day)}</p>{" "}
                     {L(msgs).map((m, $index) => (
                       <React.Fragment key={$index}>
-                        <div className="pop" style={{ maxWidth: "70%", alignSelf: `${T(m?.align)}`, padding: "14px 16px", borderRadius: `${T(m?.radius)}`, background: `${T(m?.bg)}`, color: `${T(m?.color)}`, fontSize: "15px", lineHeight: "1.5" }}><span className="sr-only">{m.align === "flex-end" ? "You: " : cur.name + ": "}</span>{T(m?.text)}</div></React.Fragment>
+                        <div style={{ maxWidth: "80%", alignSelf: `${T(m?.align)}`, padding: "14px 16px", borderRadius: `${T(m?.radius)}`, background: `${T(m?.bg)}`, color: `${T(m?.color)}`, fontSize: "15px", lineHeight: "1.5" }}><span className="sr-only">{m.align === "flex-end" ? "You: " : cur.name + ": "}</span>{T(m?.text)}</div></React.Fragment>
                     ))}{" "}
-                    {typing ? (<>
-                      <div className="pop" aria-hidden="true" style={{ alignSelf: `${T(typeAlign)}`, display: "flex", gap: "5px", padding: "16px 18px", borderRadius: `${T(typeRadius)}`, background: `${T(typeBg)}` }}>
-                        <span className="dot"></span>
-                        <span className="dot" style={{ animationDelay: ".15s" }}></span>
-                        <span className="dot" style={{ animationDelay: ".3s" }}></span></div></>) : null}</div>{" "}
+                    </div>{" "}
                   <div style={{ padding: "16px 20px", borderTop: "1px solid #eef0f3", display: "flex", gap: "12px", alignItems: "center" }}>
                     <input aria-label="Reply" placeholder="Write a message…" value={T(draft)} onChange={onDraft} onKeyDown={onKey} style={{ flex: "1", minWidth: "0", minHeight: "48px", padding: "0 16px", borderRadius: "12px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }} />{" "}
                     <button className="btn btn-primary" onClick={send} disabled={!draft.trim()} style={{ minHeight: "48px" }}>{"Send"}</button></div>{draft.trim() ? <p className="muted" style={{ padding: "0 20px 14px", fontSize: "13px" }}>{"Not sent yet. We'll keep this draft for you."}</p> : null}</div></div></main></div></div></div>

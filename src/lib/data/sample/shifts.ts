@@ -3,6 +3,8 @@ import type { OpenShift, SwapOffer } from '../types';
 
 /** Hours a family owes each semester with students in both tracks. */
 export const volunteerGoal = 18;
+/** And with students in one track only. */
+export const oneTrackGoal = 12;
 
 // Nothing falls in spring break (Mar 29 – Apr 2), when campus is closed.
 export const openShifts: OpenShift[] = [

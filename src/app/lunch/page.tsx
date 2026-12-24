@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import LunchOrder from '@/components/boards/LunchOrder';
+import Lunch from '@/components/pages/Lunch';
 
 export const metadata: Metadata = { title: "Lunch order" };
 
 export default function Page() {
-  return <LunchOrder />;
+  return <Lunch />;
 }

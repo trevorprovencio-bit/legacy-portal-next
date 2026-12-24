@@ -3,7 +3,7 @@ import type { HelpGroup } from '../types';
 
 export const help: HelpGroup[] = [
   { title: 'Payments', items: [
-    { id: 'make-up-fees', ask: 'What is a make-up shift fee?', answer: 'It covers a volunteer shift your family missed or was late for. Payments lists each fee with the shift it belongs to. If one looks wrong, message the coordinators before you pay it.', see: ['See your fees', '/payments'] },
+    { id: 'make-up-fees', ask: 'What is a make-up shift fee?', answer: 'If you’re 15 or more minutes late for a shift, you owe one more of the same length. If you miss a shift, you owe that one and one more. The fee is $22.50 for each of those hours. Payments shows the sum for every fee. If one looks wrong, message the coordinators before you pay it.', see: ['See your fees', '/payments'] },
     { id: 'one-payment', ask: 'How do I pay more than one teacher?', answer: 'Pay once. The portal splits your payment and sends each teacher their share, so there are no separate checks or transfers.', see: ['Go to Payments', '/payments'] },
     { id: 'pay-part', ask: 'Can I pay part of my balance?', answer: 'Yes. Choose Pay part on the Payments page and enter an amount. The oldest charges are paid first.', see: ['Pay part', '/payments/checkout?amount=part'] },
   ] },
@@ -13,8 +13,8 @@ export const help: HelpGroup[] = [
   ] },
   { title: 'Volunteering', items: [
     { id: 'tracks', ask: 'How many hours do we owe, and what is a track?', answer: 'A track is the pair of days your students come: Monday and Wednesday, or Tuesday and Thursday. A family owes 12 hours each semester for one track, or 18 for both.', see: ['See your hours', '/volunteering'] },
-    { id: 'missed-shift', ask: 'What if I can’t make my shift?', answer: 'Open Your shifts and tap Offer to swap. The shift stays yours until another parent takes it. If you miss it, you make it up and add one more shift.', see: ['See your shifts', '/volunteering?show=mine'] },
-    { id: 'buy-out', ask: 'Can we pay instead of volunteering?', answer: 'Yes. Choose Buy out of shifts on the second step of registration. The price is shown there, and it covers the whole semester.', see: ['Go to registration', '/registration'] },
+    { id: 'missed-shift', ask: 'What if I can’t make my shift?', answer: 'Open Your shifts and tap Offer to swap. The shift stays yours until another parent takes it. If you miss it, you owe that shift and one more.', see: ['See your shifts', '/volunteering?show=mine'] },
+    { id: 'buy-out', ask: 'Can we pay instead of volunteering?', answer: 'Yes. Choose Buy out of shifts on the third step of registration. The price is shown there, and it covers the whole semester.', see: ['Go to registration', '/registration'] },
   ] },
   { title: 'Classes and lunch', items: [
     { id: 'change-class', ask: 'Can I change a class after I register?', answer: 'Yes, if there is a place in the other class. Message the office with the class you want to leave and the one you want to join.', see: ['Message the office', '/messages'] },

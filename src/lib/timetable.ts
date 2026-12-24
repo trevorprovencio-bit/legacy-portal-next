@@ -44,5 +44,7 @@ export function dayPlan(classes: Slot[], day: number) {
   if (!rows.length) return rows;
   return [...rows, { start: LUNCH[0], end: LUNCH[1], name: 'Lunch', teacher: '', room: 'Patio', lunch: true, first: 3.5 }].sort((a, b) => a.first - b.first);
 }
+/** Minutes since midnight. School times from 1:00 to 7:59 are in the afternoon. */
+export const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return (h < 8 ? h + 12 : h) * 60 + m; };
 /** "2:00" as "2:00 PM" */
 export const clock = (t: string) => t + (+t.split(':')[0] >= 8 && +t.split(':')[0] < 12 ? ' AM' : ' PM');

@@ -157,7 +157,7 @@ setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value
 team: office.team.map(p => [iniOf(p.name), p.name, p.role, ROLE_COLORS[p.role], p.access, p.seen]).concat(s.invites.map(p => [iniOf(p.name), p.name, p.role, '#5f6474', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#5f6474' ? '#4d5564' : color })),
 roleCards: office.roles,
 kpis: [{ label: 'Member families', value: String(members), note: '+' + (office.newFamilies + members - coop.familyCount) + ' since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(regs), note: (members - regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: money(books.pastDue).replace('.00', ''), note: books.lateFamilies + ' families', color: books.pastDue ? '#b3261e' : '#1d6b3a' }, { label: 'Shifts filled, ' + week, value: (shifts - open) + ' / ' + shifts, note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
-alerts: (joining.length ? [{ title: joining.length + (joining.length === 1 ? ' new family' : ' new families') + ' to approve', sub: listNames(joining.map(r => r.family.name)) + (joining.length === 1 ? ' is' : ' are') + ' waiting to register', cta: 'Review', go: go(10) }] : []).concat(open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open', sub: 'W' + week.slice(1) + ': ' + openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the ' + coop.family.name + ' family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: listNames(unset.map(t => t.name)) + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (members - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.open(1, { aud: 0, sent: false, asking: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
+alerts: (joining.length ? [{ title: joining.length + (joining.length === 1 ? ' new family' : ' new families') + ' to approve', sub: listNames(joining.map(r => r.family.name)) + (joining.length === 1 ? ' is' : ' are') + ' waiting to register', cta: 'Review', go: go(10) }] : []).concat(open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open', sub: 'W' + week.slice(1) + ': ' + openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the ' + coop.family.name + ' family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: listNames(unset.map(t => t.name)) + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: 'See payouts', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (members - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.open(1, { aud: 0, sent: false, asking: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
 activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat(office.activity.map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i, asking: false }) })).filter(a => owner || a.i === 4 || a.i === 0),
@@ -190,7 +190,7 @@ export default class Admin extends Component {
       <div style={{ minHeight: "100vh", background: "#f3f4f7", display: "flex", flexWrap: "wrap", alignItems: "stretch" }}>
         <aside aria-label="Admin menu" style={{ flex: "0 0 248px", boxSizing: "border-box", padding: "16px 12px", background: "#171a33", color: "#ffffff" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "48px", padding: "0 10px" }}>
-            <span style={{ width: "28px", height: "28px", borderRadius: "8px", background: "#ffffff", color: "#171a33", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "11px", fontWeight: "700" }}>{"CG"}</span>
+            <span style={{ width: "28px", height: "28px", borderRadius: "8px", background: "#ffffff", color: "#171a33", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: "700" }}>{"CG"}</span>
             <span style={{ flex: "1", fontSize: "14px", fontWeight: "600" }}>{"Cedar Grove Co-op"}</span>
             <button type="button" className="menu-button" aria-expanded={menu} aria-controls="admin-menu" onClick={toggleMenu}>{menu ? "Close" : "Menu"}</button></div>{" "}
           <div id="admin-menu" className="app-menu" data-open={menu}>
@@ -214,7 +214,7 @@ export default class Admin extends Component {
                     <path d={A(n?.icon)} /></svg>
                   <span style={{ flex: "1" }}>{T(n?.label)}</span>
                   {n?.hasBadge ? (<>
-                    <span style={{ minWidth: "22px", height: "20px", padding: "0 6px", boxSizing: "border-box", borderRadius: "6px", background: "#5266eb", fontSize: "11px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>{T(n?.badge)}</span></>) : null}</button></React.Fragment>
+                    <span style={{ minWidth: "22px", height: "20px", padding: "0 6px", boxSizing: "border-box", borderRadius: "6px", background: "#5266eb", fontSize: "12px", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center" }}>{T(n?.badge)}</span></>) : null}</button></React.Fragment>
             ))}</nav>{" "}
           {isCoord ? (<>
             <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Not in your view"}</p>{" "}
@@ -225,7 +225,7 @@ export default class Admin extends Component {
           <AdminSearch sections={sections} go={jump} />
           {view === 6 ? <Catalog key={"c" + finds} flash={flash} find={find} day={findDay} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting key={"a" + finds} flash={flash} find={find} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords key={"f" + finds} flash={flash} find={find} /> : null}
           {v0 ? (<>
-            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, " + first(office.owner)}</h1>{" "}
+            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good morning, " + first(office.owner)}</h1>{" "}
             <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p>{" "}
             <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(kpis).map((k, $index) => (
@@ -393,14 +393,14 @@ export default class Admin extends Component {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px", marginTop: "12px" }}>
                   {L(calDow).map((w, $index) => (
                     <React.Fragment key={$index}>
-                      <span style={{ padding: "0 4px 2px", fontSize: "11px", fontWeight: "600", color: "#5f6474" }}>{T(w)}</span></React.Fragment>
+                      <span style={{ padding: "0 4px 2px", fontSize: "12px", fontWeight: "600", color: "#5f6474" }}>{T(w)}</span></React.Fragment>
                   ))}{" "}
                   {L(calCells).map((c, $index) => (
                     <React.Fragment key={$index}>
                       <div className="cal-cell" style={{ minHeight: "82px", padding: "5px", borderRadius: "8px", border: `1px solid ${T(c?.line)}`, background: `${T(c?.bg)}`, display: "flex", flexDirection: "column", gap: "3px", minWidth: "0", boxSizing: "border-box" }}>
                         <DayButton num={c.num} dots={c.dots} label={c.dayLabel} today={c.today} faded={!c.inM} picked={c.key === calDay} pick={c.pickDay} />
                         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <span style={{ fontSize: "11px", fontWeight: "600", color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>
+                          <span style={{ fontSize: "12px", fontWeight: "600", color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>
                           <button onClick={c?.add} aria-label={A(c?.addLabel)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "24px", height: "24px", padding: "0", border: "none", borderRadius: "6px", background: "transparent", color: "#5f6474", cursor: "pointer" }}><Icon d={ICONS.plus} size={14} strokeWidth={2} /></button></span>{" "}
                         {L(c?.items).map((e, $index) => (
                           <React.Fragment key={$index}>

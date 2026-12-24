@@ -42,7 +42,7 @@ class DocViewer extends Component {
           <button onClick={dl} style={{ height: "32px", padding: "0 14px", border: "none", borderRadius: "999px", background: "#5266eb", color: "#fff", font: "500 13px Inter, sans-serif", cursor: "pointer" }}>{T(dlLabel)}</button></header>{" "}
         <div role="main" style={{ padding: "32px 20px 48px", display: "flex", justifyContent: "center" }}>
           <article style={{ zoom, width: "720px", maxWidth: "100%", boxSizing: "border-box", padding: "clamp(28px, 8vw, 64px) clamp(20px, 9vw, 72px)", background: "#ffffff", boxShadow: "0 8px 30px rgba(0,0,0,0.35)", color: "#171a33" }}>
-            <p style={{ fontSize: "11px", letterSpacing: ".08em", textTransform: "uppercase", color: "#5f6474" }}>{"Cedar Grove Co-op · Anytown, CA"}</p>
+            <p style={{ fontSize: "12px", letterSpacing: ".08em", textTransform: "uppercase", color: "#5f6474" }}>{"Cedar Grove Co-op · Anytown, CA"}</p>
             <h1 style={{ marginTop: "10px", fontSize: "30px", fontWeight: "700", letterSpacing: "-0.02em" }}>{doc.title}</h1>
             <p style={{ marginTop: "6px", fontSize: "13px", color: "#5f6474" }}>{"Sample document for the prototype"}</p>
             {doc.parts.map(([h, text], i) => (

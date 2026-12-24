@@ -84,9 +84,9 @@ function Sheet() {
       </Card>
       {(draft || !saved) && (
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-card border border-line bg-panel px-5 py-3.5 shadow-[0_8px_24px_rgba(23,26,51,0.14)] max-sm:bottom-20">
-          <span className="flex-1 text-sm" aria-live="polite">{draft && 'Not saved yet · '}{left ? left + ' of ' + roster.length + ' still to mark' : [count(marks, 'here') + ' here', count(marks, 'late') + ' late', count(marks, 'absent') + ' absent'].join(' · ')}</span>
+          <span className="flex-1 text-sm max-sm:basis-full" aria-live="polite">{draft && 'Not saved yet · '}{left ? left + ' of ' + roster.length + ' still to mark' : [count(marks, 'here') + ' here', count(marks, 'late') + ' late', count(marks, 'absent') + ' absent'].join(' · ')}</span>
           {draft && <Button variant="ghost" onClick={() => setDraft()}>{saved ? 'Undo changes' : 'Clear'}</Button>}
-          <Button variant="primary" onClick={save} disabled={left > 0}>Save attendance</Button>
+          <Button variant="primary" className="max-sm:flex-1" onClick={save} disabled={left > 0}>Save attendance</Button>
         </div>
       )}
     </>

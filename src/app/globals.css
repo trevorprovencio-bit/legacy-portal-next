@@ -117,10 +117,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .list-head + .line { border-top: 0; }
   .row-actions { width: 100% !important; }
   .row-actions:empty { display: none; }
-  .b-Messages .inbox { min-height: 0 !important; }
+  .b-Messages .inbox { height: auto !important; }
   .b-Messages .inbox[data-open="false"] .talk, .b-Messages .inbox[data-open="true"] .threads { display: none !important; }
   .b-Messages .talk-back { display: inline-flex !important; flex: none; width: 44px; padding: 0; }
-  .b-Messages .talk { min-height: 60vh; }
+  .b-Messages .inbox-head[data-open="true"] { display: none !important; }
+  .b-Messages .inbox[data-open="true"] { height: calc(100dvh - 170px) !important; margin-top: 0 !important; }
   .b-Messages .talk-head { padding: 14px 16px !important; }
   .pay-main { display: contents !important; }
   .pay-main > section, .pay-sum { flex: 1 1 100% !important; order: 1; }
@@ -172,17 +173,23 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   body:has(.app-tabs) .app-sidebar { display: none; }
   body:has(.app-tabs) .top-logo { display: flex; }
   body:has(.app-tabs) .topbar { position: sticky; top: 0; z-index: 50; min-height: 56px !important; padding: 8px 16px !important; }
-  html:has(.app-tabs) { scroll-padding: 72px 0 180px; }
-  body:has(.app-tabs) main { padding-bottom: 168px !important; }
+  html:has(.app-tabs) { scroll-padding: 72px 0 100px; }
+  html:has(.phone-bar) { scroll-padding-bottom: 180px; }
+  body:has(.app-tabs) main { padding-bottom: 120px !important; }
   body:has(.app-tabs) .screens-button { bottom: 96px; }
+  /* The More tab has a link to it, so it doesn't cover anything. */
+  body:has(.app-tabs) .screens-button:not([aria-expanded="true"]) { display: none; }
   body:has(.app-tabs) .screens-panel { bottom: 152px; }
   .screens-button { width: 44px; justify-content: center; padding: 0 !important; }
   .screens-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   main .two:has(> .card:nth-child(4):last-child) > .card { padding: 16px !important; }
   .class-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
   .class-tabs > button { flex: none; }
-  .b-Messages .talk-head { flex-wrap: wrap; }
-  .b-Messages .talk-head > a { flex: 1 1 100%; }
+  .b-Messages .talk-head { flex-wrap: nowrap; }
+  .b-Messages .talk-head > a { flex: none; padding: 0 14px !important; }
+  /* An open conversation fills the space between the top bar and the tabs, so the reply box is always in view. */
+  body:has(.app-tabs) .b-Messages main:has(.inbox[data-open="true"]) { padding: 0 !important; }
+  body:has(.app-tabs) .b-Messages .inbox[data-open="true"] { height: calc(100dvh - 156px) !important; border: 0 !important; border-radius: 0 !important; }
   .topbar { flex-wrap: nowrap; }
   .topbar > .jump, .topbar label { flex: 1 1 0 !important; min-width: 0; }
   .topbar > .gap, .topbar > .quick { display: none; }
@@ -207,11 +214,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Main .home-who { padding: 0 !important; border: 0 !important; }
   .b-Main .home-who > .eyebrow { display: none; }
   .b-Main .home-todo { order: 1; }
-  .b-Main .home-today { order: 2; }
-  .b-Main .home-shift { order: 3; }
-  .b-Main .home-coming { order: 4; }
-  .b-Main .home-shortcuts { order: 5; margin-bottom: -8px !important; }
-  .b-Main .home-tiles { order: 6; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .b-Main .home-shortcuts { display: none; }
+  .b-Main .home-tiles { order: 2; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .b-Main .home-today { order: 3; }
+  .b-Main .home-shift { order: 4; }
+  .b-Main .home-coming { order: 5; }
   .b-Main .home-updates { order: 7; }
   .b-Main .home-promo { order: 8; min-height: 0 !important; }
   .b-Main .home-more { order: 9; }
@@ -223,8 +230,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Main .home-updates .muted:last-child { display: none !important; }
   .b-Main .home-promo > div:not([aria-hidden]) { padding: 24px 20px !important; }
   .b-Main .home-promo h2 { font-size: 24px !important; }
-  .b-Main .home-more .stack { gap: 10px !important; }
-  .b-Main .home-more article { flex-direction: row !important; align-items: center; }
+  .b-Main .home-more .stack { display: flex !important; gap: 10px !important; margin-right: -16px; padding-right: 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .b-Main .home-more article { flex: 0 0 290px; scroll-snap-align: start; flex-direction: row !important; align-items: center; }
   .b-Main .home-more article img { width: 96px !important; height: 96px; aspect-ratio: auto !important; flex: none; align-self: stretch; height: auto; }
   .b-Main .home-more article > div { padding: 12px 14px !important; }
   .b-Main .home-more article .btn { margin-top: 8px !important; }
@@ -242,10 +249,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .phone-bar { position: fixed; z-index: 39; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 16px; margin: 0 !important; padding: 12px 16px; border-top: 1px solid var(--color-line); background: var(--color-panel); }
   body:has(.app-tabs) .phone-bar { bottom: 81px; }
   .phone-bar > .btn { flex: 1; min-height: 48px !important; }
-  .phone-bar-sum { display: block; }
+  .phone-bar-sum { display: block; flex: none; white-space: nowrap; }
   .phone-bar-sum small { display: block; font-size: 12px; color: var(--color-ink-muted); }
   .phone-bar-sum b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  body:has(.phone-bar) main { padding-bottom: 240px !important; }
+  body:has(.phone-bar) main { padding-bottom: 190px !important; }
   body:has(.phone-bar) .screens-button { bottom: 168px !important; }
   body:has(.phone-bar) .screens-panel { bottom: 224px !important; }
 }
@@ -256,10 +263,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 @media (max-width: 639px) {
   .b-Registration .reg-count { display: block; margin-top: 20px !important; font-size: 14px; }
   .b-Registration .reg-steps { flex-wrap: nowrap !important; gap: 6px !important; margin-top: 0 !important; }
-  .b-Registration .reg-steps li { flex: 1; }
+  .b-Registration .reg-steps li { flex: 1; min-width: 0; }
   .b-Registration .reg-step { position: relative; width: 100%; height: 28px !important; padding: 0 !important; overflow: hidden; background: transparent !important; color: transparent !important; }
   .b-Registration .reg-step::after { content: ""; position: absolute; right: 0; left: 0; top: 11px; height: 6px; border-radius: 999px; background: #dcdfe7; }
-  .b-Registration .reg-step:not(:disabled)::after { background: #a9b3f3; }
+  .b-Registration .reg-step[data-done]::after { background: #5fa883; }
+  .reg-days { width: 100%; box-sizing: border-box; }
+  .reg-days button { flex: 1; min-width: 0; padding: 0 !important; }
+  .reg-day-rest { display: none; }
   .b-Registration .reg-step[aria-current="step"]::after { background: var(--color-brand); }
   /* The hours card shrinks so the first open shift shows without scrolling. */
   .b-Volunteering .vol-hours { gap: 12px !important; margin-top: 16px !important; padding: 18px !important; }
@@ -292,3 +302,21 @@ summary::-webkit-details-marker { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+/* Today on Home: what's on now, and each child's next class. */
+.at { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--color-ink); color: #ffffff; font-size: 12px; font-weight: 600; }
+.reg-back { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 4px; padding: 0; border: 0; background: transparent; color: var(--color-brand-strong); cursor: pointer; }
+.b-Messages .inbox { height: max(480px, calc(100vh - 240px)); }
+.b-Messages .threads { max-height: 100%; overflow-y: auto; }
+.b-Messages .talk { height: 100%; }
+.screens-link { display: none !important; }
+
+/* Fingers need more room than a mouse. */
+@media (max-width: 639px) {
+  .screens-link { display: inline-flex !important; }
+  .topbar > a, .topbar button { min-width: 44px; min-height: 44px; }
+  main .btn, main .chip, main label:has(> input[type="checkbox"]), main .home-who button, main .reg-days button { min-height: 44px !important; }
+  main button[aria-label="Hide this promo"] { width: 44px !important; height: 44px !important; }
+  main .home-today .row { min-height: 44px; box-sizing: border-box; }
+  /* Taller to tap without moving anything around it. */
+  main a.link { padding-block: 12px; margin-block: -12px; }
+}

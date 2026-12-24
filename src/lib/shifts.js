@@ -1,6 +1,7 @@
 // Volunteer shifts and the family's own list, used by the web and phone screens.
 import { coop } from './data';
 import { dateById, dayText, shortDay, timesOf, weekday } from './co-op-dates';
+import { regOf, trackOf } from './spring-catalog';
 import { parentNames } from './who';
 
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
@@ -33,9 +34,12 @@ export const undoSwap = (d) => ({ took: false, offered: { ...(d.offered || {}), 
 /** Hours a family owes each semester with students in both tracks. */
 export const GOAL = coop.volunteerGoal;
 const plural = (h) => h + (h === 1 ? ' hour' : ' hours');
+/** Hours this family owes in spring. Once they register, it follows the days they picked, or a buy-out. */
+export const goalOf = (d) => (regOf(d).done ? [coop.oneTrackGoal, GOAL, 0][trackOf(d)] : GOAL);
 /** One line on where the family stands, e.g. "6.5 hours to go." `done` once they have enough. */
-export function hoursNote(hours) {
-  const left = Math.round((GOAL - hours) * 100) / 100;
+export function hoursNote(hours, goal = GOAL) {
+  if (!goal) return { done: true, text: 'You bought out of shifts this spring.' };
+  const left = Math.round((goal - hours) * 100) / 100;
   if (left > 0) return { done: false, text: plural(left) + ' to go.' };
   return { done: true, text: 'You have enough hours for spring' + (left < 0 ? ', with ' + plural(-left) + ' to spare.' : '.') };
 }

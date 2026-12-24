@@ -16,13 +16,13 @@ export const family: FamilyAccount = {
     { name: 'Lucy', grade: '2nd grade', firstClass: 'Marine Biology', lunchPref: 'No pork', usualLunch: { 1: 0 }, charterTeacher: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown Charter', email: 'hart@example.com' }, charterSchool: 'Anytown Charter' },
     { name: 'Owen', grade: '6th grade', firstClass: 'Pre-Algebra', lunchPref: 'None', usualLunch: {}, charterTeacher: { name: 'Mr. Lopez', ini: 'L', role: 'Charter teacher, Anytown Charter', email: 'lopez@example.com' }, charterSchool: 'Anytown Charter' },
   ],
-  /** Registration starts with this fall's Tuesday classes picked, by id in spring-catalog.ts. */
+  /** Registration offers this fall's Tuesday classes to start from, by id in spring-catalog.ts. */
   springPicks: { Lucy: ['t1', 't4', 't7', 't10', 't13'], Owen: ['t3', 't6', 't9', 't12', 't15'] },
   /** What they owe. Payments clear these from the top. */
   charges: [
-    { id: 'f1', group: 'fees', label: 'Lunch shift, Sep 21 · late', long: 'Lunch shift, Mon Sep 21 · 30 min late', due: 'Oct 5', amt: 22.5 },
-    { id: 'f2', group: 'fees', label: 'Lunch shift, Oct 27 · missed', long: 'Lunch shift, Tue Oct 27 · missed', due: 'Nov 11', amt: 56.25 },
-    { id: 'f3', group: 'fees', label: 'Setup shift, Nov 9 · missed', long: 'Setup shift, Mon Nov 9 · missed', due: 'Nov 28', amt: 45 },
+    { id: 'f1', group: 'fees', label: 'Setup shift, Sep 21 · late', long: 'Setup shift, Mon Sep 21 · 30 min late', how: 'One more shift: 1 hour × $22.50', due: 'Oct 5', amt: 22.5 },
+    { id: 'f2', group: 'fees', label: 'Lunch shift, Oct 27 · missed', long: 'Lunch shift, Tue Oct 27 · missed', how: 'That shift and one more: 2 × 1.25 hours × $22.50', due: 'Nov 11', amt: 56.25 },
+    { id: 'f3', group: 'fees', label: 'Setup shift, Nov 9 · missed', long: 'Setup shift, Mon Nov 9 · missed', how: 'That shift and one more: 2 × 1 hour × $22.50', due: 'Nov 28', amt: 45 },
     { id: 'c1', group: 'classes', ini: 'C', who: 'Ms. Claire', label: 'Marine Biology, class balance', amt: 45 },
     { id: 'c2', group: 'classes', ini: 'D', who: 'Coach Dana', label: 'Kidokinetics Sports Play, class balance', amt: 40 },
     { id: 'c3', group: 'classes', ini: 'O', who: 'Mrs. Ortiz', label: 'Harmony Grove Ceramics, class balance', amt: 40 },

@@ -5,15 +5,16 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { familyName, parentNames } from '@/lib/who';
 import DcLink from '@/components/DcLink';
-import { TODAY, addDays, coopDates, dateById, dayText, longDay, shortDay, weekday } from '@/lib/co-op-dates';
+import { NOW, TODAY, addDays, coopDates, dateById, dayText, longDay, shortDay, weekday } from '@/lib/co-op-dates';
 import { classPath } from '@/lib/routes';
 import { PHOTOS, siteOf } from '@/lib/site-settings';
 import { regIsOpen } from '@/lib/spring-catalog';
-import { clock, dayPlan, fallClasses, kidOf, kidsOf } from '@/lib/timetable';
+import { clock, dayPlan, fallClasses, kidOf, kidsOf, minutes } from '@/lib/timetable';
 import { docHref } from '@/lib/documents';
 import { LUNCH_WEEK, NIGHT_OUT_PRICE, bill, feeText, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { GOAL, NEXT_SHIFT, NEXT_SHIFT_TEXT, hoursNote, hoursOf, myShifts, openShifts } from '@/lib/shifts';
+import { unreadCount } from '@/lib/messages';
+import { NEXT_SHIFT, NEXT_SHIFT_TEXT, goalOf, hoursNote, hoursOf, myShifts, openShifts, toggleOffer } from '@/lib/shifts';
 import { latestUpdates } from '@/lib/teaching';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -24,16 +25,18 @@ constructor(p) { super(p); this.state = { all: false, promo: true, cal: false, c
 renderVals() {
 const d = this.shared, kids = kidsOf(d), one = this.state.all ? null : kidOf(d);
 const s = this.state, site = siteOf(d), bannerDate = dateById(d, site.banner.date);
-const b = bill(d), hours = hoursOf(myShifts(d)), registered = !!(d.reg && d.reg.done);
+const b = bill(d), hours = hoursOf(myShifts(d)), goal = goalOf(d), registered = !!(d.reg && d.reg.done);
+// What's on now and what comes next, for each child.
+const status = (k, c) => { if (c.lunch) return ''; if (minutes(c.start) <= minutes(NOW)) return minutes(c.end) > minutes(NOW) ? 'Now' : 'done'; const next = dayPlan(fallClasses(k.name), 1).find(x => !x.lunch && minutes(x.start) > minutes(NOW)); return next && next.name === c.name && next.start === c.start ? 'Next' : ''; };
 return {
 due: b.due > 0 ? money(b.due) + ' due' : null, dueNote: b.fees > 0 ? 'Includes ' + feeText(b.feeCount) + ' · past due' : 'See what it covers in Payments',
-registered, hours, note: hoursNote(hours), hoursPct: Math.min(100, hours / GOAL * 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for ' + LUNCH_WEEK : 'Closes Fri at noon', msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new',
+registered, hours, goal, note: hoursNote(hours, goal), hoursPct: (goal ? Math.min(100, hours / goal * 100) : 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for ' + LUNCH_WEEK : 'Closes Fri at noon', msgNote: unreadCount(d) ? unreadCount(d) + ' new' : 'Teachers and coordinators',
 views: kids.map(k => ({ label: k.name, grade: ' · ' + k.grade, ini: k.ini, dot: k.dot, on: !!one && one.name === k.name, pick: () => { this.share({ kid: k.name }); this.setState({ all: false }); } })).concat({ label: 'Whole family', ini: familyName(d)[0], dot: '#171a33', on: !one, pick: () => this.setState({ all: true }) }).map(v => ({ ...v, on: v.on ? 'true' : 'false', bg: v.on ? '#ffffff' : 'transparent', weight: v.on ? 600 : 500, shadow: v.on ? '0 1px 2px rgba(23,26,51,0.1)' : 'none' })),
 todayTitle: one ? one.name + "'s classes today" : "Today's classes",
 updates: latestUpdates(d, one ? [one.name] : kids.map(k => k.name)).slice(0, one ? 2 : 3).map((u, i) => ({ ini: u.initial, bg: i ? '#f1f3f6' : '#e4e7fc', color: i ? '#374151' : '#3a47b8', meta: (one ? '' : u.kid + ' · ') + [u.cls, u.teacher, u.when].join(' · '), title: u.title, body: u.body, href: classPath(u.cls) })),
 showPromo: s.promo, hidePromo: () => this.setState({ promo: false }),
-sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Phone calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
-today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
+sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { offered: !!(d.offered || {})[NEXT_SHIFT.id], offer: () => this.share(x => toggleOffer(x, NEXT_SHIFT.id)), calLabel: st.cal ? 'Added' : 'Add to calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
+today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, at: status(k, c), kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
 .filter((c, i, all) => !c.lunch || all.findIndex(x => x.lunch) === i).sort((a, b) => a.first - b.first),
 bar: site.bar, banner: site.banner, bannerAlt: (PHOTOS.find(x => x[0] === site.banner.photo) || PHOTOS[0])[1],
 bannerWhen: bannerDate ? [dayText(bannerDate.date), bannerDate.time, bannerDate.id === 'pno' ? '$' + NIGHT_OUT_PRICE + ' per student' : ''].filter(Boolean).join(' · ') : '', bannerHref: bannerDate ? '/events?event=' + bannerDate.id : '',
@@ -47,7 +50,7 @@ export default class Main extends Component {
     const vals = this.renderVals() || {};
     // The bar at the top already says registration is open, so it isn't said twice.
     const askReg = !vals.registered && vals.regOpen && !(vals.bar.on && vals.bar.href === "/registration");
-    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, note, hoursPct, openNow, lunchNote, msgNote } = vals;
+    const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, goal, note, hoursPct, openNow, lunchNote, msgNote } = vals;
     return (
       <div className="b-Main" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -117,7 +120,7 @@ export default class Main extends Component {
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{due}</p>
                     <p style={{ marginTop: "4px", fontSize: "14px", color: "#6b4a00" }}>{dueNote}</p></div>{" "}
-                  <DcLink href={"/payments"} className="btn btn-primary">{"Pay now"}</DcLink></div> : null}{" "}
+                  <DcLink href={"/payments/checkout"} className="btn btn-primary">{"Pay now"}</DcLink></div> : null}{" "}
                 {!askReg ? null : <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", border: "1px solid #e3e5eb", background: "#ffffff" }}>
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{"Spring 2027 registration is open"}</p>
@@ -149,7 +152,8 @@ export default class Main extends Component {
                       <React.Fragment key={$index}>
                         <DcLink href={R(c?.href)} className="row" style={{ textDecoration: "none", color: "#171a33" }}>
                           <span className="muted when" style={{ width: "112px", flex: "none", fontSize: "14px" }}>{T(c?.time)}</span>{" "}
-                          <span style={{ flex: "1", fontSize: "16px", fontWeight: "500" }}>{T(c?.name)}
+                          <span style={{ flex: "1", fontSize: "16px", fontWeight: "500", color: c.at === "done" ? "#4d5564" : "inherit" }}>{T(c?.name)}
+                            {c.at === "Now" || c.at === "Next" ? <span className="at" data-at={c.at}>{c.at}</span> : null}
                             {c?.showKid ? (<>
                               <span style={{ marginLeft: "8px", padding: "2px 8px", borderRadius: "999px", background: `${T(c?.kidBg)}`, color: `${T(c?.kidColor)}`, fontSize: "12px", fontWeight: "600" }}>{T(c?.kid)}</span></>) : null}</span>{" "}
                           <span className="muted" style={{ fontSize: "14px" }}>{T(c?.where)}</span></DcLink></React.Fragment>
@@ -182,11 +186,12 @@ export default class Main extends Component {
                             <DcLink href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                      <DcLink href={"/volunteering?show=mine"} className="btn" style={{ flex: "1 1 auto", boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{"Offer to swap"}</DcLink></div>{" "}
+                      <button type="button" className="btn" onClick={sh?.offer} style={{ boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{sh.offered ? "Take it back" : "Offer to swap"}</button></div>{" "}
+                    <p role="status" style={{ marginTop: sh.offered ? "12px" : "0", fontSize: "14px", color: "#3a47b8" }}>{sh.offered ? "Offered to other parents. It's yours until someone takes it." : ""}</p>{" "}
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                         <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
-                        <span className="muted">{hours}{" of " + GOAL + " signed up"}</span></div>{" "}
+                        <span className="muted">{hours}{(goal ? " of " + goal : "") + " signed up"}</span></div>{" "}
                       <div aria-hidden="true" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
                         <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#b9c1f6" }}></div></div>{" "}
                       <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p>{" "}

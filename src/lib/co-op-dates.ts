@@ -6,6 +6,7 @@ import type { Shared } from './shared';
 export type { CoopDate, DateType } from './data/types';
 
 export const TODAY = coop.today;
+export const NOW = coop.now;
 export const YEAR = { first: coop.year.first, last: coop.year.last };
 export const TERMS = coop.year.terms;
 

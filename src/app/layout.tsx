@@ -4,6 +4,7 @@ import './boards.css';
 import FormErrors from '@/components/shell/FormErrors';
 import Keys from '@/components/shell/Keys';
 import Notice from '@/components/shell/Notice';
+import ScrollTop from '@/components/shell/ScrollTop';
 import ScreensMenu from '@/components/shell/ScreensMenu';
 import Viewer from '@/components/shell/Viewer';
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Keys />
         <FormErrors />
         {children}
+        <ScrollTop />
         <Notice />
         <ScreensMenu />
         <Viewer />

@@ -19,6 +19,8 @@ export type Shared = {
   regSetup?: Partial<RegSetup>;
   reg?: Partial<Registration>;
   lunch?: Record<string, Record<string, number | null>>;
+  /** Lunch picked but not ordered yet. */
+  lunchDraft?: Record<string, Record<string, number | null>>;
   orders?: { id: string; label: string; amt: number }[];
   donations?: { amt: number; fund: string }[];
   forms?: { form: string; about: string }[];
@@ -33,7 +35,8 @@ export type Shared = {
   saved?: Record<string, unknown>;
   added?: { src: string; who: string }[];
   sentMessages?: Record<string, string[]>;
-  readMessages?: boolean;
+  /** Conversations that have been opened, by person. */
+  readThreads?: Record<string, boolean>;
   /** Things typed but not sent yet, by where they were typed. */
   drafts?: Record<string, string>;
   /** The join form, kept as it is filled in. */

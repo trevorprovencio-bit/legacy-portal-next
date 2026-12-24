@@ -57,7 +57,7 @@ export function SegmentedToggle<T extends string>({ label, options, value, onCha
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 font-sans text-[13px] text-ink', o.value === value ? 'bg-panel font-semibold shadow-sm' : 'bg-transparent font-medium')}
+          className={cx('inline-flex min-h-9 max-sm:min-h-11 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 font-sans text-[13px] text-ink', o.value === value ? 'bg-panel font-semibold shadow-sm' : 'bg-transparent font-medium')}
         >
           {o.label}
         </button>
