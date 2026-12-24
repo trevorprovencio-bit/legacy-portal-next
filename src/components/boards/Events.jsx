@@ -49,7 +49,7 @@ canRegister: ev.reg && !g, registered: ev.reg && g, infoOnly: !ev.reg,
 people: people.map(([n, label]) => ({ label, on: chosen.includes(n), toggle: () => this.setState({ who: { ...s.who, [ev.id + n]: !chosen.includes(n) } }) })), noOne: chosen.length === 0,
 signedUp: names.join(' and ') + (names.length === 1 ? ' is' : ' are') + ' signed up.', next: ev.id === 'pno' ? ['/payments', 'View balance'] : ev.id === 'valentine' ? ['/volunteering', 'See your shifts'] : null,
 register: () => rsvp(chosen), undo: () => rsvp([]),
-subLabel: s.sub ? 'Calendar file saved ✓' : 'Add all to my calendar', subscribe: () => { saveIcs(E.map(e => { const t = timesOf(e.date.time) || []; return { uid: 'co-op-' + e.id, title: e.name, date: e.date.date, start: t[0], end: t[1], about: e.about }; }), 'co-op-events.ics'); this.setState({ sub: true }); }
+subLabel: s.sub ? 'Calendar file saved' : 'Add all to my calendar', subscribe: () => { saveIcs(E.map(e => { const t = timesOf(e.date.time) || []; return { uid: 'co-op-' + e.id, title: e.name, date: e.date.date, start: t[0], end: t[1], about: e.about }; }), 'co-op-events.ics'); this.setState({ sub: true }); }
 };
 }
 }
@@ -60,16 +60,15 @@ class Events extends Component {
     const { subscribe, subLabel, chips, list, empty, hasPhoto, ev, canRegister, register, registered, undo, infoOnly, people, noOne, signedUp, next } = vals;
     return (
       <div className="b-Events" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "1040px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
-          <Sidebar active={"home"} />{" "}
+          <Sidebar active={"calendar"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
                 <div>
-                  <p className="eyebrow">{"Winter 2027"}</p>
-                  <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Events"}</h1></div>{" "}
+                  <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Events"}</h1></div>{" "}
                 <button className="btn" onClick={subscribe}>{T(subLabel)}</button></div>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
                 {L(chips).map((c, $index) => (
@@ -77,7 +76,7 @@ class Events extends Component {
                     <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
                 ))}</div>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "24px" }}>
-                <section aria-label="Upcoming" className="card" style={{ flex: "1 1 340px", minWidth: "0", padding: "8px 0" }}>
+                <section aria-label="Upcoming" className="card card-flush" style={{ flex: "1 1 340px", minWidth: "0", padding: "8px 0" }}>
                   {L(list).map((e, $index) => (
                     <React.Fragment key={$index}>
                       <button onClick={e?.pick} aria-current={A(e?.cur)} style={{ display: "flex", alignItems: "center", gap: "16px", width: "100%", padding: "14px 24px", border: "none", background: `${T(e?.bg)}`, font: "inherit", color: "#171a33", textAlign: "left", cursor: "pointer" }}>
@@ -92,13 +91,12 @@ class Events extends Component {
                   ))}{" "}
                   {empty ? (<>
                     <p className="muted" style={{ padding: "24px" }}>{"Nothing in this group yet."}</p></>) : null}</section>{" "}
-                <section aria-label="Event details" className="card" style={{ flex: "2 1 460px", minWidth: "0", padding: "0", overflow: "hidden" }}>
+                <section aria-label="Event details" className="card card-flush" style={{ flex: "2 1 460px", minWidth: "0", padding: "0", overflow: "hidden" }}>
                   {hasPhoto ? (<>
                     <img src={P("img/popcorn.jpg")} alt="Cups of popcorn" style={{ display: "block", width: "100%", height: "220px", objectFit: "cover" }} /></>) : null}{" "}
                   <div style={{ padding: "28px 32px 32px" }}>
-                    <p className="eyebrow">{T(ev?.tag)}</p>{" "}
-                    <h2 style={{ marginTop: "8px", fontSize: "26px", letterSpacing: "-0.015em" }}>{T(ev?.name)}</h2>{" "}
-                    <p style={{ marginTop: "8px", fontSize: "16px", color: "#374151" }}>{T(ev?.long)}</p>{" "}
+                    <h2 style={{ fontSize: "24px", letterSpacing: "-0.015em" }}>{T(ev?.name)}</h2>{" "}
+                    <p style={{ marginTop: "8px", fontSize: "16px", color: "#374151" }}>{T(ev?.long)}{" · "}{T(ev?.tag)}</p>{" "}
                     <p style={{ marginTop: "16px", maxWidth: "560px", fontSize: "15px", lineHeight: "1.6", color: "#374151" }}>{T(ev?.about)}</p>{" "}
                     {canRegister ? (<>
                       <div style={{ marginTop: "24px", padding: "20px", borderRadius: "12px", background: "#f3f4f7" }}>

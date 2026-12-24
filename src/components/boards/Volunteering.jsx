@@ -10,11 +10,13 @@ import { calFor } from '@/lib/shift-calendar';
 import { FALL, isoOf, myShifts, openShifts, signUp, toggleOffer } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
+import { Icon, ICONS, SegmentedToggle } from '@/components/ui';
+import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { calMenu: null, calMonth: null, pickEv: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false };
+this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false };
 }
 renderVals() {
 const s = this.state;
@@ -34,6 +36,7 @@ const mi = s.calMonth == null ? 0 : Math.max(0, Math.min(3, s.calMonth));
 const [cy, cm] = months[mi];
 const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: m.when.split('·')[1].trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
 const first = new Date(cy, cm, 1), last = new Date(cy, cm + 1, 0).getDate();
+const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const cells = [];
 let lead = (first.getDay() + 6) % 7; if (lead > 4) lead = 0;
 for (let k = 0; k < lead; k++) cells.push({ num: '', bg: 'transparent', numColor: '#555b6c', events: [] });
@@ -41,23 +44,24 @@ for (let dd = 1; dd <= last; dd++) {
 const wd = new Date(cy, cm, dd).getDay(); if (wd === 0 || wd === 6) continue;
 const iso = cy + '-' + String(cm + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
 const list = evs.filter(e => e.iso === iso).sort((x, y) => (x.mine === y.mine ? 0 : x.mine ? -1 : 1));
-cells.push({ num: String(dd), bg: '#ffffff', numColor: '#171a33', events: list.map(e => ({ label: (e.mine ? '' : 'Open · ') + e.role, title: e.role + ', ' + e.time, border: e.mine ? '1px solid #5266eb' : '1.5px dashed #c28a1f', bg: e.mine ? '#5266eb' : '#fff8ec', color: e.mine ? '#ffffff' : '#7a4f00', pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })) });
+cells.push({ key: iso, num: String(dd), dots: list.map(e => e.mine ? '#5266eb' : '#c28a1f'), dayLabel: MN[cm] + ' ' + dd + ', ' + (list.length ? list.map(e => (e.mine ? 'your shift: ' : 'open: ') + e.role).join(', ') : 'no shifts'), pickDay: () => this.setState({ day: iso, pickEv: null, calMonth: mi }), bg: '#ffffff', numColor: '#171a33', events: list.map(e => ({ label: (e.mine ? '' : 'Open · ') + e.role, title: e.role + ', ' + e.time, border: e.mine ? '1px solid #5266eb' : '1.5px dashed #c28a1f', bg: e.mine ? '#5266eb' : '#fff8ec', color: e.mine ? '#ffffff' : '#7a4f00', pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })) });
 }
 const pe = evs.find(e => e.key === s.pickEv);
-const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const day = shownDay(s.day, cy, cm, '', evs.map(e => e.iso));
 return {
-monthLabel: MN[cm] + ' ' + cy, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], cells,
-prevMonth: () => this.setState({ calMonth: Math.max(0, mi - 1), pickEv: null }), nextMonth: () => this.setState({ calMonth: Math.min(3, mi + 1), pickEv: null }),
+monthLabel: MN[cm] + ' ' + cy, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], cells, day, dayTitle: new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+dayItems: evs.filter(e => e.iso === day).sort((x, y) => y.mine - x.mine).map(e => ({ label: e.role, sub: (e.mine ? e.who + ' · ' : 'Open · ') + e.time, dot: e.mine ? '#5266eb' : '#c28a1f', on: s.pickEv === e.key, pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })),
+prevMonth: () => this.setState({ calMonth: Math.max(0, mi - 1), day: null, pickEv: null }), nextMonth: () => this.setState({ calMonth: Math.min(3, mi + 1), day: null, pickEv: null }),
 hasPicked: !!pe, closePick: () => this.setState({ pickEv: null }),
 picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && (add(pe.o, 'Daniel'), this.setState({ pickEv: 'ma' + pe.o.id })), forB: () => pe.o && (add(pe.o, 'Rachel'), this.setState({ pickEv: 'ma' + pe.o.id })) } : { role: '', time: '', date: '', status: '', isOpen: false },
-terms: [['fall', 'Fall 2026'], ['spring', 'Spring 2027']].map(([k, label]) => ({ label, on: s.term === k ? 'true' : 'false', bg: s.term === k ? '#ffffff' : 'transparent', shadow: s.term === k ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: k, calMonth: null, pickEv: null }) })),
+terms: [['fall', 'Fall 2026'], ['spring', 'Spring 2027']].map(([k, label]) => ({ label, on: s.term === k ? 'true' : 'false', bg: s.term === k ? '#ffffff' : 'transparent', shadow: s.term === k ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: k, calMonth: null, day: null, pickEv: null }) })),
 total: fmt(total), totalWord: isFall ? 'completed' : 'signed up',
 donePct: isFall ? Math.min(100, total / 18 * 100) + '%' : '0%',
 upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
 parentAHrs: fmt(sum('Daniel')) + ' hrs', parentBHrs: fmt(sum('Rachel')) + ' hrs',
 mine: mine.map(m => ({ ...m, canEdit: !isFall, done: isFall,
-  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added ✓' : 'Calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
-  swapLabel: offered[m.id] ? 'Offered ✓' : 'Swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
+  ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
+  swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
   asking: s.ask === o.id, idle: s.ask !== o.id,
@@ -75,10 +79,10 @@ feeCount: bill(d).feeCount
 export default class Volunteering extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount } = vals;
+    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "2180px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"volunteering"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
@@ -86,13 +90,9 @@ export default class Volunteering extends Component {
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "24px" }}>
                 <div>
-                  <p className="eyebrow">{"Parent Participation Commitment"}</p>
-                  <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Volunteering"}</h1></div>{" "}
-                <div role="group" aria-label="Semester" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
-                  {L(terms).map((tm, $index) => (
-                    <React.Fragment key={$index}>
-                      <button onClick={tm?.pick} aria-pressed={A(tm?.on)} style={{ minHeight: "40px", padding: "0 16px", border: "none", borderRadius: "10px", background: `${T(tm?.bg)}`, boxShadow: `${T(tm?.shadow)}`, font: "500 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(tm?.label)}</button></React.Fragment>
-                  ))}</div></div>{" "}
+                  <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Volunteering"}</h1>
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Your Parent Participation Commitment for the semester."}</p></div>{" "}
+                <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} /></div>{" "}
               <section aria-label="Hours" className="card" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
@@ -100,12 +100,12 @@ export default class Volunteering extends Component {
                   <div role="img" aria-label="Hours completed and signed up" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
                     <div style={{ width: `${T(donePct)}`, background: "#5266eb" }}></div>
                     <div style={{ width: `${T(upPct)}`, background: "#b9c1f6" }}></div></div>{" "}
-                  <div style={{ display: "flex", gap: "20px", marginTop: "12px", fontSize: "13px", color: "#5b6472" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px", marginTop: "12px", fontSize: "13px", color: "#4d5564" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#5266eb" }}></span>{"Completed"}</span>{" "}
                     <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#b9c1f6" }}></span>{"Signed up"}</span>{" "}
-                    <span>{"12 hrs per track · 18 for both"}</span></div></div>{" "}
+                    <span>{"12 hours for one track, 18 for both"}</span></div></div>{" "}
                 <div style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{"Daniel"}</p>
@@ -113,46 +113,10 @@ export default class Volunteering extends Component {
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{"Rachel"}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentBHrs)}</p></div></div></section>{" "}
-              <section aria-label="Shift calendar" className="card" style={{ marginTop: "24px" }}>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
-                  <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{T(monthLabel)}</h2>{" "}
-                  <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#4d5564" }}>
-                      <span style={{ width: "12px", height: "12px", borderRadius: "4px", background: "#5266eb" }}></span>{"Your shifts"}</span>{" "}
-                    <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#4d5564" }}>
-                      <span style={{ width: "12px", height: "12px", borderRadius: "4px", border: "1.5px dashed #c28a1f", boxSizing: "border-box" }}></span>{"Open shifts"}</span>{" "}
-                    <span style={{ display: "flex", gap: "6px" }}>
-                      <button className="btn" onClick={prevMonth} aria-label="Previous month" style={{ minHeight: "36px", width: "36px", padding: "0" }}>{"‹"}</button>
-                      <button className="btn" onClick={nextMonth} aria-label="Next month" style={{ minHeight: "36px", width: "36px", padding: "0" }}>{"›"}</button></span></div></div>{" "}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "6px", marginTop: "16px" }}>
-                  {L(dow).map((w, $index) => (
-                    <React.Fragment key={$index}>
-                      <span style={{ padding: "0 4px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{T(w)}</span></React.Fragment>
-                  ))}{" "}
-                  {L(cells).map((c, $index) => (
-                    <React.Fragment key={$index}>
-                      <div style={{ minHeight: "84px", padding: "6px", borderRadius: "10px", background: `${T(c?.bg)}`, border: "1px solid #eceef2", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
-                        <span style={{ fontSize: "12px", fontWeight: "600", color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>{" "}
-                        {L(c?.events).map((e, $index) => (
-                          <React.Fragment key={$index}>
-                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", padding: "3px 6px", borderRadius: "6px", border: `${T(e?.border)}`, background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: "600 11px/1.3 Inter, sans-serif", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}>{T(e?.label)}</button></React.Fragment>
-                        ))}</div></React.Fragment>
-                  ))}</div>{" "}
-                {hasPicked ? (<>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", marginTop: "14px", padding: "14px 16px", borderRadius: "12px", background: "#f3f4f7" }}>
-                    <span style={{ flex: "1 1 260px", fontSize: "14px" }}>
-                      <strong>{T(picked?.role)}</strong>{" · "}{T(picked?.date)}{" · "}{T(picked?.time)}
-                      <span className="muted">{" · "}{T(picked?.status)}</span></span>{" "}
-                    {picked?.isOpen ? (<>
-                      <span style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                        <span className="muted" style={{ fontSize: "14px" }}>{"Sign up:"}</span>
-                        <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{"Daniel"}</button>
-                        <button className="btn btn-primary" onClick={picked?.forB} style={{ minHeight: "38px" }}>{"Rachel"}</button></span></>) : null}{" "}
-                    <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "38px" }}>{"✕"}</button></div></>) : null}</section>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "24px" }}>
                 <div style={{ flex: "2 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                   <section aria-label="Your shifts" className="card">
-                    <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Your shifts"}</h2>{" "}
+                    <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Your shifts"}</h2>{" "}
                     <div style={{ marginTop: "12px" }}>
                       {L(mine).map((s, $index) => (
                         <React.Fragment key={$index}>
@@ -169,7 +133,7 @@ export default class Volunteering extends Component {
                                 {s?.calMenu ? (<>
                                   <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
                                     <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Add to your calendar"}</span>{" "}
-                                    <DcLink role="menuitem" href={R(s?.gcal)} target="_blank" rel="noopener" onClick={s?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar ↗"}</DcLink>{" "}
+                                    <DcLink role="menuitem" href={R(s?.gcal)} target="_blank" rel="noopener" onClick={s?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                                     <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                                     <button role="menuitem" onClick={s?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
                               <button className="btn" onClick={s?.swap}>{T(s?.swapLabel)}</button></>) : null}{" "}
@@ -178,9 +142,9 @@ export default class Volunteering extends Component {
                       ))}</div></section>{" "}
                   <section aria-label="Open shifts" className="card">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px" }}>
-                      <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Open shifts"}</h2>{" "}
+                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Open shifts"}</h2>{" "}
                       <span className="muted" style={{ fontSize: "14px" }}>{T(openCount)}</span></div>{" "}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "20px 0 8px" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "16px 0" }}>
                       {L(chips).map((c, $index) => (
                         <React.Fragment key={$index}>
                           <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
@@ -197,7 +161,7 @@ export default class Volunteering extends Component {
                               <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
                               <button className="btn btn-primary" onClick={o?.forDaniel}>{"Daniel"}</button>
                               <button className="btn btn-primary" onClick={o?.forRachel}>{"Rachel"}</button>
-                              <button className="btn" onClick={o?.cancel} aria-label="Cancel">{"✕"}</button></span></>) : null}{" "}
+                              <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
                           {o?.idle ? (<>
                             <button className="btn btn-primary" onClick={o?.ask}>{"Sign up"}</button></>) : null}</div></React.Fragment>
                     ))}{" "}
@@ -235,7 +199,45 @@ export default class Volunteering extends Component {
                       <li>{"Sign in at the coordinator desk to get credit."}</li>{" "}
                       <li>{"15+ min late: make up one equal shift."}</li>{" "}
                       <li>{"Missed: make it up, plus one extra shift."}</li></ul>{" "}
-                    {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account →" : " make-up fees on your account →"}</DcLink> : null}</section></div></div></main></div></div></div>
+                    {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account" : " make-up fees on your account"}</DcLink> : null}</section></div></div>{" "}
+              <section aria-label="Shift calendar" className="card" style={{ marginTop: "24px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+                  <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{T(monthLabel)}</h2>{" "}
+                  <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#4d5564" }}>
+                      <span style={{ width: "12px", height: "12px", borderRadius: "4px", background: "#5266eb" }}></span>{"Your shifts"}</span>{" "}
+                    <span style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#4d5564" }}>
+                      <span style={{ width: "12px", height: "12px", borderRadius: "4px", border: "1.5px dashed #c28a1f", boxSizing: "border-box" }}></span>{"Open shifts"}</span>{" "}
+                    <span style={{ display: "flex", gap: "6px" }}>
+                      <button className="btn" onClick={prevMonth} aria-label="Previous month" style={{ minHeight: "36px", width: "36px", padding: "0" }}><Icon d={ICONS.left} size={18} /></button>
+                      <button className="btn" onClick={nextMonth} aria-label="Next month" style={{ minHeight: "36px", width: "36px", padding: "0" }}><Icon d={ICONS.right} size={18} /></button></span></div></div>{" "}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "6px", marginTop: "16px" }}>
+                  {L(dow).map((w, $index) => (
+                    <React.Fragment key={$index}>
+                      <span style={{ padding: "0 4px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{T(w)}</span></React.Fragment>
+                  ))}{" "}
+                  {L(cells).map((c, $index) => (
+                    <React.Fragment key={$index}>
+                      <div className="cal-cell" style={{ minHeight: "84px", padding: "6px", borderRadius: "10px", background: `${T(c?.bg)}`, border: "1px solid #eceef2", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
+                        {c.key ? <DayButton num={c.num} dots={c.dots} label={c.dayLabel} picked={c.key === day} pick={c.pickDay} /> : null}
+                        <span style={{ fontSize: "12px", fontWeight: "600", color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>{" "}
+                        {L(c?.events).map((e, $index) => (
+                          <React.Fragment key={$index}>
+                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", minHeight: "24px", padding: "4px 6px", borderRadius: "6px", border: `${T(e?.border)}`, background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: "600 11px/1.3 Inter, sans-serif", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}>{T(e?.label)}</button></React.Fragment>
+                        ))}</div></React.Fragment>
+                  ))}</div>{" "}
+                <DayList title={dayTitle} items={dayItems} empty="No shifts this day." />
+                {hasPicked ? (<>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", marginTop: "14px", padding: "14px 16px", borderRadius: "12px", background: "#f3f4f7" }}>
+                    <span style={{ flex: "1 1 260px", fontSize: "14px" }}>
+                      <strong>{T(picked?.role)}</strong>{" · "}{T(picked?.date)}{" · "}{T(picked?.time)}
+                      <span className="muted">{" · "}{T(picked?.status)}</span></span>{" "}
+                    {picked?.isOpen ? (<>
+                      <span style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                        <span className="muted" style={{ fontSize: "14px" }}>{"Sign up:"}</span>
+                        <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{"Daniel"}</button>
+                        <button className="btn btn-primary" onClick={picked?.forB} style={{ minHeight: "38px" }}>{"Rachel"}</button></span></>) : null}{" "}
+                    <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "38px" }}><Icon d={ICONS.close} size={18} /></button></div></>) : null}</section></main></div></div></div>
       </div>
     );
   }

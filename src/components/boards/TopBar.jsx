@@ -55,7 +55,7 @@ export default class TopBar extends Component {
     const { q, onQ, searching, results, noResults, toggle, open, isOpen, actions, toggleBell, bellOpen, showBell, notes, unread, onEnter } = vals;
     return (
       <div className="b-TopBar" style={{ display: 'contents' }}>
-      <div ref={this.root} className="topbar" style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", padding: "0 40px", background: "#ffffff", borderBottom: "1px solid #e3e5eb", fontFamily: "Inter, system-ui, sans-serif", color: "#171a33" }}>
+      <header ref={this.root} className="topbar" style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", padding: "0 40px", background: "#ffffff", borderBottom: "1px solid #e3e5eb", fontFamily: "Inter, system-ui, sans-serif", color: "#171a33" }}>
         <span style={{ position: "relative", flex: "1 1 280px", maxWidth: "520px", display: "flex" }}>
           <label style={{ flex: "1", display: "flex", alignItems: "center", gap: "10px", height: "40px", padding: "0 12px", borderRadius: "10px", border: "1px solid #e3e5eb", background: "#ffffff" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7080" strokeWidth="2" aria-hidden="true">
@@ -63,8 +63,8 @@ export default class TopBar extends Component {
               <path d="m20 20-3.5-3.5" /></svg>{" "}
             <input aria-label="Search or jump to" placeholder="Search or jump to" value={T(q)} onChange={onQ} onKeyDown={onEnter} style={{ flex: "1", minWidth: "0", border: "none", outline: "none", font: "14px Inter, sans-serif", color: "#171a33" }} />{" "}
             <span className="keys" style={{ display: "flex", gap: "4px" }} aria-hidden="true">
-              <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#6b7080", display: "flex", alignItems: "center", justifyContent: "center" }}>{"⌘"}</span>
-              <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#6b7080", display: "flex", alignItems: "center", justifyContent: "center" }}>{"K"}</span></span></label>{" "}
+              <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#5f6474", display: "flex", alignItems: "center", justifyContent: "center" }}>{"⌘"}</span>
+              <span style={{ minWidth: "20px", height: "20px", borderRadius: "5px", border: "1px solid #e3e5eb", fontSize: "11px", color: "#5f6474", display: "flex", alignItems: "center", justifyContent: "center" }}>{"K"}</span></span></label>{" "}
           {searching ? (<>
             <span role="listbox" style={{ position: "absolute", zIndex: "20", top: "48px", left: "0", right: "0", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
               {L(results).map((x, $index) => (
@@ -100,7 +100,7 @@ export default class TopBar extends Component {
                     <span style={{ display: "block", fontSize: "14px", fontWeight: "600" }}>{T(n?.title)}</span>
                     <span style={{ display: "block", marginTop: "2px", fontSize: "13px", color: "#555b6c" }}>{T(n?.sub)}</span></DcLink></React.Fragment>
               ))}</span></>) : null}</span>{" "}
-        <DcLink href={"/account"} aria-label="Account" style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8", textDecoration: "none" }}>{"DC"}</DcLink></div>
+        <DcLink href={"/account"} aria-label="Account" style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "600", color: "#3a47b8", textDecoration: "none" }}>{"DC"}</DcLink></header>
       </div>
     );
   }

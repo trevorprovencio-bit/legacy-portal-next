@@ -10,7 +10,7 @@
 
   --color-ink: #171a33;
   --color-ink-muted: #4d5564;
-  --color-ink-subtle: #6b7080;
+  --color-ink-subtle: #555b6c;
   --color-surface: #f3f4f7;
   --color-panel: #ffffff;
   --color-line: #e3e5eb;
@@ -23,7 +23,7 @@
   --color-brand-soft: #eef0fd;
   --color-plum: #2e2466;
 
-  --color-success: #0f8a6a;
+  --color-success: #0b6b52;
   --color-success-soft: #e3f5ec;
   --color-warning: #c28a1f;
   --color-warning-soft: #fdf3df;
@@ -43,14 +43,74 @@
 /* Sticky shell on wide screens: the sidebar and top bar stay put while the page scrolls. */
 @media (min-width: 900px) {
   .app-sidebar, .b-Admin aside[aria-label="Admin menu"] { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
-  .b-TopBar > div { position: sticky; top: 0; z-index: 50; }
+  .b-TopBar > header { position: sticky; top: 0; z-index: 50; }
 }
+
+/* Keyboard focus looks the same everywhere. Search boxes show it on the whole box. */
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+label:has(> input:not([type="checkbox"]):focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+label:has(> input:not([type="checkbox"]):focus-visible) > input[style*="outline"] { outline: none; }
+label:has(> .input:focus-visible) { outline: none; }
+.b-Admin aside[aria-label="Admin menu"] :focus-visible, .b-DocViewer header :focus-visible { outline-color: #ffffff; }
+::selection { background: #d5dafb; color: var(--color-ink); }
+input, textarea { caret-color: var(--color-brand); }
+main .line, main .muted { font-variant-numeric: tabular-nums; }
+
+/* One arrow for every dropdown, set in from the edge. Screens style themselves inline, hence !important. */
+select {
+  appearance: none; -webkit-appearance: none; text-overflow: ellipsis; padding-right: 40px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23555b6c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 14px center !important; background-size: 16px 16px !important;
+}
+
+/* A card's title sits clear of the first line under it. Titles with a sentence below keep their own spacing. */
+.card > h2:not(:has(+ p)) { margin-bottom: 14px; }
+.ic-back { margin-right: 6px; vertical-align: -3px; }
+.search { width: 260px; }
+.list-head { display: flex; gap: 16px; padding: 8px 0 12px; font-size: 13px; color: var(--color-ink-muted); }
+.b-Admin .live.still { animation: none; }
+.b-Admin .menu-button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; background: transparent; color: #ffffff; font: 500 14px var(--font-sans); cursor: pointer; }
+
+/* Phone versions of the month and week views (PhoneCalendar.tsx, Schedule.jsx). Hidden until the screen is small. */
+.cal-day, .cal-list, .day-view, .talk-back { display: none !important; }
+.cal-list h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.cal-list p { margin: 0; padding: 0 0 12px; font-size: 14px; color: var(--color-ink-muted); }
+.cal-list > button:not(.btn) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-top: 1px solid #eef0f3; background: transparent; color: var(--color-ink); font: 15px var(--font-sans); text-align: left; cursor: pointer; }
+.cal-list i, .cal-dots i { flex: none; border-radius: 50%; }
+.cal-list i { width: 10px; height: 10px; }
+.cal-list b { display: block; font-weight: 600; }
+.cal-list small { display: block; margin-top: 2px; font-size: 13px; color: var(--color-ink-muted); }
+.cal-dots { display: flex; gap: 3px; height: 6px; }
+.cal-dots i { width: 6px; height: 6px; }
+.day-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: #e6e8ee; }
+.day-tabs button { min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink); font: 500 15px var(--font-sans); cursor: pointer; }
+.day-tabs button[aria-pressed="true"] { background: #ffffff; font-weight: 600; box-shadow: 0 1px 2px rgba(23, 26, 51, 0.1); }
+.day-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 0; box-sizing: border-box; }
+.day-row + .day-row { border-top: 1px solid #eef0f3; }
+
 button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 
 /* Below 900px the menu folds away and the pages use the full width. The ported screens style
    themselves inline, so these rules need !important. */
 @media (min-width: 900px) {
   .menu-button { display: none; }
+}
+@media screen and (max-width: 899px) {
+  .week-view { display: none; }
+  .day-view { display: block !important; }
+  .list-head { display: none; }
+  .list-head + .line { border-top: 0; }
+  .row-actions { width: 100% !important; }
+  .row-actions:empty { display: none; }
+  .b-Messages .inbox { min-height: 0 !important; }
+  .b-Messages .inbox[data-open="false"] .talk, .b-Messages .inbox[data-open="true"] .threads { display: none !important; }
+  .b-Messages .talk-back { display: inline-flex !important; flex: none; width: 44px; padding: 0; }
+  .b-Messages .talk { min-height: 60vh; }
+  .b-Messages .talk-head { padding: 14px 16px !important; }
+  .pay-main { display: contents !important; }
+  .pay-main > section, .pay-sum { flex: 1 1 100% !important; order: 1; }
+  .pay-sum { order: 2; }
+  .pay-main > .pay-split { order: 3; }
 }
 @media (max-width: 899px) {
   :has(> .app-sidebar) { align-content: flex-start; }
@@ -59,8 +119,9 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Promos .sec > div[style*="grid-template"] { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; }
   .app-sidebar { width: 100% !important; min-height: 0 !important; padding: 8px 12px !important; border-right: 0 !important; }
   .app-menu[data-open="false"] { display: none; }
-  .b-Admin aside[aria-label="Admin menu"] { flex: 1 1 100% !important; }
-  main { padding: 24px 16px 96px !important; }
+  .b-Admin aside[aria-label="Admin menu"] { flex: 1 1 100% !important; padding: 8px 12px !important; }
+  .b-Admin > div { align-content: flex-start; }
+  main:not(.phone-main) { padding: 24px 16px 96px !important; }
   main .stack { grid-template-columns: minmax(0, 1fr) !important; }
   main .two { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   main aside { position: static !important; }
@@ -73,8 +134,22 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Messages .threads { flex-basis: 100% !important; max-width: none !important; border-right: 0 !important; }
   .b-Schedule main > div:first-child { gap: 16px !important; }
 }
+@media (max-width: 639px) {
+  .cal-cell { min-height: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+  .cal-cell > :not(.cal-day) { display: none !important; }
+  .cal-day { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--color-ink); font: 500 15px var(--font-sans); cursor: pointer; }
+  .cal-day[data-faded] { color: var(--color-ink-subtle); }
+  .cal-day[data-today] { color: var(--color-brand-ink); font-weight: 700; }
+  .cal-day[aria-pressed="true"] { background: var(--color-brand-soft); box-shadow: inset 0 0 0 2px var(--color-brand); }
+  .cal-list { display: block !important; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line); }
+  .search { width: 100%; }
+  .row-actions > .btn { flex: 1; }
+  .pay-actions { width: 100%; }
+}
 @media (max-width: 479px) {
-  main .card { padding-left: 18px !important; padding-right: 18px !important; }
+  .b-Main .grade { display: none; }
+  .b-Main .when { width: 72px !important; }
+  main .card:not(.card-flush) { padding-left: 18px !important; padding-right: 18px !important; }
   main .two { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
@@ -90,4 +165,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 
 @media print {
   .app-sidebar, .b-TopBar, .screens-button, .screens-panel { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

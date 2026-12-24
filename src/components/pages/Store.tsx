@@ -2,7 +2,7 @@
 // Spirit wear store (sample). Opens from the menu until a real store address is set in Admin.
 import { useState } from 'react';
 import { useShared } from '@/components/Saved';
-import { Button, ButtonLink, Card } from '@/components/ui';
+import { Button, ButtonLink, Card, Icon, ICONS } from '@/components/ui';
 import { money } from '@/lib/family-bill';
 import { newId, type Shared } from '@/lib/shared';
 import { share } from '@/lib/store';
@@ -36,7 +36,7 @@ export default function Store() {
     setPlaced(money(total)); setCart([]);
   };
   return (
-    <Shell active="home" eyebrow="Spirit wear" title="Cedar Grove store" sub="Shirts, hoodies and more. Orders are added to your balance and handed out at the front desk.">
+    <Shell active="none" title="Cedar Grove spirit wear" sub="Shirts, hoodies and more. Orders are added to your balance and handed out at the front desk.">
       <div className="flex flex-wrap items-start gap-6">
         <div className="grid min-w-0 flex-[2_1_520px] grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
           {ITEMS.map((x) => { const sz = size[x.id] ?? x.sizes[Math.min(1, x.sizes.length - 1)]; return (
@@ -56,9 +56,9 @@ export default function Store() {
           {cart.map((l) => (
             <div key={l.id + l.size} className="flex items-center gap-3 border-0 border-b border-solid border-line py-3 text-sm">
               <span className="min-w-0 flex-1"><span className="block font-medium">{item(l.id).name}</span><span className="block text-ink-muted">{l.size} · {money(item(l.id).price * l.qty)}</span></span>
-              <Button size="sm" aria-label={'One less ' + item(l.id).name} onClick={() => add(l.id, l.size, -1)}>−</Button>
+              <Button size="sm" aria-label={'One less ' + item(l.id).name} onClick={() => add(l.id, l.size, -1)}><Icon d={ICONS.minus} size={16} /></Button>
               <span aria-label="Quantity">{l.qty}</span>
-              <Button size="sm" aria-label={'One more ' + item(l.id).name} onClick={() => add(l.id, l.size, 1)}>+</Button>
+              <Button size="sm" aria-label={'One more ' + item(l.id).name} onClick={() => add(l.id, l.size, 1)}><Icon d={ICONS.plus} size={16} /></Button>
             </div>
           ))}
           {cart.length > 0 && <>

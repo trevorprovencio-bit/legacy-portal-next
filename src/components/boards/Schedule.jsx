@@ -15,9 +15,10 @@ import { isoOf, myShifts } from '@/lib/shifts';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
+import { SegmentedToggle } from '@/components/ui';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { term: p.query.term === 'spring' ? 1 : 0, cal: false }; }
+constructor(p) { super(p); this.state = { term: p.query.term === 'spring' ? 1 : 0, cal: false, day: null }; }
 renderVals() {
 const s = this.state;
 const kid = kidOf(this.shared), spring = s.term === 1;
@@ -38,11 +39,12 @@ return { uid: 'class-' + kid.name.toLowerCase() + (spring ? '-s' : '-f') + c.day
 this.setState({ cal: true });
 };
 const nextShift = myShifts(this.shared).find(m => isoOf(m.mon, m.day) > '2026-12-15');
-return { rows, kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
+const day = s.day ?? (spring ? 0 : 1);
+return { rows, day, dayTabs: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'].map((name, i) => ({ name, on: i === day, pick: () => this.setState({ day: i }) })), kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
 shiftNote: 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
-terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false }) })),
+terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false, day: null }) })),
 noClasses: !slots.length, isSpring: spring,
-calLabel: s.cal ? 'Calendar file saved ✓' : 'Add to my calendar', addCal,
+calLabel: s.cal ? 'Calendar file saved' : 'Add to my calendar', addCal,
 print: () => window.print()
 };
 }
@@ -51,10 +53,10 @@ print: () => window.print()
 class Schedule extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows } = vals;
+    const { terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows, day, dayTabs } = vals;
     return (
       <div className="b-Schedule" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "950px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"schedule"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
@@ -62,32 +64,42 @@ class Schedule extends Component {
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "24px" }}>
                 <div>
-                  <p className="eyebrow">{eyebrow}</p>{" "}
-                  <h1 style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{kid + "'s week"}</h1></div>{" "}
+                  <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{kid + "'s week"}</h1>
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{eyebrow}</p></div>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <KidSwitch />{" "}
-                  <div role="group" aria-label="Semester" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
-                    {L(terms).map((tm, $index) => (
-                      <React.Fragment key={$index}>
-                        <button onClick={tm?.pick} aria-pressed={A(tm?.on)} style={{ minHeight: "40px", padding: "0 16px", border: "none", borderRadius: "10px", background: `${T(tm?.bg)}`, boxShadow: `${T(tm?.shadow)}`, font: "500 14px Inter, sans-serif", color: "#171a33", cursor: "pointer" }}>{T(tm?.label)}</button></React.Fragment>
-                    ))}</div>{" "}
+                  <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />{" "}
                   {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
-                  <h2 style={{ fontSize: "20px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
+                  <h2 style={{ fontSize: "18px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
                   <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{isSpring ? "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
                   <DcLink href={"/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "28px 0 16px" }}>
-                  {today ? <><span style={{ display: "inline-flex", alignItems: "center", gap: "8px", height: "32px", padding: "0 12px", borderRadius: "999px", background: "#eef0fd", color: "#5266eb", fontSize: "13px", fontWeight: "600" }}>{"Today is Tuesday"}</span>{" "}
+                  {today ? <><span style={{ display: "inline-flex", alignItems: "center", gap: "8px", height: "32px", padding: "0 12px", borderRadius: "999px", background: "#eef0fd", color: "#3a47b8", fontSize: "13px", fontWeight: "600" }}>{"Today is Tuesday"}</span>{" "}
                   <span className="muted" style={{ fontSize: "14px" }}>{shiftNote}</span></> : null}</div>{" "}
-                <div className="card" style={{ padding: "0", overflowX: "auto" }}>
+                <div className="day-view">
+                  <div role="group" aria-label="Day" className="day-tabs">
+                    {dayTabs.map((t) => <button key={t.name} type="button" aria-pressed={t.on} aria-label={t.name} onClick={t.pick}>{t.name.slice(0, 3)}</button>)}</div>
+                  <div className="card" style={{ marginTop: "12px", padding: "4px 20px" }}>
+                    {rows.map((r) => { const c = r.cells[day]; return (
+                      <div key={r.period} className="day-row">
+                        <div style={{ width: "92px", flex: "none" }}>
+                          <p style={{ fontSize: "14px", fontWeight: "600" }}>{r.period}</p>
+                          <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{r.time}</p></div>
+                        {c.isClass ? <DcLink href={R(c.href) || "/registration"} style={{ flex: "1", minWidth: "0", color: "#171a33", textDecoration: "none" }}>
+                          <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{c.name}</span>
+                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{c.meta}</span></DcLink>
+                        : c.isLunch ? <DcLink href={"/lunch"} className="link">{"Order lunch"}</DcLink>
+                        : <span className="muted" style={{ fontSize: "14px" }}>{"Free period"}</span>}</div>); })}</div></div>{" "}
+                <div className="card week-view" style={{ padding: "0", overflowX: "auto" }}>
                   <div style={{ minWidth: "820px" }}>
                     <div style={{ display: "grid", gridTemplateColumns: "136px repeat(4, minmax(0, 1fr))", borderBottom: "1px solid #eef0f3" }}>
                       <div style={{ padding: "18px 20px" }} className="eyebrow">{"Period"}</div>{" "}
                       <div style={{ padding: "18px 16px", fontSize: "15px", fontWeight: "600" }}>{"Monday"}</div>{" "}
-                      <div style={{ padding: "18px 16px", fontSize: "15px", fontWeight: "600", color: today ? "#5266eb" : "#171a33", background: today ? "#f5f6fe" : "transparent" }}>{"Tuesday"}</div>{" "}
+                      <div style={{ padding: "18px 16px", fontSize: "15px", fontWeight: "600", color: today ? "#3a47b8" : "#171a33", background: today ? "#f5f6fe" : "transparent" }}>{"Tuesday"}</div>{" "}
                       <div style={{ padding: "18px 16px", fontSize: "15px", fontWeight: "600" }}>{"Wednesday"}</div>{" "}
                       <div style={{ padding: "18px 16px", fontSize: "15px", fontWeight: "600" }}>{"Thursday"}</div></div>{" "}
                     {L(rows).map((r, $index) => (
@@ -100,7 +112,7 @@ class Schedule extends Component {
                             <React.Fragment key={$index}>
                               <div style={{ padding: "8px", background: `${T(c?.bg)}` }}>
                                 {c?.free ? (<>
-                                  <div style={{ minHeight: "60px", borderRadius: "12px", border: "1px dashed #e0e3e8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", color: "#6b7280" }}>{"Free period"}</div></>) : null}{" "}
+                                  <div style={{ minHeight: "60px", borderRadius: "12px", border: "1px dashed #e0e3e8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", color: "#5f6474" }}>{"Free period"}</div></>) : null}{" "}
                                 {c?.isClass ? (<>
                                   <DcLink href={R(c?.href) || "/registration"} style={{ display: "block", minHeight: "60px", boxSizing: "border-box", padding: "12px 14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e3e5eb", textDecoration: "none", color: "#171a33" }}>
                                     <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(c?.name)}</span>

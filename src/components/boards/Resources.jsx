@@ -32,7 +32,7 @@ export default class Resources extends Component {
     const { groups, none, q, onQ } = vals;
     return (
       <div className="b-Resources" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "940px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"resources"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
@@ -59,7 +59,7 @@ export default class Resources extends Component {
                 {L(groups).map((g, $index) => (
                   <React.Fragment key={$index}>
                     <section className="card">
-                      <p className="eyebrow" style={{ padding: "16px 0 8px" }}>{T(g?.title)}</p>{" "}
+                      <h2 style={{ fontSize: "18px" }}>{T(g?.title)}</h2>{" "}
                       {L(g?.items).map((i, $index) => (
                         <React.Fragment key={$index}>
                           <DcLink href={R(i?.href)} style={{ display: "flex", alignItems: "center", gap: "14px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>

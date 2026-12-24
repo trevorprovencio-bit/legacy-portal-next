@@ -20,7 +20,7 @@ const d = this.shared, b = bill(d), hours = hoursOf(myShifts(d));
 return {
 due: b.due > 0 ? money(b.due) : null, dueNote: b.feeCount ? 'Includes ' + b.feeCount + (b.feeCount === 1 ? ' make-up fee' : ' make-up fees') : 'See what it covers',
 hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', offered: !!(d.offered || {}).s1, swap: () => this.share(x => toggleOffer(x, 's1')),
-sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added ✓' : 'Calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
+sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to calendar', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
 kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => ({ time: c.start, name: c.name, href: c.lunch ? '/lunch' : classPath(c.name) }))
 };
 }
@@ -40,8 +40,8 @@ export default class MobileHome extends Component {
           <DcLink href={"/m/more"} aria-label="Account" style={{ width: "40px", height: "40px", borderRadius: "50%", background: "#f1f3f6", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600", color: "#171a33", textDecoration: "none" }}>{"DC"}</DcLink></header>{" "}
         <div style={{ padding: "24px 20px 32px", display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <p className="muted" style={{ fontSize: "14px" }}>{"Tuesday, Dec 15"}</p>
-            <h1 style={{ marginTop: "4px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Hi, Daniel"}</h1></div>{" "}
+            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Hi, Daniel"}</h1>
+            <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{"Tuesday, Dec 15"}</p></div>{" "}
           {due ? <DcLink href={"/m/pay"} className="card" style={{ display: "flex", alignItems: "center", gap: "14px", padding: "16px 18px", background: "#fff7e6", borderColor: "#f6e3b8", textDecoration: "none", color: "#171a33" }}>
             <span style={{ flex: "1" }}>
               <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{due}{" due"}</span>
@@ -49,9 +49,9 @@ export default class MobileHome extends Component {
             <span className="btn btn-primary" style={{ minHeight: "44px" }}>{"Pay"}</span></DcLink> : null}{" "}
           <section className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <p className="eyebrow">{"Today · " + kidName}</p>
+              <h2 style={{ fontSize: "18px" }}>{kidName + "'s classes today"}</h2>
               <DcLink href={"/m/schedule"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{"Week"}</DcLink></div>{" "}
-            <div style={{ margin: "10px 0 12px" }}><KidSwitch /></div>
+            <div style={{ margin: "14px 0 16px" }}><KidSwitch /></div>
             <div style={{ marginTop: "8px" }}>
               {today.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"No classes today."}</p>}
               {L(today).map((c, $index) => (
@@ -61,19 +61,19 @@ export default class MobileHome extends Component {
                     <span style={{ flex: "1", fontSize: "16px", fontWeight: "500" }}>{T(c?.name)}</span></DcLink></React.Fragment>
               ))}</div></section>{" "}
           <section className="card">
-            <p className="eyebrow">{"Next volunteer shift"}</p>{" "}
-            <p style={{ marginTop: "10px", fontSize: "20px", fontWeight: "700" }}>{"Lunch Monitor"}</p>{" "}
+            <h2 style={{ fontSize: "18px" }}>{"Next volunteer shift"}</h2>{" "}
+            <p style={{ marginTop: "10px", fontSize: "16px", fontWeight: "600" }}>{"Lunch Monitor"}</p>{" "}
             <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{"Wed, Jan 6 · 11:45 AM – 1:00 PM"}</p>{" "}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px", marginTop: "16px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", marginTop: "16px" }}>
               <span style={{ position: "relative", display: "flex", minWidth: "0" }}>
                 <button className="btn" onClick={sh?.calToggle} aria-haspopup="menu" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
                 {sh?.calMenu ? (<>
                   <span role="menu" style={{ position: "absolute", zIndex: "30", top: "calc(100% + 6px)", left: "0", width: "220px", padding: "6px", borderRadius: "14px", background: "#ffffff", border: "1px solid #e3e5eb", boxShadow: "0 12px 32px rgba(23,26,51,0.14)", display: "flex", flexDirection: "column" }}>
                     <span style={{ padding: "8px 10px 4px", fontSize: "12px", fontWeight: "600", color: "#555b6c" }}>{"Add to your calendar"}</span>{" "}
-                    <DcLink role="menuitem" href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar ↗"}</DcLink>{" "}
+                    <DcLink role="menuitem" href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                     <button role="menuitem" onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                     <button role="menuitem" onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-              <button onClick={swap} aria-pressed={offered} className="btn" style={{ flex: "1 1 0", boxSizing: "border-box", padding: "0 12px" }}>{offered ? "Offered ✓" : "Swap"}</button></div>{" "}
+              <button onClick={swap} aria-pressed={offered} className="btn" style={{ flex: "1 1 0", boxSizing: "border-box", padding: "0 12px" }}>{offered ? "Offered" : "Swap"}</button></div>{" "}
             {offered ? <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{"On the swap board. It stays yours until another parent takes it. Tap again to take it back."}</p> : null}{" "}
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
@@ -82,7 +82,7 @@ export default class MobileHome extends Component {
               <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
             <DcLink href={"/m/shift"} className="btn btn-primary" style={{ width: "100%", boxSizing: "border-box", marginTop: "16px" }}>{"Find a shift"}</DcLink></section>{" "}
           <DcLink href={"/classes"} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33" }}>
-            <p className="eyebrow">{"From teachers"}</p>{" "}
+            <h2 style={{ fontSize: "18px" }}>{"From teachers"}</h2>{" "}
             <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{"Marine Biology · Ms. Claire"}</p>{" "}
             <p style={{ marginTop: "4px", fontSize: "16px", fontWeight: "600" }}>{"Week 2 of our Penguin unit"}</p>{" "}
             <p className="muted" style={{ marginTop: "4px", fontSize: "15px", lineHeight: "1.5" }}>{"Weekly recaps and photos are on the class page."}</p></DcLink></div>{" "}

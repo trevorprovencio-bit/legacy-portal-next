@@ -30,7 +30,7 @@ export default class MobileMore extends Component {
       <div className="b-MobileMore" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
         <header style={{ display: "flex", alignItems: "center", gap: "12px", height: "64px", padding: "0 20px", background: "#ffffff", borderBottom: "1px solid #eef0f3" }}>
-          <span style={{ fontSize: "17px", fontWeight: "600" }}>{"More"}</span></header>{" "}
+          <h1 style={{ fontSize: "17px", fontWeight: "600" }}>{"More"}</h1></header>{" "}
         <div style={{ padding: "24px 20px 32px", display: "flex", flexDirection: "column", gap: "16px" }}>
           <section className="card" style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#3a47b8" }}>{"DC"}</span>{" "}
@@ -38,7 +38,7 @@ export default class MobileMore extends Component {
               <span style={{ display: "block", fontSize: "17px", fontWeight: "600" }}>{"Daniel Carter"}</span>
               <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{students}</span></span></section>{" "}
           <section className="card" style={{ padding: "4px 20px" }}>
-            <DcLink href={"/messages"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", borderTop: "1px solid #eef0f3", textDecoration: "none", color: "#171a33" }}>
+            <DcLink href={"/messages"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", textDecoration: "none", color: "#171a33" }}>
               <span style={{ flex: "1" }}>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{"Messages"}</span>
                 <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{msgNote}</span></span>
@@ -95,7 +95,7 @@ export default class MobileMore extends Component {
           <DcLink href={store} className="card" style={{ display: "block", textDecoration: "none", color: "#171a33", background: "#f7f7f9" }}>
             <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#3a47b8" }}>{"Spirit wear"}</span>
             <span style={{ display: "block", marginTop: "6px", fontSize: "15px", fontWeight: "500" }}>{"Cedar Grove shirts and hoodies"}</span>
-            <span style={{ display: "block", marginTop: "6px", fontSize: "14px", color: "#4555d9" }}>{"Shop the store ↗"}</span></DcLink>{" "}
+            <span style={{ display: "block", marginTop: "6px", fontSize: "14px", color: "#4555d9" }}>{"Shop the store"}</span></DcLink>{" "}
           <DcLink href={"/sign-in"} className="btn" style={{ boxSizing: "border-box", width: "100%" }}>{"Sign out"}</DcLink></div>{" "}
         <PhoneTabs active="more" /></div>
       </div>

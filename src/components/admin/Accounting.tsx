@@ -56,8 +56,8 @@ export default function Accounting({ flash }: { flash: Flash }) {
   return (
     <>
       <Title title="Accounting and invoices" sub="What families owe, what they've paid, and new invoices.">
-        <span className="flex flex-wrap gap-2">
-          <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>Export for spreadsheet</button>
+        <span className="flex flex-wrap gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
+          <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>Export spreadsheet</button>
           <button type="button" className="btn btn-primary" onClick={() => setDraft({ family: 'carter', what: '', amt: '', due: '2027-01-15' })}>New invoice</button>
         </span>
       </Title>
@@ -80,9 +80,10 @@ export default function Accounting({ flash }: { flash: Flash }) {
       )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Chips label="Status" options={(['All', 'Past due', 'Due', 'Paid'] as Filter[]).map((x) => [x, x])} value={filter} onChange={setFilter} />
-        <input className="input" aria-label="Search invoices" placeholder="Search invoices" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240, marginTop: 0 }} />
+        <input className="input search" aria-label="Search invoices" placeholder="Search invoices" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 0 }} />
       </div>
       <section className="card" style={{ paddingTop: 12, paddingBottom: 12 }} aria-label="Invoices">
+        {rows.length > 0 && <div className="list-head"><span className="flex-[1_1_240px]">Family</span><span className="w-32">Status</span><span className="w-24 text-right">Amount</span><span className="w-64" /></div>}
         {rows.map((x) => (
           <div key={x.id + x.family} className="line flex-wrap items-center">
             <span className="min-w-0 flex-[1_1_240px]">
@@ -91,7 +92,7 @@ export default function Accounting({ flash }: { flash: Flash }) {
             </span>
             <span className="w-32 text-sm"><Badge tone={TONE[x.status]}>{x.status}</Badge><span className="muted block text-[13px]">{x.paid ? 'Paid ' + shortDay(x.paid) : 'Due ' + shortDay(x.due)}</span></span>
             <span className="w-24 text-right font-medium">{money(x.amt)}</span>
-            <span className="flex w-64 justify-end gap-2">
+            <span className="row-actions flex w-64 justify-end gap-2">
               {x.status !== 'Paid' && <>
                 <button type="button" className="btn" onClick={() => remind(x)} disabled={x.reminded}>{x.reminded ? 'Reminded' : 'Remind'}</button>
                 <button type="button" className="btn" onClick={() => markPaid(x)}>Mark paid</button>

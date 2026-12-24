@@ -28,7 +28,7 @@ export default class MobilePay extends Component {
       <div className="b-MobilePay" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
         <header style={{ display: "flex", alignItems: "center", gap: "12px", height: "64px", padding: "0 20px", background: "#ffffff", borderBottom: "1px solid #eef0f3" }}>
-          <span style={{ fontSize: "17px", fontWeight: "600" }}>{"Payments"}</span></header>{" "}
+          <h1 style={{ fontSize: "17px", fontWeight: "600" }}>{"Payments"}</h1></header>{" "}
         <div style={{ padding: "24px 20px 32px", display: "flex", flexDirection: "column", gap: "16px" }}>
           {due ? (<>
             <section className="card" style={{ background: "#fff7e6", borderColor: "#f6e3b8" }}>
@@ -42,20 +42,20 @@ export default class MobilePay extends Component {
               <p style={{ marginTop: "4px", fontSize: "14px", color: "#1d4d2f" }}>{"Receipt #"}{done.receipt}{" is in your email. You're all caught up."}</p></section></>) : null}{" "}
           {clear ? <section className="card"><p style={{ fontSize: "18px", fontWeight: "600" }}>{"Nothing to pay right now"}</p></section> : null}{" "}
           {items.length ? <section className="card">
-            <p className="eyebrow">{"What it's for"}</p>{" "}
+            <h2 style={{ fontSize: "18px" }}>{"What it's for"}</h2>{" "}
             {items.map((x, i) => (
               <div className="line" key={i}>
                 <span>{x.label}</span>
                 <span>{x.amt}</span></div>
             ))}</section> : null}{" "}
           <section className="card">
-            <p className="eyebrow">{"History"}</p>{" "}
+            <h2 style={{ fontSize: "18px" }}>{"History"}</h2>{" "}
             {past.map((x, i) => (
               <div className="line" key={i}>
                 <span className="muted">{x.label}</span>
                 <span>{x.amt}</span></div>
             ))}{" "}
-            <div className="line" style={{ marginTop: "8px" }}>
+            <div className="line">
               <span className="muted">{"Nov 2 · Class fees"}</span>
               <span>{"$350.00"}</span></div>{" "}
             <div className="line">

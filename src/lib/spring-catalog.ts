@@ -41,7 +41,7 @@ export const regIsOpen = (d: Shared) => regSetup(d).open && regSetup(d).closes >
 export type Booked = SpringClass & { kid: string; when: string };
 export type Registration = { step: number; track: number; picks: Record<string, string[]>; read: boolean; contacts: boolean; charter: boolean; done: boolean; booked?: Booked[] };
 /** Each student starts with this fall's Tuesday classes. */
-const REG_START: Registration = { step: 0, track: 1, picks: { Lucy: ['t1', 't4', 't7', 't10', 't13'], Owen: ['t3', 't6', 't9', 't12', 't15'] }, read: true, contacts: true, charter: false, done: false };
+const REG_START: Registration = { step: 0, track: 1, picks: { Lucy: ['t1', 't4', 't7', 't10', 't13'], Owen: ['t3', 't6', 't9', 't12', 't15'] }, read: false, contacts: false, charter: false, done: false };
 export const regOf = (d: Shared): Registration => ({ ...REG_START, ...d.reg });
 export const tracksOf = (d: Shared): [string, string, number][] => [['12-hour track', 'One parent, about 1 shift a month', 0], ['18-hour track', 'Both tracks; most families pick this', 0], ['Buy out of shifts', 'Pay instead of volunteering', regSetup(d).buyout]];
 

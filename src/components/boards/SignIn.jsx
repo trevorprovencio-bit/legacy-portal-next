@@ -18,7 +18,7 @@ class SignIn extends Component {
     const { forgot, reset } = vals;
     return (
       <div className="b-SignIn" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "820px", background: "#f3f4f7", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 20px", boxSizing: "border-box" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 20px", boxSizing: "border-box" }}>
         <main className="card" style={{ width: "100%", maxWidth: "420px", padding: "40px" }}>
           <span style={{ width: "40px", height: "40px", borderRadius: "10px", background: "#171a33", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "700" }}>{"CG"}</span>{" "}
           <h1 style={{ marginTop: "24px", fontSize: "26px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Sign in to Cedar Grove Co-op"}</h1>{" "}
@@ -26,7 +26,7 @@ class SignIn extends Component {
           {forgot ? (<>
             <p style={{ marginTop: "24px", padding: "14px 16px", borderRadius: "12px", background: "#eef0fd", fontSize: "14px", color: "#2f3aa0" }}>{"We sent a reset link to your email. It works for 30 minutes."}</p></>) : null}{" "}
           <DcLink href={"/"} className="btn" style={{ width: "100%", minHeight: "52px", marginTop: "24px", fontSize: "15px", fontWeight: "600", borderColor: "#c9ced8", textDecoration: "none" }}>{"Continue with Google"}</DcLink>{" "}
-          <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px", fontSize: "13px", color: "#6b7080" }}>
+          <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "20px", fontSize: "13px", color: "#5f6474" }}>
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span>{"or use your email"}
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span></div>{" "}
           <form onSubmit={(e) => { e.preventDefault(); this.props.router.push("/"); }}>

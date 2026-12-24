@@ -34,8 +34,8 @@ export default class MobileSchedule extends Component {
         <header style={{ display: "flex", alignItems: "center", height: "64px", padding: "0 20px", background: "#ffffff", borderBottom: "1px solid #eef0f3" }}>
           <span style={{ fontSize: "17px", fontWeight: "600" }}>{"Schedule"}</span></header>{" "}
         <div style={{ padding: "24px 20px 32px" }}>
-          <p className="eyebrow">{"Fall 2026 · " + kidName}</p>{" "}
-          <h1 style={{ marginTop: "6px", fontSize: "26px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(dayName)}</h1>{" "}
+          <h1 style={{ fontSize: "26px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(dayName)}</h1>{" "}
+          <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Fall 2026 · " + kidName}</p>{" "}
           <div style={{ marginTop: "14px" }}><KidSwitch /></div>{" "}
           <div role="tablist" aria-label="Day" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "4px", marginTop: "16px", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>
             {L(days).map((d, $index) => (

@@ -7,6 +7,7 @@ import DcLink from '@/components/DcLink';
 import { pdf, saveBlob, zip } from '@/lib/files';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
+import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { kid: 'Lucy', period: 'new', fmt: 'pdf', email: true, inc: { syl: true, work: true, upd: true, photos: false, hours: true }, step: 'form', pct: 0 }; }
@@ -69,7 +70,7 @@ return {
 kid: s.kid, ct, total: { files: d.files, pages: d.pages }, hours: d.hours, hoursOn: s.inc.hours, classCount: n,
 kidLine: s.kid === 'Lucy' ? 'Lucy · 2nd grade' : 'Owen · 6th grade', periodRange: per[1], periodLabel: per[0] + ', ' + per[1],
 showForm: s.step === 'form', building: s.step === 'building', done: s.step === 'done', pct, stepText,
-kids: [['Lucy', 'L', '#5266eb'], ['Owen', 'O', '#0f8a6a']].map(([k, ini, dot]) => ({ label: k, ini, dot, on: s.kid === k ? 'true' : 'false', bg: s.kid === k ? '#ffffff' : 'transparent', shadow: s.kid === k ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: s.kid === k ? 600 : 500, pick: () => { clearInterval(this.timer); this.setState({ kid: k, step: 'form', pct: 0 }); } })),
+kids: [['Lucy', 'L', '#5266eb'], ['Owen', 'O', '#0b6b52']].map(([k, ini, dot]) => ({ label: k, ini, dot, on: s.kid === k ? 'true' : 'false', bg: s.kid === k ? '#ffffff' : 'transparent', shadow: s.kid === k ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: s.kid === k ? 600 : 500, pick: () => { clearInterval(this.timer); this.setState({ kid: k, step: 'form', pct: 0 }); } })),
 periods: ['new', 'month', 'sem'].map(k => ({ label: d.P[k][0], sub: d.P[k][1] + (k === 'new' ? ' · picks up after the Nov 14 packet' : ''), ...radio(s.period === k), pick: () => this.setState({ period: k }) })),
 parts: PARTS.map(([k, label, sub, c]) => ({ label, sub, count: s.inc[k] ? c + (c === 1 ? ' file' : ' files') : 'Off', ...box(s.inc[k]), pick: () => this.setState({ inc: { ...s.inc, [k]: !s.inc[k] } }) })),
 formats: [['pdf', 'One PDF', 'Easiest to send or print'], ['zip', 'ZIP folder', 'A file per class, originals kept']].map(([k, label, sub]) => ({ label, sub, ...radio(s.fmt === k), pick: () => this.setState({ fmt: k }) })),
@@ -90,13 +91,13 @@ export default class CharterPacket extends Component {
     const { kids, showForm, periods, parts, formats, emailOn, toggleEmail, emailBox, emailBorder, emailTick, ct, build, kid, total, building, stepText, pct, done, periodLabel, classCount, fileBg, fileExt, fileName, fileMeta, sent, download, reset, history, kidLine, periodRange, rows, hoursOn, hours, nothing, preview } = vals;
     return (
       <div className="b-CharterPacket" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "1320px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"resources"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              <DcLink href={"/resources"} style={{ fontSize: "14px", fontWeight: "500", textDecoration: "none" }}>{"← Resources"}</DcLink>{" "}
+              <DcLink href={"/resources"} style={{ fontSize: "14px", fontWeight: "500", textDecoration: "none" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Resources"}</DcLink>{" "}
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: "20px", marginTop: "16px" }}>
                 <div style={{ maxWidth: "600px" }}>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Charter packet"}</h1>
@@ -195,8 +196,8 @@ export default class CharterPacket extends Component {
                         <button onClick={preview} className="btn" style={{ minHeight: "48px" }}>{"Preview"}</button>{" "}
                         <button onClick={reset} className="btn" style={{ minHeight: "48px", borderColor: "transparent", color: "#4555d9" }}>{"Make another"}</button></div>{" "}
                       <p className="muted" style={{ marginTop: "20px", fontSize: "13px", lineHeight: "1.5" }}>{"Saved to past packets below. Next time, \"New since last packet\" picks up where this one ends."}</p></section></>) : null}{" "}
-                  <section className="card" style={{ padding: "20px 28px" }}>
-                    <p className="eyebrow" style={{ marginBottom: "4px" }}>{"Past packets"}</p>{" "}
+                  <section className="card">
+                    <h2 style={{ fontSize: "18px" }}>{"Past packets"}</h2>{" "}
                     {L(history).map((h, $index) => (
                       <React.Fragment key={$index}>
                         <div style={{ display: "flex", alignItems: "center", gap: "14px", minHeight: "60px", borderTop: "1px solid #eef0f3" }}>
@@ -206,7 +207,7 @@ export default class CharterPacket extends Component {
                           <button onClick={h?.download} className="btn" style={{ minHeight: "36px", padding: "0 14px", fontSize: "13px" }}>{"Download"}</button></div></React.Fragment>
                     ))}</section></div>{" "}
                 <aside className="card" aria-label="What's inside" style={{ position: "sticky", top: "88px", padding: "24px" }}>
-                  <p className="eyebrow">{"What's inside"}</p>{" "}
+                  <h2 style={{ fontSize: "18px" }}>{"What's inside"}</h2>{" "}
                   <p style={{ marginTop: "8px", fontSize: "32px", fontWeight: "500", letterSpacing: "-0.01em" }}>{T(total?.files)}{" "}
                     <span style={{ fontSize: "16px", fontWeight: "500", color: "#4d5564" }}>{"files"}</span></p>{" "}
                   <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{T(kidLine)}{" · "}{T(periodRange)}</p>{" "}

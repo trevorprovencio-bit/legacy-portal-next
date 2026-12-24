@@ -6,7 +6,7 @@ export type Kid = { name: string; grade: string; level: number; ini: string; dot
 export const GRADES = ['TK', 'Kindergarten', '1st grade', '2nd grade', '3rd grade', '4th grade', '5th grade', '6th grade', '7th grade', '8th grade'];
 /** TK is -1, kindergarten 0, 1st grade 1 and so on. */
 export const levelOf = (grade: string) => GRADES.indexOf(grade) - 1;
-const COLORS = [['#5266eb', '#e4e7fc', '#3a47b8'], ['#0f8a6a', '#dff3ec', '#0f6b52'], ['#7c4dcc', '#f1eafb', '#5e34a8'], ['#c28a1f', '#fdf3df', '#7a5310']];
+const COLORS = [['#5266eb', '#e4e7fc', '#3a47b8'], ['#0b6b52', '#dff3ec', '#0f6b52'], ['#7c4dcc', '#f1eafb', '#5e34a8'], ['#7a5310', '#fdf3df', '#7a5310']];
 
 /** Lucy, Owen, and any student an admin has approved since. */
 export function kidsOf(d: Shared): Kid[] {

@@ -11,7 +11,7 @@ import PhoneTabs from '@/components/shell/PhoneTabs';
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { picked: null, who: 'Daniel', done: null, filter: 0 }; }
 renderVals() {
-const fmt = (h) => String(h).replace('.25', '¼').replace('.5', '½').replace(/^0(?=.)/, '') + (h === 1 ? ' hr' : ' hrs');
+const fmt = (h) => String(h) + (h === 1 ? ' hr' : ' hrs');
 const list = POOL.map(o => ({ id: o.id, date: o.date, role: o.role, time: o.time, h: o.hrs, len: fmt(o.hrs) }));
 const added = this.shared.added || [], who = (x) => (added.find(a => a.src === x.id) || {}).who;
 const s = this.state;
@@ -46,7 +46,7 @@ export default class MobileShift extends Component {
           <DcLink href={"/m"} aria-label="Back" style={{ width: "44px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#171a33" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M15 18l-6-6 6-6" /></svg></DcLink>{" "}
-          <span style={{ fontSize: "17px", fontWeight: "600" }}>{"Find a shift"}</span></header>{" "}
+          <h1 style={{ fontSize: "17px", fontWeight: "600" }}>{"Find a shift"}</h1></header>{" "}
         <div style={{ padding: "20px" }}>
           {done ? (<>
             <div role="status" style={{ marginBottom: "16px", padding: "16px", borderRadius: "16px", background: "#e8f5ee", color: "#14532d" }}>
@@ -66,7 +66,7 @@ export default class MobileShift extends Component {
           {L(shifts).map((s, $index) => (
             <React.Fragment key={$index}>
               {s?.first ? (<>
-                <p className="eyebrow" style={{ margin: "20px 0 8px" }}>{T(s?.date)}</p></>) : null}{" "}
+                <h2 style={{ margin: "20px 0 8px", fontSize: "15px" }}>{T(s?.date)}</h2></>) : null}{" "}
               <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "14px 16px", marginBottom: "8px", borderRadius: "16px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
                 <div style={{ flex: "1", minWidth: "0" }}>
                   <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(s?.role)}</p>
@@ -74,15 +74,14 @@ export default class MobileShift extends Component {
                 {s?.open ? (<>
                   <button className="btn btn-primary" onClick={s?.pick} style={{ minHeight: "44px" }}>{"Sign up"}</button></>) : null}
                 {s?.mine ? (<>
-                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d6b3a", whiteSpace: "nowrap" }}>{T(s?.who)}{" ✓"}</span></>) : null}</div></React.Fragment>
+                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d6b3a", whiteSpace: "nowrap" }}>{T(s?.who)}</span></>) : null}</div></React.Fragment>
           ))}</div>{" "}
         <PhoneTabs active="shift" />{" "}
         {sheetOpen ? (<>
           <div style={{ position: "absolute", inset: "0", zIndex: 20, display: "flex", flexDirection: "column", justifyContent: "flex-end", background: "rgba(23,26,51,0.4)" }}>
             <div role="dialog" aria-label="Confirm sign-up" style={{ position: "sticky", bottom: "0", background: "#ffffff", borderRadius: "24px 24px 0 0", padding: "12px 24px 36px" }}>
               <div style={{ width: "40px", height: "4px", borderRadius: "2px", background: "#d5d9e0", margin: "0 auto 20px" }}></div>{" "}
-              <p className="eyebrow">{"Confirm sign-up"}</p>{" "}
-              <p style={{ marginTop: "10px", fontSize: "22px", fontWeight: "500", letterSpacing: "-0.01em" }}>{T(sel?.role)}</p>{" "}
+              <h2 style={{ fontSize: "22px", fontWeight: "500", letterSpacing: "-0.01em" }}>{T(sel?.role)}</h2>{" "}
               <p style={{ marginTop: "4px", fontSize: "15px", color: "#374151" }}>{T(sel?.date)}{" · "}{T(sel?.time)}</p>{" "}
               <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{T(sel?.len)}{" toward your 18 hours"}</p>{" "}
               <p style={{ margin: "20px 0 8px", fontSize: "14px", fontWeight: "600" }}>{"Who's volunteering?"}</p>{" "}

@@ -68,18 +68,19 @@ export default function Catalog({ flash }: { flash: Flash }) {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Chips label="Day" options={DAYS.map((x, i) => [i, x])} value={find ? -1 : day} onChange={(v) => { setDay(v); setQ(''); }} />
-        <input className="input" aria-label="Search classes" placeholder="Search classes or teachers" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 260, marginTop: 0 }} />
+        <input className="input search" aria-label="Search classes" placeholder="Search classes or teachers" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 0 }} />
       </div>
       <section className="card" style={{ paddingTop: 12, paddingBottom: 12 }} aria-label="Classes">
+        {shown.length > 0 && <div className="list-head"><span className="flex-[1_1_260px]">Class</span><span className="w-24">Seats</span><span className="w-20 text-right">Price</span><span className="w-40" /></div>}
         {shown.map((x) => (
-          <div key={x.id} className="line flex-wrap items-center" style={{ opacity: x.hidden ? 0.6 : 1 }}>
+          <div key={x.id} className="line flex-wrap items-center">
             <span className="min-w-0 flex-[1_1_260px]">
               <span className="block font-medium">{x.name} {x.hidden && <Badge tone="neutral">Hidden</Badge>}</span>
               <span className="muted block text-[13px]">{[find ? DAYS[x.day] : '', periodLabel(x.periods), x.teacher, gradeText(x)].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="muted w-24 text-sm">{seats(d, x)}</span>
             <span className="w-20 text-right">{money(x.price)}</span>
-            <span className="flex gap-2">
+            <span className="row-actions flex w-40 justify-end gap-2">
               <button type="button" className="btn" aria-label={'Edit ' + x.name} onClick={() => { setDraft({ ...x, spots: String(x.spots), price: String(x.price) }); window.scrollTo(0, 0); }}>Edit</button>
               <button type="button" className="btn" aria-label={(x.hidden ? 'Show ' : 'Hide ') + x.name} onClick={() => { change(list.map((o) => (o.id === x.id ? { ...o, hidden: !o.hidden } : o))); flash(x.hidden ? '“' + x.name + '” is back in Registration' : '“' + x.name + '” is hidden from parents'); }}>{x.hidden ? 'Show' : 'Hide'}</button>
             </span>

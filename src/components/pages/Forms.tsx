@@ -25,7 +25,7 @@ function Forms({ query }: { query: Record<string, string> }) {
     setSent(about); window.scrollTo(0, 0);
   };
   return (
-    <Shell active="resources" eyebrow="Forms" title={birthday ? 'Birthday package' : 'Scholarship application'} sub={birthday ? 'Celebrate on campus. The office confirms the date and adds the cost to your balance.' : 'Help with class fees for the spring semester. Only the office sees your answers.'}>
+    <Shell active="resources" title={birthday ? 'Birthday package' : 'Scholarship application'} sub={birthday ? 'Celebrate on campus. The office confirms the date and adds the cost to your balance.' : 'Help with class fees for the spring semester. Only the office sees your answers.'}>
       {sent ? (
         <Card className="max-w-[560px]">
           <h2 className="m-0 text-[22px] font-medium">{birthday ? 'Your request is in' : 'Your application is in'}</h2>

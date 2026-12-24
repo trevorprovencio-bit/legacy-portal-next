@@ -56,13 +56,13 @@ export default function Sidebar({ active = 'home' }: { active?: string }) {
       </button>
       </div>
       <div id="app-menu" className="app-menu" data-open={open}>
-      <nav className="mt-4 flex flex-col gap-0.5">
+      <nav aria-label="Main" className="mt-4 flex flex-col gap-0.5">
         {MAIN.map((i) => (
           <NavItem key={i.key} item={i} active={i.key === active} />
         ))}
       </nav>
       <p className="mx-2.5 mt-6 mb-2 text-xs text-ink-subtle">Family</p>
-      <nav className="flex flex-col gap-0.5">
+      <nav aria-label="Family" className="flex flex-col gap-0.5">
         {FAMILY.map((i) => (
           <NavItem key={i.key} item={i} active={i.key === active} />
         ))}
@@ -70,7 +70,7 @@ export default function Sidebar({ active = 'home' }: { active?: string }) {
       <DcLink href={links.store} className="mx-1 mt-7 block rounded-xl border border-line bg-[#f7f7f9] p-4 text-ink no-underline">
         <span className="block text-xs font-medium text-brand-ink">Spirit wear</span>
         <span className="mt-1.5 block text-sm leading-snug font-medium">Cedar Grove shirts and hoodies</span>
-        <span className="mt-2 block text-[13px] text-[#4555d9]">Shop the store →</span>
+        <span className="mt-2 block text-[13px] text-[#4555d9]">Shop the store</span>
       </DcLink>
       <div className="mx-2 mt-4 flex gap-2">
         <DcLink href={links.youtube} aria-label="Cedar Grove Co-op on YouTube" className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-[#5b6072]">

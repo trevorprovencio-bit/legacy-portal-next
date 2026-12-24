@@ -26,7 +26,7 @@ export default function Donate() {
   };
   const receipt = () => done && saveBlob(new Blob([pdf([[[22, 'Donation receipt', 1], [11, 'Cedar Grove Co-op - sample document for the prototype'], [11, ' '], [13, 'Receipt ' + done.receipt, 1], [11, 'Carter family - December 15, 2026'], [11, 'Amount: ' + money(done.amt)], [11, 'For: ' + done.fund]]])], { type: 'application/pdf' }), 'Donation-receipt-' + done.receipt + '.pdf');
   return (
-    <Shell active="home" title="Donate" sub="Gifts pay for scholarships, supplies and books. Every family can use them.">
+    <Shell active="none" title="Donate" sub="Gifts pay for scholarships, supplies and books. Every family can use them.">
       {done ? (
         <Card className="max-w-[560px]">
           <h2 className="m-0 text-[22px] font-medium">Thank you, Daniel</h2>

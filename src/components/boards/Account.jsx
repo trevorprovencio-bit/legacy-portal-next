@@ -37,7 +37,7 @@ export default class Account extends Component {
     const { tabs, t0, family, fam, famBtn, famBad, toggleFam, cancelFam, setFam, t1, addKid, adding, sendKid, sentKid, kid, grade, setKid, setGrade, newKids, kids, t2, t3, t4, pw, pwNote, pwChanged, startPw, setPw, savePw, twoStep, toggleTwoStep } = vals;
     return (
       <div className="b-Account" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "1000px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"account"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
@@ -54,7 +54,7 @@ export default class Account extends Component {
                   {t0 ? (<>
                     <section id="family" className="card">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Family"}</h2>
+                        <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Family"}</h2>
                         <span style={{ display: "flex", gap: "8px" }}>{fam ? <button className="btn" onClick={cancelFam}>{"Cancel"}</button> : null}<button className="btn" onClick={toggleFam} disabled={famBad}>{T(famBtn)}</button></span></div>{" "}
                       <div className="stack" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px", marginTop: "20px" }}>
                         {(fam || family).map((p, i) => (
@@ -68,14 +68,14 @@ export default class Account extends Component {
                               <p className="muted" style={{ fontSize: "14px" }}>{p.phone}</p></>}</div>
                         ))}</div>{" "}
                       {famBad ? <p style={{ marginTop: "10px", fontSize: "14px", color: "#b3261e" }}>{"Each parent needs a name and an email."}</p> : null}{" "}
-                      <h3 style={{ marginTop: "28px", fontSize: "15px", fontWeight: "600" }}>{"Home and emergency contacts"}</h3>{" "}
+                      <h3 style={{ margin: "28px 0 12px", fontSize: "15px", fontWeight: "600" }}>{"Home and emergency contacts"}</h3>{" "}
                       <EditRow id="address" label="Home address" value={CARTER_ADDRESS} />
                       <EditRow id="em1" label="Emergency contact" value="Grandma Rose · (760) 555-0110" />
                       <EditRow id="em2" label="Second emergency contact" value="Uncle Dave · (760) 555-0133" /></section></>) : null}{" "}
                   {t1 ? (<>
                     <section id="students" className="card">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Students"}</h2>
+                        <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Students"}</h2>
                         <button className="btn" onClick={addKid}>{"Add a student"}</button></div>{" "}
                       {kids.map((k, i) => (
                         <div key={k.name} style={{ display: "flex", alignItems: "center", gap: "14px", marginTop: i ? "10px" : "20px", padding: "16px", borderRadius: "12px", border: "1px solid #e3e5eb" }}>
@@ -97,16 +97,14 @@ export default class Account extends Component {
                           <label style={{ flex: "1 1 140px" }}>{"Grade"}
                             <span style={{ position: "relative", display: "block", marginTop: "6px" }}>
                               <select value={grade} onChange={setGrade} style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", padding: "0 40px 0 12px", appearance: "none", WebkitAppearance: "none", background: "#ffffff", borderRadius: "10px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }}>
-                                {GRADES.map((g) => <option key={g}>{g}</option>)}</select>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555b6c" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{ position: "absolute", right: "14px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
-                                <path d="m6 9 6 6 6-6" /></svg></span></label>{" "}
+                                {GRADES.map((g) => <option key={g}>{g}</option>)}</select></span></label>{" "}
                           <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim()}>{"Send for approval"}</button></div></>) : null}{" "}
                       {sentKid ? (<>
                         <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
                       <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{"New students are approved by an admin. You'll get an email when they're added."}</p>{" "}
                       {kids.map((k) => { const id = (x) => (k.name === "Lucy" ? x : x + "-" + k.name); return (
                         <React.Fragment key={k.name}>
-                          <h3 style={{ marginTop: "28px", fontSize: "15px", fontWeight: "600" }}>{k.name + "’s details"}</h3>{" "}
+                          <h3 style={{ margin: "28px 0 12px", fontSize: "15px", fontWeight: "600" }}>{k.name + "’s details"}</h3>{" "}
                           <EditRow id={id("allergies")} label="Allergies and medical notes" value="None on file" cta="Add" />
                           <EditRow id={id("pickup")} label="Allowed to pick up" value="Daniel, Rachel, Grandma Rose" />
                           <EditRow id={id("photo")} label="Photo permission" value="OK to appear in class photos" cta="Change" options={["OK to appear in class photos", "Do not include in class photos"]} />
@@ -115,7 +113,7 @@ export default class Account extends Component {
                       ); })}</section></>) : null}{" "}
                   {t2 ? (<>
                     <section id="notifications" className="card">
-                      <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Notifications"}</h2>{" "}
+                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Notifications"}</h2>{" "}
                       <div style={{ marginTop: "12px" }}>
                         <label className="set">
                           <span>
@@ -127,9 +125,7 @@ export default class Account extends Component {
                             <span style={{ display: "block", fontWeight: "500" }}>{"Class updates from teachers"}</span>
                             <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"As they're posted"}</span></span>
                           <span style={{ position: "relative", display: "inline-block" }}>
-                            <SavedSelect id="classUpdates" label="Class updates from teachers" options={["Email and app", "Email only", "App only", "Off"]} style={{ minHeight: "44px", padding: "0 40px 0 14px", appearance: "none", WebkitAppearance: "none", background: "#ffffff", borderRadius: "10px", border: "1px solid #d5d9e0", font: "14px Inter, sans-serif" }} />
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555b6c" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{ position: "absolute", right: "14px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
-                              <path d="m6 9 6 6 6-6" /></svg></span></label>{" "}
+                            <SavedSelect id="classUpdates" label="Class updates from teachers" options={["Email and app", "Email only", "App only", "Off"]} style={{ minHeight: "44px", padding: "0 40px 0 14px", appearance: "none", WebkitAppearance: "none", background: "#ffffff", borderRadius: "10px", border: "1px solid #d5d9e0", font: "14px Inter, sans-serif" }} /></span></label>{" "}
                         <label className="set">
                           <span style={{ fontWeight: "500" }}>{"Weekly summary email"}</span>
                           <SavedCheck id="set2" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
@@ -150,7 +146,7 @@ export default class Account extends Component {
                         <SavedCheck id="set5" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section></>) : null}{" "}
                   {t3 ? (<>
                     <section id="privacy" className="card">
-                      <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Privacy"}</h2>{" "}
+                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Privacy"}</h2>{" "}
                       <div style={{ marginTop: "12px" }}>
                         <label className="set">
                           <span style={{ fontWeight: "500" }}>{"Show our family in the member directory"}</span>
@@ -165,7 +161,7 @@ export default class Account extends Component {
                           <SavedCheck id="set8" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></div></section></>) : null}{" "}
                   {t4 ? (<>
                     <section id="security" className="card">
-                      <h2 style={{ fontSize: "20px", fontWeight: "600" }}>{"Sign-in and security"}</h2>{" "}
+                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Sign-in and security"}</h2>{" "}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "64px", marginTop: "8px", borderBottom: "1px solid #eef0f3" }}>
                         <span>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "500" }}>{"Password"}</span>

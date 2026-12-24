@@ -13,7 +13,7 @@ const VARIANT: Record<Variant, string> = {
 };
 const SIZE: Record<Size, string> = { sm: 'min-h-9 px-3.5 text-[13px]', md: 'min-h-11 px-5 text-sm', lg: 'min-h-12 px-7 text-[15px]' };
 const buttonClass = (variant: Variant, size: Size, className?: string) =>
-  cx('inline-flex items-center justify-center gap-2 rounded-full border font-medium no-underline cursor-pointer transition-colors box-border', VARIANT[variant], SIZE[size], className);
+  cx('inline-flex items-center justify-center gap-2 rounded-full border font-sans font-medium no-underline cursor-pointer transition-colors box-border', VARIANT[variant], SIZE[size], className);
 
 export function Button({ variant = 'secondary', size = 'md', className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
   return <button type="button" className={buttonClass(variant, size, className)} {...rest} />;
@@ -57,7 +57,7 @@ export function SegmentedToggle<T extends string>({ label, options, value, onCha
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 text-[13px] text-ink', o.value === value ? 'bg-panel font-semibold shadow-sm' : 'bg-transparent font-medium')}
+          className={cx('inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3.5 font-sans text-[13px] text-ink', o.value === value ? 'bg-panel font-semibold shadow-sm' : 'bg-transparent font-medium')}
         >
           {o.label}
         </button>
@@ -87,4 +87,12 @@ export const ICONS = {
   check: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   download: 'M12 4v11m-5-5 5 5 5-5M5 20h14',
+  left: 'M15 6l-6 6 6 6',
+  right: 'M9 6l6 6-6 6',
+  down: 'M6 9l6 6 6-6',
+  close: 'M6 6l12 12M18 6 6 18',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  tick: 'M5 12l5 5 9-10',
+  menu: 'M4 7h16M4 12h16M4 17h16',
 } as const;

@@ -35,7 +35,7 @@ const PEN = [['img/penguins-1.jpg', 'Penguins on a rock'], ['img/penguins-2.jpg'
 const GEN = [['img/science.jpg', 'A student doing a science experiment'], ['img/drawing.jpg', 'A student drawing in class'], ['img/plant.jpg', 'Hands holding a young plant']];
 return {
 days, k,
-kids: [['Lucy', 'L', '#5266eb', 'Marine Biology'], ['Owen', 'O', '#0f8a6a', 'Pre-Algebra']].map(([n, ini, dot, first]) => ({ label: n, ini, dot, on: kid === n ? 'true' : 'false', bg: kid === n ? '#ffffff' : 'transparent', shadow: kid === n ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: kid === n ? 600 : 500, href: classPath(first) })),
+kids: [['Lucy', 'L', '#5266eb', 'Marine Biology'], ['Owen', 'O', '#0b6b52', 'Pre-Algebra']].map(([n, ini, dot, first]) => ({ label: n, ini, dot, on: kid === n ? 'true' : 'false', bg: kid === n ? '#ffffff' : 'transparent', shadow: kid === n ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: kid === n ? 600 : 500, href: classPath(first) })),
 kidLine: kid === 'Lucy' ? 'Lucy · 2nd grade' : 'Owen · 6th grade', photos: (k.name === 'Marine Biology' ? PEN : GEN).map(([src, alt]) => ({ src, alt })),
 tabs: labels.map((label, i) => ({ label, on: i === s.tab ? 'true' : 'false', line: i === s.tab ? '#5266eb' : 'transparent', color: i === s.tab ? '#171a33' : '#5b6472', weight: i === s.tab ? 600 : 500, pick: () => this.setState({ tab: i }) })),
 tUpdates: s.tab === 0, tAssign: s.tab === 1, tRes: s.tab === 2, tAtt: s.tab === 3, tAbout: s.tab === 4,
@@ -55,7 +55,7 @@ export default class ClassPage extends Component {
     const { kids, kidLine, days, k, tabs, tUpdates, photos, tAssign, assign, tRes, files, tAtt, att, tAbout, downloadAll, held, missed, message } = vals;
     return (
       <div className="b-ClassPage" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "1090px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"classes"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
@@ -80,11 +80,11 @@ export default class ClassPage extends Component {
                 <DcLink href={"/schedule"} className="link" style={{ display: "inline-block", margin: "20px 0 0 12px" }}>{"See the week"}</DcLink></aside>{" "}
               <div style={{ flex: "999 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                 <section className="card" style={{ padding: "32px" }}>
-                  <p className="eyebrow">{T(k?.when)}</p>{" "}
-                  <h1 style={{ marginTop: "10px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(k?.name)}</h1>{" "}
+                  <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{T(k?.name)}</h1>{" "}
                   <p className="muted" style={{ marginTop: "6px", fontSize: "16px" }}>{T(k?.tagline)}</p>{" "}
+                  <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{T(k?.when)}</p>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px", marginTop: "24px" }}>
-                    <span style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#5266eb" }}>{T(k?.initial)}</span>{" "}
+                    <span style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#3a47b8" }}>{T(k?.initial)}</span>{" "}
                     <div style={{ flex: "1" }}>
                       <p style={{ fontSize: "15px", fontWeight: "600" }}>{T(k?.teacher)}</p>
                       <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"Teacher · "}{T(k?.room)}</p></div>{" "}
@@ -104,7 +104,7 @@ export default class ClassPage extends Component {
                       <React.Fragment key={$index}>
                         <article style={{ padding: "28px 0 4px", borderBottom: "1px solid #eef0f3" }}>
                           <p className="muted" style={{ fontSize: "13px" }}>{T(p?.by)}</p>{" "}
-                          <h2 style={{ marginTop: "8px", fontSize: "20px", fontWeight: "600" }}>{T(p?.title)}</h2>{" "}
+                          <h2 style={{ marginTop: "8px", fontSize: "18px", fontWeight: "600" }}>{T(p?.title)}</h2>{" "}
                           <p style={{ margin: "10px 0 24px", maxWidth: "640px", fontSize: "16px", lineHeight: "1.6", color: "#374151" }}>{T(p?.body)}</p></article></React.Fragment>
                     ))}{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px", marginTop: "24px", maxWidth: "600px" }}>
@@ -137,7 +137,7 @@ export default class ClassPage extends Component {
                       ))}{" "}
                       <p style={{ marginTop: "20px", fontSize: "14px" }}>
                         <span className="muted">{"Need every class at once for your charter teacher?"}</span>{" "}
-                        <DcLink href={"/resources/charter-packet"} style={{ fontWeight: "600", textDecoration: "none" }}>{"Build a charter packet →"}</DcLink></p></div></>) : null}{" "}
+                        <DcLink href={"/resources/charter-packet"} style={{ fontWeight: "600", textDecoration: "none" }}>{"Build a charter packet"}</DcLink></p></div></>) : null}{" "}
                   {tAtt ? (<>
                     <div style={{ paddingTop: "24px" }}>
                       <p style={{ fontSize: "32px", fontWeight: "500" }}>{held - 1}{" of "}{held}</p>

@@ -31,7 +31,7 @@ const START: CoopDate[] = [
   event('belt', '2027-01-25', 'Martial arts belt check', '2:00 – 3:00 PM', 'Families are welcome to watch in the gym.', '/events?event=belt', 'See the event'),
   event('valentine', '2027-02-11', 'Valentine craft day', '12:05 – 12:50 PM', 'Kids make cards during lunch. All supplies provided.', '/events?event=valentine', 'See the event'),
   off('presidents', '2027-02-15', "Presidents' Day"),
-  deadline('hours', '2027-02-19', 'PPC hours check-in', 'All day', 'Each family needs at least 6 spring hours signed up.', '/volunteering', 'Sign up for a shift'),
+  deadline('hours', '2027-02-19', 'Volunteer hours check-in', 'All day', 'Each family needs at least 6 spring hours signed up.', '/volunteering', 'Sign up for a shift'),
   deadline('yearbook', '2027-03-05', 'Yearbook orders due', '11:59 PM', 'Order a printed yearbook for $30.', '/resources/handbook?d=yearbook', 'Open the order form'),
   event('science', '2027-03-11', 'Science fair', '1:00 – 3:00 PM', 'Projects from every science class, judged by parent volunteers.'),
   off('springbreak', '2027-03-29', 'Spring break', '2027-04-02'),

@@ -11,6 +11,7 @@ import { kidsOf } from '@/lib/timetable';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
+import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { amt: p.query.amount === 'part' ? 'part' : 'full', other: '100.00', method: 0, card: { num: '', exp: '', cvc: '', zip: '' }, error: '', paid: null }; }
@@ -31,7 +32,7 @@ const due = forReg ? (reg.done || !regIsOpen(this.shared) ? 0 : rb.total) : b.du
 const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100));
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
-const M = [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account (ACH)', 'Checking ending 0917 · no fee']];
+const M = [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account', 'Checking ending 0917 · no fee']];
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3];
 let split, items;
@@ -50,7 +51,7 @@ const teachers = new Set(split.filter(x => x.ini !== 'CG').map(x => x.who)).size
 const goesTo = [teachers ? teachers + (teachers === 1 ? ' teacher' : ' teachers') : '', co ? 'Cedar Grove' : ''].filter(Boolean).join(' and ');
 const inClass = kidsOf(this.shared).map(k => k.name).filter(n => booked.some(c => c.kid === n));
 return {
-registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? '← Registration' : '← Payments',
+registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? 'Registration' : 'Payments',
 paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
 amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k, error: '' }) })),
 methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, error: '' }) })),
@@ -78,20 +79,20 @@ class Checkout extends Component {
     const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
-      <div style={{ minHeight: "1400px", background: "#f3f4f7" }}>
+      <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", minHeight: "inherit" }}>
           <Sidebar active={"payments"} />{" "}
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
               {paying ? (<>
-                <DcLink href={back} className="link">{backLabel}</DcLink>{" "}
+                <DcLink href={back} className="link"><Icon d={ICONS.left} size={16} className="ic-back" />{backLabel}</DcLink>{" "}
                 <h1 style={{ marginTop: "12px", fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Make a payment"}</h1>{" "}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
-                  <div style={{ flex: "2 1 480px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
+                  <div className="pay-main" style={{ flex: "2 1 480px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                     <section className="card">
                       <h2 style={{ fontSize: "18px" }}>{"How much?"}</h2>{" "}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
+                      <div role="group" aria-label="How much" style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
                         {L(amounts).map((a, $index) => (
                           <React.Fragment key={$index}>
                             <button className="opt" onClick={a?.pick} aria-pressed={A(a?.on)} style={{ border: `${T(a?.border)}`, background: `${T(a?.bg)}` }}>
@@ -106,7 +107,7 @@ class Checkout extends Component {
                           <input className="input" value={T(other)} onChange={setOther} inputMode="decimal" /></label></>) : null}</section>{" "}
                     <section className="card">
                       <h2 style={{ fontSize: "18px" }}>{"Pay with"}</h2>{" "}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
+                      <div role="group" aria-label="Pay with" style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
                         {L(methods).map((m, $index) => (
                           <React.Fragment key={$index}>
                             <button className="opt" onClick={m?.pick} aria-pressed={A(m?.on)} style={{ border: `${T(m?.border)}`, background: `${T(m?.bg)}` }}>
@@ -127,7 +128,7 @@ class Checkout extends Component {
                             <input className="input" placeholder="92078" value={card.zip} onChange={setCard("zip")} inputMode="numeric" autoComplete="off" /></label></div></>) : null}{" "}
                       <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>
                         <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Use autopay for class fees each month"}</label></section>{" "}
-                    <section className="card">
+                    <section className="card pay-split">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
                         <h2 style={{ fontSize: "18px" }}>{"Where your payment goes"}</h2>
                         <span style={{ fontSize: "13px", fontWeight: "600", color: "#1d6b3a" }}>{"One payment, split for you"}</span></div>{" "}
@@ -143,7 +144,7 @@ class Checkout extends Component {
                                   <span className="muted" style={{ display: "block", fontSize: "13px" }}>{T(p?.what)}</span></span></span>
                               <span style={{ fontWeight: "600" }}>{T(p?.amt)}</span></div></React.Fragment>
                         ))}</div></section></div>{" "}
-                  <aside className="card" style={{ flex: "1 1 300px", minWidth: "0" }}>
+                  <aside className="card pay-sum" style={{ flex: "1 1 300px", minWidth: "0" }}>
                     <h2 style={{ fontSize: "18px" }}>{"Summary"}</h2>{" "}
                     {L(items).map((x, i) => (
                       <div className="line" key={i}>
