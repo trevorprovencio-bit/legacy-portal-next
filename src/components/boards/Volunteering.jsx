@@ -7,7 +7,7 @@ import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { bill } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { FALL, isoOf, myShifts, openShifts, signUp, toggleOffer } from '@/lib/shifts';
+import { FALL, GOAL, clashWith, hoursNote, hoursOf, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS, SegmentedToggle } from '@/components/ui';
@@ -16,7 +16,7 @@ import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false, booked: null };
+this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false, booked: null, clash: null };
 }
 renderVals() {
 const s = this.state;
@@ -30,7 +30,14 @@ const match = (o) => s.filter === 'all' || (s.filter === 'mw' && (o.dow === 'Mon
 const list = pool.filter(match);
 const shown = s.showAll ? list : list.slice(0, 5);
 // A picked shift is on the family calendar right away. Say so, and turn the month below to it.
-const add = (o, who) => { this.setState({ ask: null, booked: { text: o.role + ', ' + o.date + ', is on your calendar.', who, href: '/calendar?on=' + isoOf(o.mon, o.day) }, calMonth: ['JAN', 'FEB', 'MAR', 'APR'].indexOf(o.mon), day: isoOf(o.mon, o.day), pickEv: null }); this.share(x => signUp(x, o.id, who)); };
+const add = (o, who) => { this.setState({ ask: null, clash: null, booked: { undo: () => undo({ src: o.id, role: o.role, date: o.date }), text: o.role + ', ' + o.date + ', is on your calendar.', who, href: '/calendar?on=' + isoOf(o.mon, o.day) }, calMonth: ['JAN', 'FEB', 'MAR', 'APR'].indexOf(o.mon), day: isoOf(o.mon, o.day), pickEv: null }); this.share(x => signUp(x, o.id, who)); };
+const undo = ({ src, role, date }) => { this.setState({ pickEv: null, booked: { text: role + ', ' + date + ', is off your calendar.' } }); this.share(x => (src ? undoSignUp(x, src) : undoSwap(x))); };
+// Ask before giving one parent two shifts at the same time. `at` is where the question shows: the list or the calendar.
+const choose = (o, who, at) => { if (clashWith(mine, o, who)) { this.setState({ clash: { id: o.id, who, at } }); return false; } add(o, who); return true; };
+const ck = s.clash && pool.find(o => o.id === s.clash.id), ckWith = ck && clashWith(mine, ck, s.clash.who);
+const other = ck && (s.clash.who === 'Daniel' ? 'Rachel' : 'Daniel');
+const warn = ckWith ? { id: ck.id, at: s.clash.at, text: s.clash.who + ' already has ' + ckWith.role + ' that day, ' + ckWith.when.split(' · ')[1] + '.', other: clashWith(mine, ck, other) ? null : other, useOther: () => add(ck, other), anyway: () => add(ck, s.clash.who), who: s.clash.who, cancel: () => this.setState({ clash: null, ask: null }) } : null;
+const note = isFall ? { done: true, text: 'All ' + GOAL + ' hours are done for fall.' } : hoursNote(hoursOf(mine));
 const chips = [['all', 'All'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
 const mi = s.calMonth == null ? 0 : Math.max(0, Math.min(3, s.calMonth));
@@ -54,33 +61,45 @@ monthLabel: MN[cm] + ' ' + cy, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], cells, 
 dayItems: evs.filter(e => e.iso === day).sort((x, y) => y.mine - x.mine).map(e => ({ label: e.role, sub: (e.mine ? e.who + ' · ' : 'Open · ') + e.time, dot: e.mine ? '#5266eb' : '#c28a1f', on: s.pickEv === e.key, pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })),
 prevMonth: () => this.setState({ calMonth: Math.max(0, mi - 1), day: null, pickEv: null }), nextMonth: () => this.setState({ calMonth: Math.min(3, mi + 1), day: null, pickEv: null }),
 hasPicked: !!pe, closePick: () => this.setState({ pickEv: null }),
-picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && (add(pe.o, 'Daniel'), this.setState({ pickEv: 'ma' + pe.o.id })), forB: () => pe.o && (add(pe.o, 'Rachel'), this.setState({ pickEv: 'ma' + pe.o.id })) } : { role: '', time: '', date: '', status: '', isOpen: false },
+picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && choose(pe.o, 'Daniel', 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }), forB: () => pe.o && choose(pe.o, 'Rachel', 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }) } : { role: '', time: '', date: '', status: '', isOpen: false },
 terms: [['fall', 'Fall 2026'], ['spring', 'Spring 2027']].map(([k, label]) => ({ label, on: s.term === k ? 'true' : 'false', bg: s.term === k ? '#ffffff' : 'transparent', shadow: s.term === k ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: k, calMonth: null, day: null, pickEv: null }) })),
 total: fmt(total), totalWord: isFall ? 'completed' : 'signed up',
 donePct: isFall ? Math.min(100, total / 18 * 100) + '%' : '0%',
 upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
 parentAHrs: fmt(sum('Daniel')) + ' hrs', parentBHrs: fmt(sum('Rachel')) + ' hrs',
-mine: mine.map(m => ({ ...m, onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
+mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to phone', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
   swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
 chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
-  asking: s.ask === o.id, idle: s.ask !== o.id,
-  ask: () => this.setState({ ask: o.id }), cancel: () => this.setState({ ask: null }),
-  forDaniel: () => add(o, 'Daniel'), forRachel: () => add(o, 'Rachel') })),
+  warn: warn && warn.at === 'list' && warn.id === o.id ? warn : null, asking: s.ask === o.id && !(warn && warn.id === o.id && warn.at === 'list'), idle: s.ask !== o.id,
+  ask: () => this.setState({ ask: o.id, clash: null }), cancel: () => this.setState({ ask: null }),
+  forDaniel: () => choose(o, 'Daniel', 'list'), forRachel: () => choose(o, 'Rachel', 'list') })),
 openCount: list.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
 swapOpen: !d.took, swapTaken: !!d.took, takeSwap: () => { this.share({ took: true }); this.setState({ term: 'spring' }); },
 myOffers: myShifts(d).filter(m => offered[m.id]).map(m => ({ title: m.role + ' · ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day, sub: m.when + ' · ' + m.who, back: () => this.share(x => toggleOffer(x, m.id)) })),
-feeCount: bill(d).feeCount, booked: s.booked
+feeCount: bill(d).feeCount, booked: s.booked, note, calWarn: warn && warn.at === 'cal' && pe && pe.o && pe.o.id === warn.id ? warn : null
 };
 }
+}
+
+/** Shown in place of the sign-up buttons when a parent would be in two places at once. */
+function Clash({ w }) {
+  return (
+    <div role="alert" style={{ flex: "1 1 100%", padding: "14px 16px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "15px" }}>
+      <p><b style={{ fontWeight: "600" }}>{"These shifts overlap."}</b>{" "}{w.text}</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
+        {w.other ? <button className="btn btn-primary" onClick={w.useOther}>{"Sign up " + w.other + " instead"}</button> : null}
+        <button className="btn" onClick={w.anyway}>{"Sign up " + w.who + " anyway"}</button>
+        <button className="btn" onClick={w.cancel}>{"Cancel"}</button></div></div>
+  );
 }
 
 export default class Volunteering extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked } = vals;
+    const { terms, total, totalWord, donePct, upPct, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -98,6 +117,7 @@ export default class Volunteering extends Component {
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
                     <span style={{ fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em", color: "#171a33" }}>{T(total)}</span>{" of 18 hours "}{T(totalWord)}</p>{" "}
+                  <p style={{ display: "flex", alignItems: "flex-start", gap: "6px", marginTop: "4px", fontSize: "15px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.done ? <Icon d={ICONS.tick} size={18} strokeWidth={2.4} className="flex-none" /> : null}<span>{note.text}</span></p>{" "}
                   <div role="img" aria-label="Hours completed and signed up" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
                     <div style={{ width: `${T(donePct)}`, background: "#5266eb" }}></div>
                     <div style={{ width: `${T(upPct)}`, background: "#b9c1f6" }}></div></div>{" "}
@@ -128,7 +148,9 @@ export default class Volunteering extends Component {
                             <div style={{ flex: "1 1 200px" }}>
                               <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(s?.role)}</p>
                               <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(s?.when)}{" · "}{T(s?.who)}</p>
-                              {s?.canEdit ? <DcLink href={s.onCal} className="link" aria-label={s.role + ", " + s.mon + " " + s.day + ", see it on your calendar"} style={{ display: "inline-flex", alignItems: "center", gap: "6px", minHeight: "28px", fontSize: "13px" }}><Icon d={ICONS.tick} size={14} strokeWidth={2.4} />{"On your calendar"}</DcLink> : null}</div>{" "}
+                              {s?.canEdit ? <DcLink href={s.onCal} className="link" aria-label={s.role + ", " + s.mon + " " + s.day + ", see it on your calendar"} style={{ display: "inline-flex", verticalAlign: "top", alignItems: "center", gap: "6px", minHeight: "28px", fontSize: "13px" }}><Icon d={ICONS.tick} size={14} strokeWidth={2.4} />{"On your calendar"}</DcLink> : null}
+                              {s?.undo ? <button type="button" onClick={s.undo} aria-label={"Undo sign-up, " + s.role + ", " + s.mon + " " + s.day} className="link" style={{ minHeight: "28px", marginLeft: "16px", padding: "0", verticalAlign: "top", border: "none", background: "transparent", font: "600 13px Inter, sans-serif", color: "#3f51d6", cursor: "pointer" }}>{"Undo sign-up"}</button> : null}
+                              {s?.clash ? <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "600", color: "#8a5a00" }}>{"Overlaps " + s.clash.role + ", " + s.clash.when.split(" · ")[1]}</p> : null}</div>{" "}
                             {s?.canEdit ? (<>
                               <span style={{ position: "relative", display: "inline-flex" }}>
                                 <button className="btn" onClick={s?.calToggle} aria-haspopup="menu" aria-expanded={A(s?.calOpen)}>{T(s?.calLabel)}</button>{" "}
@@ -153,8 +175,10 @@ export default class Volunteering extends Component {
                       ))}</div>{" "}
                     <div role="status">
                       {booked ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
-                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{" "}{booked.who}{" is signed up."}</span>
-                        <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink></div> : null}</div>
+                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{booked.who ? " " + booked.who + " is signed up." : null}</span>
+                        {booked.href ? <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                          <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink>
+                          <button className="btn" onClick={booked.undo}>{"Undo"}</button></span> : null}</div> : null}</div>
                     {L(open).map((o, $index) => (
                       <React.Fragment key={$index}>
                         <div className="row">
@@ -168,6 +192,7 @@ export default class Volunteering extends Component {
                               <button className="btn btn-primary" onClick={o?.forDaniel}>{"Daniel"}</button>
                               <button className="btn btn-primary" onClick={o?.forRachel}>{"Rachel"}</button>
                               <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
+                          {o?.warn ? <Clash w={o.warn} /> : null}{" "}
                           {o?.idle ? (<>
                             <button className="btn btn-primary" onClick={o?.ask}>{"Sign up"}</button></>) : null}</div></React.Fragment>
                     ))}{" "}
@@ -239,7 +264,8 @@ export default class Volunteering extends Component {
                     <span style={{ flex: "1 1 260px", fontSize: "14px" }}>
                       <strong>{T(picked?.role)}</strong>{" · "}{T(picked?.date)}{" · "}{T(picked?.time)}
                       <span className="muted">{" · "}{T(picked?.status)}</span></span>{" "}
-                    {picked?.isOpen ? (<>
+                    {calWarn ? <Clash w={calWarn} /> : null}{" "}
+                    {picked?.isOpen && !calWarn ? (<>
                       <span style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                         <span className="muted" style={{ fontSize: "14px" }}>{"Sign up:"}</span>
                         <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{"Daniel"}</button>
