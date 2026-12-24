@@ -208,8 +208,8 @@ export default class Admin extends Component {
           <nav aria-label="Admin" style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
             {L(nav).map((n, $index) => (
               <React.Fragment key={$index}>
-                {n.head ? <p style={{ margin: "14px 10px 4px", fontSize: "12px", color: "#b7bbd0" }}>{n.head}</p> : null}
-                <button onClick={n?.pick} aria-current={A(n?.cur)} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "42px", padding: "0 10px", border: "none", borderRadius: "10px", background: `${T(n?.bg)}`, color: "#ffffff", font: `${T(n?.weight)} 14px Inter, sans-serif`, textAlign: "left", cursor: "pointer" }}>
+                {n.head ? <p style={{ margin: "12px 10px 2px", fontSize: "12px", color: "#b7bbd0" }}>{n.head}</p> : null}
+                <button onClick={n?.pick} aria-current={A(n?.cur)} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "38px", padding: "0 10px", border: "none", borderRadius: "10px", background: `${T(n?.bg)}`, color: "#ffffff", font: `${T(n?.weight)} 14px Inter, sans-serif`, textAlign: "left", cursor: "pointer" }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9cce0" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={A(n?.icon)} /></svg>
                   <span style={{ flex: "1" }}>{T(n?.label)}</span>
@@ -219,7 +219,7 @@ export default class Admin extends Component {
           {isCoord ? (<>
             <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Not in your view"}</p>{" "}
             <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "1.6", color: "#c9cce0" }}>{"Payments, payouts, classes and family records. Ask " + first(office.owner) + " if you need access."}</p></>) : null}{" "}
-          <DcLink href={"/"} style={{ display: "block", margin: "22px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "2px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
+          <DcLink href={"/"} style={{ display: "block", margin: "12px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "2px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px", margin: "0 auto" }}>
           <div role="status">{hasToast ? <p style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}</div>
           <AdminSearch sections={sections} go={jump} />
@@ -227,7 +227,7 @@ export default class Admin extends Component {
           {v0 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good morning, " + first(office.owner)}</h1>{" "}
             <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p>{" "}
-            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
+            <div className="two kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(kpis).map((k, $index) => (
                 <React.Fragment key={$index}>
                   <div className="card" style={{ padding: "20px" }}>
@@ -270,7 +270,7 @@ export default class Admin extends Component {
                         <button className="chip" onClick={a?.pick} aria-pressed={A(a?.on)} style={{ background: `${T(a?.bg)}`, borderColor: `${T(a?.line)}`, color: `${T(a?.color)}` }}>{T(a?.label)}</button></React.Fragment>
                     ))}</div>{" "}
                   <p style={{ marginTop: "20px", fontSize: "14px", fontWeight: "600" }}>{"Send by"}</p>{" "}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "10px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 20px", marginTop: "10px" }}>
                     {L(channels).map((c, $index) => (
                       <React.Fragment key={$index}>
                         <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "15px" }}>
@@ -278,7 +278,7 @@ export default class Admin extends Component {
                     ))}</div>{" "}
                   <label style={{ display: "block", marginTop: "20px", fontSize: "14px", fontWeight: "600" }}>{"Message "}
                     <textarea value={T(text)} onChange={onText} rows="4" placeholder="e.g. No classes Mon, Jan 18. Campus is closed." style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: "8px", padding: "12px 14px", borderRadius: "12px", border: "1px solid #d5d9e0", font: "15px/1.5 Inter, sans-serif", color: "#171a33", resize: "vertical" }}></textarea></label>{" "}
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px", fontSize: "13px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "2px 16px", marginTop: "8px", fontSize: "13px" }}>
                     <span className="muted">{T(chars)}{" of 160 characters · "}{T(segments)}</span>
                     <span className="muted">{T(recipients)}{" recipients · uses "}{T(cost)}{" texts"}</span></div>{" "}
                   {asking ? <div role="group" aria-label="Confirm" style={{ marginTop: "20px", padding: "16px 18px", borderRadius: "12px", background: "#f5f6fe", border: "1px solid #c9cff5" }}>
@@ -363,7 +363,7 @@ export default class Admin extends Component {
                     <h2 style={{ fontSize: "18px" }}>{T(d?.day)}</h2>{" "}
                     {L(d?.shifts).map((s, $index) => (
                       <React.Fragment key={$index}>
-                        <div className={A(s?.cls)} style={{ padding: "12px 0", borderTop: "1px solid #eef0f3" }}>
+                        <div className={(s.start && !s.assigning ? "to-assign " : "") + T(s?.cls)} style={{ padding: "12px 0", borderTop: "1px solid #eef0f3" }}>
                           <p style={{ fontSize: "14px", fontWeight: "600" }}>{T(s?.role)}</p>
                           <p style={{ marginTop: "2px", fontSize: "12px", color: "#4d5564" }}>{T(s?.time)}</p>
                           <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: s.who === "Open" ? "600" : "400", color: `${T(s?.whoColor)}` }}>{T(s?.who)}</p>

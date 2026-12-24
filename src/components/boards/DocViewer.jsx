@@ -34,7 +34,7 @@ class DocViewer extends Component {
       <div style={{ minHeight: "100vh", background: "#3a3d4a", fontFamily: "Inter, system-ui, sans-serif" }}>
         <header style={{ position: "sticky", top: "0", display: "flex", alignItems: "center", gap: "16px", height: "56px", padding: "0 20px", background: "#24262f", color: "#ffffff" }}>
           <DcLink href={back} style={{ color: "#ffffff", textDecoration: "none", fontSize: "14px", fontWeight: "500" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Back"}</DcLink>{" "}
-          <span style={{ flex: "1", minWidth: "0", fontSize: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{doc.file}{".pdf"}</span>{" "}
+          <span className="doc-file" style={{ flex: "1", minWidth: "0", fontSize: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{doc.file}{".pdf"}</span>{" "}
           <span style={{ display: "flex", gap: "4px" }}>
             <button onClick={zoomOut} aria-label="Zoom out" style={{ width: "32px", height: "32px", border: "none", borderRadius: "8px", background: "#3a3d4a", color: "#fff", fontSize: "16px", cursor: "pointer" }}><Icon d={ICONS.minus} size={18} /></button>
             <span style={{ minWidth: "48px", textAlign: "center", lineHeight: "32px", fontSize: "13px" }}>{T(zoomLabel)}</span>

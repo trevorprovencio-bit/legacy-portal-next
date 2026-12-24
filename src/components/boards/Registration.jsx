@@ -114,7 +114,7 @@ export default class Registration extends Component {
                       ))}</div>
                   ))}{" "}
                   <DcLink href={"/schedule?term=spring"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"See the spring schedule"}</DcLink></section>) : null}{" "}
-              {owed && (s0 || s3) ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", boxSizing: "border-box", maxWidth: s0 ? "640px" : "none", marginTop: "28px", padding: "14px 18px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "15px" }}><span style={{ flex: "1 1 240px" }}>{"You also have " + money(owed.due) + " due from fall. It isn't part of this total."}</span><DcLink href={"/payments"} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", fontWeight: "600", color: "#6b4a00" }}>{"See and pay"}</DcLink></p> : null}{" "}
+              {owed && (s0 || s3) ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", boxSizing: "border-box", maxWidth: s0 ? "698px" : "none", marginTop: "28px", padding: "14px 18px", borderRadius: "12px", background: "#fff7e6", border: "1px solid #f6e3b8", color: "#6b4a00", fontSize: "15px" }}><span style={{ flex: "1 1 240px" }}>{"You also have " + money(owed.due) + " due from fall. It isn't part of this total."}</span><DcLink href={"/payments"} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", fontWeight: "600", color: "#6b4a00" }}>{"See and pay"}</DcLink></p> : null}{" "}
               {s0 ? (<>
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"Family membership, 2026–27"}</h2>{" "}
@@ -124,7 +124,7 @@ export default class Registration extends Component {
                     <span>{membership}</span></div>{" "}
                   <div className="line">
                     <span>{"Students"}</span>
-                    <span>{students}</span></div>{" "}
+                    <span style={{ textAlign: "right", textWrap: "balance" }}>{students}</span></div>{" "}
                   <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "52px", marginTop: "8px", fontSize: "15px" }}>
                     <input type="checkbox" checked={reg.read} onChange={set("read")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"I've read the 2026–27 membership handbook"}</label>
                   <DcLink href={"/resources/handbook"} className="link reg-under">{"Read the handbook"}</DcLink>{" "}

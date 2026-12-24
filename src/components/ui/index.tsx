@@ -28,7 +28,7 @@ export function ButtonLink({ href, variant = 'secondary', size = 'md', className
 }
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cx('rounded-card border border-line bg-panel p-7 shadow-card', className)} {...rest} />;
+  return <div className={cx('rounded-card border border-line bg-panel p-7 shadow-card max-sm:p-5', className)} {...rest} />;
 }
 
 type Tone = 'brand' | 'success' | 'warning' | 'danger' | 'neutral';

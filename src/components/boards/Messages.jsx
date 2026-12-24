@@ -112,9 +112,9 @@ class Messages extends Component {
                         <span style={{ width: "40px", height: "40px", flex: "none", borderRadius: "50%", background: `${T(t?.avatarBg)}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600", color: "#3a47b8" }}>{T(t?.initial)}</span>{" "}
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "15px", fontWeight: t.fresh ? "700" : "500" }}>{T(t?.name)}{t.fresh ? <span style={{ padding: "1px 8px", borderRadius: "999px", background: "#5266eb", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span> : null}</span>
+                            <span style={{ minWidth: "0", fontSize: "15px", fontWeight: t.fresh ? "700" : "500" }}>{T(t?.name)}</span>
                             <span className="muted" style={{ flex: "none", fontSize: "12px" }}>{T(t?.when)}</span></span>
-                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(t?.about)}</span>
+                          <span className="muted" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginTop: "2px", fontSize: "13px" }}>{T(t?.about)}{t.fresh ? <span style={{ flex: "none", padding: "1px 8px", borderRadius: "999px", background: "#5266eb", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span> : null}</span>
                           <span style={{ display: "block", marginTop: "4px", fontSize: "14px", fontWeight: t.fresh ? "600" : "400", color: t.fresh ? "#171a33" : "#374151", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{T(t?.preview)}</span></span></button></React.Fragment>
                   ))}{noThreads ? <p className="muted" style={{ padding: "8px 20px 20px", fontSize: "14px" }}>{"No messages match."}</p> : null}</div>{" "}
                 <div className="talk" style={{ flex: "999 1 420px", minWidth: "0", display: "flex", flexDirection: "column" }}>

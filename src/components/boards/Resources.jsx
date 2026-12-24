@@ -63,7 +63,7 @@ export default class Resources extends Component {
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
                                 <path d="M14 3v5h5" /></svg></span>{" "}
-                            <span style={{ flex: "1", fontSize: "15px", fontWeight: "500" }}>{T(i?.label)}</span>{" "}
+                            <span style={{ flex: "1", fontSize: "15px", fontWeight: "500", textWrap: "balance" }}>{T(i?.label)}</span>{" "}
                             <span className="muted" style={{ fontSize: "13px" }}>{T(i?.kind)}</span></DcLink></React.Fragment>
                       ))}</section></React.Fragment>
                 ))}</div>{" "}

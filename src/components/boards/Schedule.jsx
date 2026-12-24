@@ -67,11 +67,11 @@ class Schedule extends Component {
                 <div>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{kid + "'s week"}</h1>
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{eyebrow}</p></div>{" "}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                <div className="week-tools" style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <KidSwitch />{" "}
                   {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}{" "}
                   {today && !isNew ? <DcLink href="/absence" className="btn">{"Report an absence"}</DcLink> : null}{" "}
-                  {hasGrid ? <><button className="btn" onClick={print}>{"Print"}</button>{" "}
+                  {hasGrid ? <><button className="btn week-print" onClick={print}>{"Print"}</button>{" "}
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
@@ -79,7 +79,7 @@ class Schedule extends Component {
                   <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{held ? "You can choose " + kid + "'s classes once the office approves your family." : isSpring ? isNew ? "Register to fill " + kid + "'s week." : "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
                   <DcLink href={held ? "/" : "/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{held ? "See what’s next" : "Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "28px 0 16px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", margin: "24px 0 16px" }}>
                   {today ? <><span style={{ display: "inline-flex", alignItems: "center", gap: "8px", height: "32px", padding: "0 12px", borderRadius: "999px", background: "#eef0fd", color: "#3a47b8", fontSize: "13px", fontWeight: "600" }}>{"Today is Tuesday"}</span>{" "}
                   <span className="muted" style={{ fontSize: "14px" }}>{shiftNote}</span></> : null}</div>{" "}
                 <div className="day-view">

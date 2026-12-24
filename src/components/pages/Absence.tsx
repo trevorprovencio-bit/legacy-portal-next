@@ -34,7 +34,7 @@ export default function Absence() {
       <Card className="box-border max-w-[560px]">
         <h2 ref={heading} tabIndex={-1} className="m-0 text-[22px] font-medium outline-none">{teachersIn(last.classes).length === 1 ? last.kid + '’s teacher knows' : 'All ' + teachersIn(last.classes).length + ' of ' + last.kid + '’s teachers know'}</h2>
         <p className="mt-2 mb-0 text-[15px] leading-normal text-ink-muted">{listNames(teachersIn(last.classes))} got a message that {last.kid} will be away {last.date === TODAY ? 'today' : 'on ' + dayText(last.date)}.</p>
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-2 max-sm:grid">
           {others.map((k) => <Button key={k.name} onClick={() => { share({ kid: k.name }); setPicked(last.date); setSent(''); }}>{k.name} is away too</Button>)}
           <ButtonLink href="/" variant="primary">Back to Home</ButtonLink>
           <Button variant="ghost" onClick={() => { takeBack(last.id); setSent(''); }}>Undo</Button>

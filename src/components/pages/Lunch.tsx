@@ -73,7 +73,7 @@ export default function Lunch() {
         <Card className="box-border min-w-0 flex-[2_1_480px]">
           {quick.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{quick.map((x) => <Button key={x.label} onClick={x.go}>{x.label}</Button>)}</div>}
           <div role="status">{filled && <p className="mt-0 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-success-soft px-4 py-2.5 text-[15px] text-[#14532d]"><span className="flex-[1_1_200px]">{filled.text}</span><Button onClick={() => { filled.before.forEach(([name, pick]) => put(name, pick)); setFilled(null); }}>Undo</Button></p>}</div>
-          <div role="group" aria-label="Same meal every day" className="mb-2 grid items-center gap-x-4 gap-y-3 rounded-xl bg-surface px-4 py-3.5 sm:grid-cols-[92px_minmax(0,1fr)]">
+          <div role="group" aria-label="Same meal every day" className="-mx-4 mb-2 grid items-center gap-x-4 gap-y-3 rounded-xl bg-surface px-4 py-3.5 sm:grid-cols-[92px_minmax(0,1fr)]">
             <p className="m-0 text-base font-semibold">Every day</p>
             <div className="grid gap-3 max-sm:gap-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
               {kids.map((k) => (

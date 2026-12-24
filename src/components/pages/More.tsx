@@ -46,7 +46,7 @@ export default function More() {
         {groups.map(([title, rows]) => (
           <section key={title} aria-label={title}>
             <h2 className="mt-0 mb-2 text-sm font-medium text-ink-muted">{title}</h2>
-            <Card className="py-1">
+            <Card className="py-1 max-sm:py-1">
               {rows.map(([label, note, href, icon], i) => (
                 <DcLink key={href} href={href} className={'flex min-h-15 items-center gap-3.5 py-2 text-ink no-underline ' + (i ? 'border-0 border-t border-solid border-[#eef0f3]' : '')}>
                   <Icon d={icon} size={20} className="flex-none text-brand-ink" />

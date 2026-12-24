@@ -240,7 +240,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 @media (max-width: 479px) {
   .b-Main .grade { display: none; }
   .b-Main .when { width: 72px !important; }
-  main .card:not(.card-flush) { padding-left: 18px !important; padding-right: 18px !important; }
   main .two { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
@@ -280,7 +279,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   .b-Volunteering .vol-parents > div { display: flex; align-items: baseline; gap: 6px; }
   .b-Volunteering .vol-parents p { margin: 0 !important; font-size: 14px !important; }
   .b-Volunteering .views { margin-top: 16px !important; }
-  .chips-row { flex-wrap: nowrap !important; margin-right: -18px !important; padding-right: 18px; overflow-x: auto; scrollbar-width: none; }
+  .chips-row { flex-wrap: nowrap !important; margin-right: -20px !important; padding-right: 20px; overflow-x: auto; scrollbar-width: none; }
   .chips-row > * { flex: none; }
   .views { margin-right: -16px; overflow-x: auto; scrollbar-width: none; }
   .views button { white-space: nowrap; min-height: 44px; }
@@ -348,4 +347,64 @@ summary::-webkit-details-marker { display: none; }
   .b-Calendar main button.btn { min-width: 44px; }
   .b-Calendar [aria-label="Show on calendar"] button, .b-Schedule .day-row > a, .b-Account .side, .b-Account main .set button { min-height: 44px !important; }
   .b-ClassPage [aria-label="Student"] a { min-height: 44px !important; }
+}
+
+/* Finishing touches: even wrapping, and the same space above the first line of a card as below the last. */
+main p, main span.muted { text-wrap: pretty; }
+main .vol-legend span { text-wrap: balance; }
+main p > .link { white-space: nowrap; }
+main input:is([type="checkbox"], [type="radio"]) { flex: none; margin: 0; }
+.card > :is(.line, .row):last-child, .card > div:last-child > :is(.line, .row):last-child { margin-bottom: -12px; }
+.b-Volunteering .my-shift { gap: 12px; }
+.b-Volunteering .my-shift .btn { padding: 0 14px; }
+@media (max-width: 639px) {
+  /* Schedule: student and semester share a line, then the two things parents do most. */
+  .b-Schedule .week-tools { width: 100%; }
+  .b-Schedule .week-tools [aria-label="Student"] span { display: none; }
+  .b-Schedule .week-tools .btn { flex: 1 1 auto; padding: 0 12px; }
+  .b-Schedule .week-tools .week-print { display: none; }
+  /* An open shift is two lines, with its button beside them. */
+  .b-Volunteering .open-shift { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 12px 0; }
+  .b-Volunteering .open-shift > span { grid-row: 2; justify-self: start; height: auto !important; margin-top: 2px; padding: 0 !important; background: transparent !important; color: var(--color-ink-muted) !important; }
+  .b-Volunteering .open-shift > .btn { grid-column: 2; grid-row: 1 / span 2; }
+  .b-Events .event-chips { gap: 6px !important; }
+  .b-Events .event-chips .chip { padding: 0 12px; }
+  .b-DocViewer .doc-file { visibility: hidden; }
+  .b-ClassPage .tab { margin-right: 18px; }
+  .b-Registration .reg-steps ~ section, .b-Registration .reg-steps ~ p { margin-top: 16px !important; }
+  .b-Volunteering .open-shift > .btn { padding: 0 16px; }
+  .b-Volunteering .open-shift .muted { font-size: 13px !important; }
+  .b-Calendar main .card button.btn:not([aria-label]) { padding: 0 10px !important; }
+  .b-ClassPage .class-tabs { margin-right: -20px; padding-right: 20px; }
+  .b-Events [aria-label="Event details"] > div { padding: 20px !important; }
+  .b-Main .home-today .row { gap: 10px; }
+  .b-Main .home-todo p { text-wrap: balance; }
+  /* Office: numbers two by two, and Assign beside the shift. */
+  .b-Admin main .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .b-Admin .kpis .card { display: flex; flex-direction: column; padding: 16px !important; }
+  .b-Admin .kpis .card p:nth-child(2) { margin-top: auto !important; padding-top: 6px; }
+  .b-Admin .to-assign { position: relative; padding-right: 96px !important; }
+  .b-Admin .to-assign > .btn { position: absolute; top: 50%; right: 0; margin: 0 !important; transform: translateY(-50%); }
+  .pay-head + .pay-row { border-top: 0 !important; }
+  /* Home: smaller promo areas, so the page is shorter. */
+  .b-Main main { gap: 16px; }
+  .b-Main .home-bar { gap: 12px !important; padding: 10px 16px !important; border-radius: 14px !important; line-height: 1.35; box-shadow: none !important; }
+  .b-Main .home-bar > span:first-child { display: none !important; }
+  .b-Main .home-bar > span:nth-child(2) { text-wrap: balance; }
+  .b-Main .home-promo > div:not([aria-hidden]) { padding: 16px 18px !important; }
+  .b-Main .home-promo h2 { margin-top: 2px !important; font-size: 20px !important; }
+  .b-Main .home-promo h2 + p { display: none; }
+  .b-Main .home-promo h2 ~ div { margin-top: 12px !important; }
+  .b-Main .home-shift .btn + .btn, .b-Main .home-shift .btn { white-space: nowrap; }
+  .b-Main .home-shift > div:last-child { margin-top: 16px !important; padding-top: 16px !important; }
+  .b-Main .home-date { margin-top: 12px !important; }
+  .b-Main .home-more article { flex-basis: 260px; }
+  .b-Main .home-more article img { width: 76px !important; }
+  .b-Main .home-more article .muted { display: none; }
+  .b-Main .home-more article .btn { min-height: 44px !important; }
+}
+@media (max-width: 479px) {
+  main .card:not(.card-flush) { padding-left: 20px !important; padding-right: 20px !important; }
+  main .card:not(.card-flush):not([style*="padding"]) { padding-top: 20px !important; padding-bottom: 20px !important; }
+  .b-Resources main section.card { padding-bottom: 6px !important; }
 }

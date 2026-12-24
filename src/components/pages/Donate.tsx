@@ -44,7 +44,8 @@ export default function Donate() {
           </div>
           {amount === null && <label className="mt-4 block text-[13px] text-ink-muted">Amount ($)<input autoFocus inputMode="decimal" value={other} onChange={(e) => setOther(e.target.value)} className={FIELD} /></label>}
           <label className="mt-4 block text-[13px] text-ink-muted">What it pays for<select value={fund} onChange={(e) => setFund(e.target.value)} className={FIELD}>{FUNDS.map((f) => <option key={f}>{f}</option>)}</select></label>
-          <Button variant="primary" size="lg" className="mt-6 w-full" disabled={amt < 1} onClick={give}>{amt >= 1 ? 'Give ' + money(amt) + ' with ' + (d.isNew ? 'the sample card' : coop.family.card.label) : 'Enter $1 or more'}</Button>
+          <Button variant="primary" size="lg" className="mt-6 w-full" disabled={amt < 1} onClick={give}>{amt >= 1 ? 'Give ' + money(amt) : 'Enter $1 or more'}</Button>
+          <p className="mt-3 mb-0 text-center text-sm text-ink-muted">Paid with {d.isNew ? 'the sample card' : coop.family.card.label}</p>
         </Card>
       )}
     </Shell>

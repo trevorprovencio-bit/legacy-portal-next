@@ -66,7 +66,7 @@ function Board() {
           <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
             className={`mt-4 flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed font-sans text-ink ${over ? 'border-brand bg-brand-soft' : 'border-line-strong bg-[#fafafc] hover:bg-hover'}`}>
             <span className="text-[15px] font-semibold text-[#3f51d6]">Choose a file</span>
-            <span className="text-[13px] text-ink-muted">or drop it here · PDF, Office or photo, up to {MAX_MB} MB</span>
+            <span className="text-[13px] text-ink-muted">or drop it here · PDF, Office or photo, up to {MAX_MB}&nbsp;MB</span>
           </button>
         ) : (
           <form onSubmit={add} className="mt-4 flex flex-col gap-5">
@@ -104,19 +104,19 @@ function Board() {
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3"><h2 className={H2}>Shared files</h2><ButtonLink href={classPath(cls.name) + '#resources'} size="sm">See the parent page</ButtonLink></div>
         {files.map((f) => (
           <div key={f.id} className={ROW}>
-            <span className="min-w-0 flex-[1_1_280px]">
+            <span className={'min-w-0 ' + (removing === f.id ? 'flex-[1_1_280px]' : 'flex-1')}>
               <span className="block text-[15px] font-medium [overflow-wrap:anywhere]">{f.name}</span>
               <span className="mt-0.5 block text-[13px] text-ink-muted">{[f.kind, f.student ? 'Only ' + first(f.student) + '’s family' : 'Whole class', f.due ? 'Due ' + dayText(f.due) : '', sizeText(f.size), shortDay(f.date)].filter(Boolean).join(' · ')}</span>
             </span>
             {removing === f.id
               ? <span className="flex items-center gap-2"><span className="text-sm">Remove this?</span><Button size="sm" onClick={() => remove(f)}>Remove</Button><Button size="sm" variant="ghost" onClick={() => setRemoving('')}>Keep</Button></span>
-              : <span className="flex gap-1"><Button size="sm" variant="ghost" aria-label={'Download ' + f.name} onClick={() => download(f)}>Download</Button><Button size="sm" variant="ghost" aria-label={'Remove ' + f.name} onClick={() => setRemoving(f.id)}>Remove</Button></span>}
+              : <span className="-mr-3.5 flex"><Button size="sm" variant="ghost" aria-label={'Download ' + f.name} onClick={() => download(f)}>Download</Button><Button size="sm" variant="ghost" aria-label={'Remove ' + f.name} onClick={() => setRemoving(f.id)}>Remove</Button></span>}
           </div>
         ))}
         {[['syllabus', 'Syllabus, fall 2026', 'Syllabus'], ['recap', 'Weekly recap', 'Made from your updates'], ['supplies', 'Supply list', 'Handout']].map(([id, name, about]) => (
           <div key={id} className={ROW}>
-            <span className="min-w-0 flex-[1_1_280px]"><span className="block text-[15px] font-medium">{name}</span><span className="mt-0.5 block text-[13px] text-ink-muted">{about} · Whole class</span></span>
-            <DcLink href={docHref(id, cls.name)} className="inline-flex min-h-9 items-center px-3.5 text-[13px] font-medium text-brand-ink no-underline">Open</DcLink>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{name}</span><span className="mt-0.5 block text-[13px] text-ink-muted">{about} · Whole class</span></span>
+            <DcLink href={docHref(id, cls.name)} className="-mr-3.5 inline-flex min-h-9 items-center px-3.5 max-sm:min-h-11 text-[13px] font-medium text-brand-ink no-underline">Open</DcLink>
           </div>
         ))}
       </Card>

@@ -118,11 +118,11 @@ export default class Main extends Component {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4555d9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Charter packet"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"For your charter teacher"}</span></DcLink>{" "}
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"In one download"}</span></DcLink>{" "}
                 {nextUp.length ? <DcLink href={"/absence"} className="tile">
                   <span className="tile-ic" style={{ color: "#4555d9" }}><Icon d={ICONS.calendarOff} size={24} strokeWidth={1.8} /></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Report an absence"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Tell every teacher at once"}</span></DcLink>
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Tell all teachers"}</span></DcLink>
                 : <DcLink href={"/help"} className="tile">
                   <span className="tile-ic" style={{ color: "#4555d9" }}><Icon d={ICONS.help} size={24} strokeWidth={1.8} /></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Get help"}</span>

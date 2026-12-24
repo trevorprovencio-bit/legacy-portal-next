@@ -173,7 +173,7 @@ class Volunteering extends Component {
                     {L(open).map((o, $index) => (
                       <React.Fragment key={$index}>
                         {booking && $index === Math.min(booked.at, open.length - 1) ? booking : null}
-                        <div className="row">
+                        <div className={o?.idle ? "row open-shift" : "row"}>
                           <div style={{ flex: "1 1 260px" }}>
                             <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(o?.role)}</p>
                             <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(o?.when)}</p></div>{" "}
@@ -201,7 +201,7 @@ class Volunteering extends Component {
                       {mine.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"None yet. Pick your first one under Find a shift, and it goes on your calendar."}</p>}
                       {L(mine).map((s, $index) => (
                         <React.Fragment key={$index}>
-                          <div className="row">
+                          <div className="row my-shift">
                             <div style={{ width: "56px", flex: "none", textAlign: "center", padding: "8px 0", borderRadius: "12px", background: "#f3f4f7" }}>
                               <p className="muted" style={{ fontSize: "12px", fontWeight: "600" }}>{T(s?.mon)}</p>
                               <p style={{ fontSize: "20px", fontWeight: "700" }}>{T(s?.day)}</p></div>{" "}

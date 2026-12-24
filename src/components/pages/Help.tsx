@@ -23,11 +23,11 @@ function Help({ query }: { query: Record<string, string> }) {
           <label className="block text-sm font-medium">Search help<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try fees, charter or swap" className={FIELD} /></label>
           <p role="status" className="sr-only">{find ? groups.reduce((n, g) => n + g.items.length, 0) + ' answers' : ''}</p>
           {groups.map((g) => (
-            <Card key={g.title} className="py-5 max-sm:px-5">
-              <h2 className="mt-0 mb-2 text-[18px] font-medium">{g.title}</h2>
+            <Card key={g.title} className="pt-6 pb-2 max-sm:pb-1">
+              <h2 className="mt-0 mb-3.5 text-[18px] font-medium">{g.title}</h2>
               {g.items.map((x) => (
                 <details key={x.id} id={x.id} open={query.q === x.id || (!!find && groups.length === 1) || undefined} className="help-item border-0 border-t border-solid border-[#eef0f3]">
-                  <summary className="flex min-h-13 cursor-pointer items-center justify-between gap-4 py-2 text-[15px] font-medium">{x.ask}<Icon d={ICONS.down} size={18} className="turn flex-none text-ink-muted" /></summary>
+                  <summary className="flex min-h-13 cursor-pointer items-center justify-between gap-4 py-1 text-[15px] font-medium">{x.ask}<Icon d={ICONS.down} size={18} className="turn flex-none text-ink-muted" /></summary>
                   <p className="mt-0 mb-1 max-w-[60ch] text-[15px] leading-relaxed text-ink-muted">{x.answer}</p>
                   <DcLink href={x.see[1]} className="mb-3 inline-flex min-h-9 items-center text-sm font-semibold text-brand-ink no-underline">{x.see[0]}</DcLink>
                 </details>
@@ -36,8 +36,8 @@ function Help({ query }: { query: Record<string, string> }) {
           ))}
           {!groups.length && <Card><p className="m-0 text-[15px]">No answers for “{q.trim()}” yet. Message the office and they’ll help.</p><ButtonLink href="/messages" className="mt-4">Message the office</ButtonLink></Card>}
         </div>
-        <Card className="flex-[1_1_280px] py-5 max-sm:px-5">
-          <h2 className="mt-0 mb-2 text-[18px] font-medium">Ask a person</h2>
+        <Card className="flex-[1_1_280px] pt-6 pb-4">
+          <h2 className="mt-0 mb-3.5 text-[18px] font-medium">Ask a person</h2>
           {ASK.map(([label, note, href]) => (
             <DcLink key={label} href={href} className="flex min-h-15 items-center gap-3 border-0 border-t border-solid border-[#eef0f3] py-2 text-ink no-underline">
               <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{label}</span><span className="mt-0.5 block text-[13px] text-ink-muted">{note}</span></span>

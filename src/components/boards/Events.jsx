@@ -56,11 +56,11 @@ class Events extends Component {
           <div style={{ flex: "999 1 640px", minWidth: "0" }}>
             <TopBar />{" "}
             <main style={{ maxWidth: "1040px", margin: "0 auto", padding: "40px 40px 64px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
                 <div>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Events"}</h1></div>{" "}
                 <button className="btn" onClick={subscribe}>{T(subLabel)}</button></div>{" "}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
+              <div className="event-chips" style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
                 {L(chips).map((c, $index) => (
                   <React.Fragment key={$index}>
                     <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>

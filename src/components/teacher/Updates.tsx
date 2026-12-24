@@ -107,13 +107,13 @@ function Board() {
         {posts.map((p) => (
           <article key={p.id} className="border-0 border-t border-solid border-[#eef0f3] py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-[1_1_320px]">
+              <div className={'min-w-0 ' + (removing === p.id ? 'flex-[1_1_320px]' : 'flex-1')}>
                 <p className="m-0 text-[13px] text-ink-muted">{shortDay(p.date)}</p>
                 <h3 className="mt-1 mb-0 text-base font-semibold [overflow-wrap:anywhere]">{p.title}</h3>
               </div>
               {removing === p.id
                 ? <span className="flex items-center gap-2"><span className="text-sm">Delete this?</span><Button size="sm" onClick={() => remove(p)}>Delete</Button><Button size="sm" variant="ghost" onClick={() => setRemoving('')}>Keep</Button></span>
-                : <span className="flex gap-1"><Button size="sm" variant="ghost" aria-label={'Edit ' + p.title} onClick={() => edit(p)}>Edit</Button><Button size="sm" variant="ghost" aria-label={'Delete ' + p.title} onClick={() => setRemoving(p.id)}>Delete</Button></span>}
+                : <span className="-mr-3.5 flex"><Button size="sm" variant="ghost" aria-label={'Edit ' + p.title} onClick={() => edit(p)}>Edit</Button><Button size="sm" variant="ghost" aria-label={'Delete ' + p.title} onClick={() => setRemoving(p.id)}>Delete</Button></span>}
             </div>
             <p className="mt-2 mb-0 max-w-[640px] text-[15px] leading-relaxed whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">{p.body}</p>
             <PostPhotos photos={p.photos} />
