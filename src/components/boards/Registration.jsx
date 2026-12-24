@@ -3,6 +3,7 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
 import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
 import { dayText, dateById } from '@/lib/co-op-dates';
@@ -25,6 +26,7 @@ const s = this.state, d = this.shared, reg = regOf(d), setup = regSetup(d), kid 
 const picked = pickedClasses(d), b = regBill(d), st = reg.step, held = reg.done ? null : heldBack(d), closed = !reg.done && !held && !regIsOpen(d), going = !reg.done && !held && !closed;
 const starts = dateById(d, 'spring');
 const ready = [true, reg.read && reg.contacts, reg.read && reg.contacts, reg.read && reg.contacts && picked.length > 0];
+const fresh = !d.isNew && JSON.stringify(reg.picks) === JSON.stringify(coop.family.springPicks);
 const go = (n) => () => { if (!ready[n]) return; this.change({ step: n }); this.setState({ swap: null }); requestAnimationFrame(() => { this.title.current?.focus(); window.scrollTo(0, 0); }); };
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 return {
@@ -33,7 +35,7 @@ kid, starts: starts ? 'Spring classes begin ' + dayText(starts.date) + '.' : '',
 students: kidsOf(d).map(k => k.name + ' · ' + k.grade).join(', '),
 groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).map(p => ({ ...p, priceLabel: money(p.price) })); return { name: k.name, mine, count: mine.length + (mine.length === 1 ? ' class' : ' classes') }; }),
 title: reg.done ? "You're registered for spring" : held === 'waiting' ? 'Waiting for the office' : held ? 'Your family isn’t approved yet' : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
-swap: s.swap, owed: bill(d).since ? bill(d) : null, started: !d.isNew && !(d.reg && d.reg.picks), clearAll: () => { this.change({ picks: {} }); this.setState({ swap: null }); },
+swap: s.swap, owed: bill(d).since ? bill(d) : null, started: fresh, clearAll: () => { this.change({ picks: {} }); this.setState({ swap: null }); },
 steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : ready[i] ? '#e6e8ee' : 'transparent', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#4d5564', go: go(i) })),
 toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !ready[1], needsClass: !ready[3],
 set: (k) => (e) => this.change({ [k]: e.target.checked }),
@@ -43,7 +45,7 @@ trackName: tracks[reg.track][0], trackFee: money(b.track),
 days: DAYS.map((label, i) => ({ label, sel: i === s.day ? 'true' : 'false', bg: i === s.day ? '#ffffff' : 'transparent', pick: () => this.setState({ day: i }) })),
 periods: periodsOn(d, s.day).map(p => ({ name: p.label, time: p.time, opts: p.classes.map(x => {
 const mine = reg.picks[kid.name] || [], on = mine.includes(x.id), clash = on ? [] : catalogOf(d).filter(o => mine.includes(o.id) && overlaps(o, x)), left = seatsLeft(d, x, kid.name) - (on ? 1 : 0), full = left <= 0 && !on;
-return { hide: s.gradeOnly && !on && (kid.level < x.lo || kid.level > x.hi), full, name: x.name, meta: gradeText(x) + ' · ' + x.teacher + ' · ' + (full ? 'full' : left + (left === 1 ? ' spot' : ' spots') + ' left'), price: money(x.price).replace('.00', ''), tag: on ? 'Added' : full ? 'Full' : clash.length ? 'Switch' : 'Add', sel: on ? 'true' : 'false', border: sel(on).border, bg: sel(on).bg, pick: () => { this.share(now => togglePick(now, kid.name, x)); this.setState({ swap: clash.length ? { text: x.name + ' replaced ' + clash.map(o => o.name).join(' and ') + ' at that time.', undo: () => { this.change({ picks: { ...regOf(this.shared).picks, [kid.name]: mine } }); this.setState({ swap: null }); } } : null }); } };
+return { hide: s.gradeOnly && !on && (kid.level < x.lo || kid.level > x.hi), full, name: x.name, meta: gradeText(x) + ' · ' + x.teacher + ' · ' + (full ? 'full' : left + (left === 1 ? ' spot' : ' spots') + ' left'), price: money(x.price).replace('.00', ''), tag: on ? (fresh ? 'Suggested' : 'Added') : full ? 'Full' : clash.length ? 'Switch' : 'Add', sel: on ? 'true' : 'false', border: sel(on).border, bg: sel(on).bg, pick: () => { this.share(now => togglePick(now, kid.name, x)); this.setState({ swap: clash.length ? { text: x.name + ' replaced ' + clash.map(o => o.name).join(' and ') + ' at that time.', undo: () => { this.change({ picks: { ...regOf(this.shared).picks, [kid.name]: mine } }); this.setState({ swap: null }); } } : null }); } };
 }).filter(o => !o.hide) })).filter(p => p.opts.length),
 countLabel: picked.length + (picked.length === 1 ? ' class' : ' classes'),
 total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−' + money(b.toCharter) : null, grand: money(b.total)
@@ -134,7 +136,7 @@ export default class Registration extends Component {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <div style={{ flex: "2 1 560px", minWidth: "0" }}>
                     <div style={{ marginBottom: "16px" }}><KidSwitch /></div>
-                    {started ? <p className="muted" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", marginBottom: "16px", fontSize: "15px" }}>{"We filled in classes to start with. Add, switch or remove any of them."}<button className="btn" onClick={clearAll} style={{ minHeight: "36px", padding: "0 14px" }}>{"Clear all"}</button></p> : null}
+                    {started ? <p className="muted" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px", marginBottom: "16px", fontSize: "15px" }}>{"These are suggestions to start from, not your choices yet. Add, switch or remove any of them."}<button className="btn" onClick={clearAll} style={{ minHeight: "36px", padding: "0 14px" }}>{"Clear all"}</button></p> : null}
                     <div role="status">{swap ? <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px", marginBottom: "16px", padding: "10px 16px", borderRadius: "12px", background: "#e8f5ee", color: "#14532d", fontSize: "15px" }}><span style={{ flex: "1 1 200px" }}>{swap.text}</span><button className="btn" onClick={swap.undo}>{"Undo"}</button></p> : null}</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                       <div role="group" aria-label="Day" style={{ display: "flex", padding: "4px", borderRadius: "14px", background: "#eceef2" }}>

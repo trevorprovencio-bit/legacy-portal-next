@@ -20,7 +20,7 @@ export const NEXT_SHIFT_TEXT = dayText(NEXT_SHIFT.iso) + ' · ' + NEXT_SHIFT.tim
 export function myShifts(d) {
   const craftDay = dateById(d, 'valentine');
   const added = (d.added || []).map(({ src, who }) => { const o = POOL.find((x) => x.id === src); return { id: 'a' + src, src, mon: o.mon, day: o.day, role: o.role, when: o.dow + ' · ' + o.time, who, hrs: o.hrs }; });
-  const swap = d.took ? [{ id: 'sw', mon: SWAP.mon, day: SWAP.day, role: SWAP.role, when: SWAP.when, who: parentNames(d)[0], hrs: SWAP.hrs }] : [];
+  const swap = d.took ? [{ id: 'sw', mon: SWAP.mon, day: SWAP.day, role: SWAP.role, when: SWAP.when, who: d.tookBy || parentNames(d)[0], hrs: SWAP.hrs }] : [];
   const craft = craftDay ? ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: shortDay(craftDay.date).slice(0, 3).toUpperCase(), day: shortDay(craftDay.date).slice(4), role: 'Valentine craft day helper', when: weekday(craftDay.date).slice(0, 3) + ' · ' + craftDay.time, who, hrs: 1 })) : [];
   return (d.isNew ? [] : SPRING).concat(added, swap, craft).sort((a, b) => isoOf(a.mon, a.day).localeCompare(isoOf(b.mon, b.day)));
 }

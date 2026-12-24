@@ -6,12 +6,12 @@ export const office: Office = {
   coordinator: 'Lisa M.',
   registrations: 96,
   newFamilies: 6,
-  coverageWeek: '2027-01-11',
-  /** Each day's shifts: the role, the time and who has it. */
+  coverageWeek: '2027-03-22',
+  /** Each day's shifts: the role, the time and who has it. The open ones are the same shifts parents see in shifts.ts. */
   coverage: [
-    ['Monday', [['Campus Setup', '7:15 – 8:15 AM', 'Theo V.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]],
-    ['Tuesday', [['Front Desk', '11:45 AM – 3:45 PM', 'Kara S.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', 'Jon B.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', null], ['Teardown', '2:30 – 4:00 PM', 'Mia T.']]],
-    ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', 'Paul D.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Mark H.'], ['Teardown', '2:30 – 4:00 PM', null]]],
+    ['Monday', [['Campus Setup', '7:15 – 8:15 AM', null], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]],
+    ['Tuesday', [['Front Desk', '11:45 AM – 3:45 PM', 'Kara S.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', 'Jon B.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Theo V.'], ['Teardown', '2:30 – 4:00 PM', 'Mia T.']]],
+    ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Mark H.'], ['Teardown', '2:30 – 4:00 PM', 'Paul D.']]],
     ['Thursday', [['Front Desk', '11:45 AM – 3:45 PM', 'Beth K.'], ['Study Hall Monitor', '11:45 AM – 3:45 PM', 'Nate W.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Gina L.'], ['Teardown', '2:30 – 4:00 PM', 'Ines P.']]],
   ],
   texts: { used: 412, limit: 1500 },
@@ -30,11 +30,11 @@ export const office: Office = {
   ],
   dateLog: [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }],
   live: [
-    { what: 'Jen K. signed up for Tuesday Lunch Monitor', tone: 'good', fill: { day: 'Tuesday', role: 'Lunch Monitor', who: 'Jen K.' } },
+    { what: 'Jen K. signed up for Monday Campus Setup', tone: 'good', fill: { day: 'Monday', role: 'Campus Setup', who: 'Jen K.' } },
     { what: 'Rivera family registered for spring', tone: 'info', reg: true },
     { what: 'Patel family paid $310.00', tone: 'good' },
     { what: 'Mrs. Nguyen posted a class update', tone: 'teacher' },
-    { what: 'Sam O. took Wednesday Teardown from the swap board', tone: 'good', fill: { day: 'Wednesday', role: 'Teardown', who: 'Sam O.' } },
+    { what: 'Sam O. signed up for Wednesday Study Hall Monitor', tone: 'good', fill: { day: 'Wednesday', role: 'Study Hall Monitor', who: 'Sam O.' } },
     { what: 'Brooks family registered for spring', tone: 'info', reg: true },
     { what: 'Lunch orders: 24 placed for Monday', tone: 'lunch' },
     { what: 'Tran family paid $175.00', tone: 'good' },

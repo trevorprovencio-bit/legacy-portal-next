@@ -57,6 +57,7 @@ const iso = cy + '-' + String(cm + 1).padStart(2, '0') + '-' + String(dd).padSta
 const list = evs.filter(e => e.iso === iso).sort((x, y) => (x.mine === y.mine ? 0 : x.mine ? -1 : 1));
 cells.push({ key: iso, num: String(dd), dots: list.map(e => e.mine ? '#5266eb' : '#c28a1f'), dayLabel: MN[cm] + ' ' + dd + ', ' + (list.length ? list.map(e => (e.mine ? 'your shift: ' : 'open: ') + e.role).join(', ') : 'no shifts'), pickDay: () => this.setState({ day: iso, pickEv: null, calMonth: mi }), bg: '#ffffff', numColor: '#171a33', events: list.map(e => ({ label: (e.mine ? '' : 'Open · ') + e.role, title: e.role + ', ' + e.time, border: e.mine ? '1px solid #5266eb' : '1.5px dashed #c28a1f', bg: e.mine ? '#5266eb' : '#fff8ec', color: e.mine ? '#ffffff' : '#7a4f00', pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })) });
 }
+const takeSwap = (who) => { this.share({ took: true, tookBy: who }); this.setState({ term: 'spring', askSwap: false }); };
 const pe = evs.find(e => e.key === s.pickEv);
 const day = shownDay(s.day, cy, cm, '', evs.map(e => e.iso));
 return {
@@ -80,7 +81,7 @@ open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o
   forDaniel: () => choose(o, parentA, 'list'), forRachel: () => choose(o, parentB, 'list') })),
 openCount: list.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
-swapOpen: !d.took, swapTaken: !!d.took, takeSwap: () => { this.share({ took: true }); this.setState({ term: 'spring' }); },
+swapOpen: !d.took, swapTaken: !!d.took, askSwap: !!s.askSwap, swapNames: parentNames(d), takeSwap: () => { if (parentNames(d).length > 1) this.setState({ askSwap: true }); else takeSwap(parentNames(d)[0]); }, swapBy: takeSwap, notSwap: () => this.setState({ askSwap: false }), tookBy: d.tookBy,
 myOffers: myShifts(d).filter(m => offered[m.id]).map(m => ({ title: m.role + ' · ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day, sub: m.when + ' · ' + m.who, back: () => this.share(x => toggleOffer(x, m.id)) })),
 feeCount: bill(d).feeCount, booked: s.booked, note, calWarn: warn && warn.at === 'cal' && pe && pe.o && pe.o.id === warn.id ? warn : null
 };
@@ -104,7 +105,7 @@ export default class Volunteering extends Component {
   focusBooked = (el) => { if (el) el.focus({ preventScroll: true }); };
   render() {
     const vals = this.renderVals() || {};
-    const { terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
+    const { askSwap, swapNames, swapBy, notSwap, tookBy, terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -213,10 +214,10 @@ export default class Volunteering extends Component {
                     <div style={{ marginTop: "16px", padding: "16px", borderRadius: "12px", background: "#f3f4f7" }}>
                       <p style={{ fontSize: "15px", fontWeight: "600" }}>{SWAP.role + " · " + dayText(isoOf(SWAP.mon, SWAP.day))}</p>{" "}
                       <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{SWAP.when.split(" · ")[1] + " · offered by " + SWAP.by}</p>{" "}
-                      {swapOpen ? (<>
+                      {swapOpen && askSwap ? <div role="group" aria-label="Who's going?" style={{ marginTop: "12px" }}><p style={{ fontSize: "14px", fontWeight: "600" }}>{"Who's going?"}</p><div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>{swapNames.map((n, i) => <button key={n} autoFocus={!i} className="btn" onClick={() => swapBy(n)}>{n}</button>)}<button className="btn" onClick={notSwap} style={{ borderColor: "transparent", background: "transparent" }}>{"Cancel"}</button></div></div> : null}{swapOpen && !askSwap ? (<>
                         <button className="btn" onClick={takeSwap} style={{ marginTop: "12px", width: "100%" }}>{"Take this shift"}</button></>) : null}{" "}
                       {swapTaken ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now, and on your calendar. " + SWAP.by.split(" ")[0] + " and the coordinators were notified."}</p>
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{(tookBy ? tookBy + " is signed up, and it's" : "Yours now, and") + " on your calendar. " + SWAP.by.split(" ")[0] + " and the coordinators were notified."}</p>
                         <DcLink href={"/calendar?on=" + isoOf(SWAP.mon, SWAP.day)} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{"See it on the calendar"}</DcLink></>) : null}</div>{" "}
                     {L(myOffers).map((o, i) => (
                       <div key={i} style={{ marginTop: "12px", padding: "16px", borderRadius: "12px", border: "1px solid #c9cff5", background: "#f5f6fe" }}>
@@ -261,7 +262,7 @@ export default class Volunteering extends Component {
                         <span style={{ fontSize: "12px", fontWeight: "600", color: `${T(c?.numColor)}` }}>{T(c?.num)}</span>{" "}
                         {L(c?.events).map((e, $index) => (
                           <React.Fragment key={$index}>
-                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", minHeight: "24px", padding: "4px 6px", borderRadius: "6px", border: `${T(e?.border)}`, background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: "600 11px/1.3 Inter, sans-serif", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}>{T(e?.label)}</button></React.Fragment>
+                            <button onClick={e?.pick} title={A(e?.title)} style={{ display: "block", width: "100%", minHeight: "24px", padding: "4px 6px", borderRadius: "6px", border: `${T(e?.border)}`, background: `${T(e?.bg)}`, color: `${T(e?.color)}`, font: "600 12px/1.3 Inter, sans-serif", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}>{T(e?.label)}</button></React.Fragment>
                         ))}</div></React.Fragment>
                   ))}</div>{" "}
                 <DayList title={dayTitle} items={dayItems} empty="No shifts this day." />

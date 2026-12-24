@@ -1,6 +1,6 @@
 'use client';
 // Attendance: tap who is late or away, mark everyone else here, save. The family's class page and hours log follow.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useShared } from '@/components/Saved';
 import { Button, Card } from '@/components/ui';
 import { TODAY, dayText, shortDay } from '@/lib/co-op-dates';
@@ -16,6 +16,9 @@ const MARKS: { mark: Mark; label: string; on: string }[] = [
   { mark: 'absent', label: 'Absent', on: 'bg-danger-soft border-danger text-[#a8322a]' },
 ];
 
+// Unsaved marks, by class and day, so switching classes or looking at another screen doesn't lose them.
+let unsaved: Record<string, Marks> = {};
+
 export default function Attendance() {
   return <TeacherShell active="attendance" title="Attendance" sub="Families see their own student’s record as soon as you save." pickClass><Sheet /></TeacherShell>;
 }
@@ -23,8 +26,8 @@ export default function Attendance() {
 function Sheet() {
   const d = useShared(), flash = useFlash(), cls = classNow(d);
   const [picked, setPicked] = useState('');
-  // Unsaved marks, by class and day, so switching classes doesn't lose them.
-  const [drafts, setDrafts] = useState<Record<string, Marks>>({});
+  const [drafts, setDrafts] = useState(unsaved);
+  useEffect(() => { unsaved = drafts; }, [drafts]);
   const days = sessionsOf(d, cls), date = days.includes(picked) ? picked : days[days.length - 1];
   const key = cls.name + '|' + date, saved = marksOf(d, cls, date), draft = drafts[key], marks = draft ?? saved ?? {};
   const roster = rosterOf(d, cls), left = roster.filter((s) => !marks[s.name]).length, next = nextSession(d, cls);
@@ -81,7 +84,7 @@ function Sheet() {
       </Card>
       {(draft || !saved) && (
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-card border border-line bg-panel px-5 py-3.5 shadow-[0_8px_24px_rgba(23,26,51,0.14)] max-sm:bottom-20">
-          <span className="flex-1 text-sm" aria-live="polite">{left ? left + ' of ' + roster.length + ' still to mark' : [count(marks, 'here') + ' here', count(marks, 'late') + ' late', count(marks, 'absent') + ' absent'].join(' · ')}</span>
+          <span className="flex-1 text-sm" aria-live="polite">{draft && 'Not saved yet · '}{left ? left + ' of ' + roster.length + ' still to mark' : [count(marks, 'here') + ' here', count(marks, 'late') + ' late', count(marks, 'absent') + ' absent'].join(' · ')}</span>
           {draft && <Button variant="ghost" onClick={() => setDraft()}>{saved ? 'Undo changes' : 'Clear'}</Button>}
           <Button variant="primary" onClick={save} disabled={left > 0}>Save attendance</Button>
         </div>

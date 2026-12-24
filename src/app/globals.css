@@ -173,6 +173,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed !important; }
   body:has(.app-tabs) .screens-panel { bottom: 152px; }
   .screens-button { width: 44px; justify-content: center; padding: 0 !important; }
   .screens-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  main .two:has(> .card:nth-child(4):last-child) > .card { padding: 16px !important; }
+  .class-tabs { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .class-tabs > button { flex: none; }
+  .b-Messages .talk-head { flex-wrap: wrap; }
+  .b-Messages .talk-head > a { flex: 1 1 100%; }
   .topbar { flex-wrap: nowrap; }
   .topbar > span:first-child , .topbar label { flex: 1 1 0 !important; min-width: 0; }
   .topbar > .gap, .topbar > .quick { display: none; }

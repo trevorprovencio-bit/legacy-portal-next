@@ -180,7 +180,7 @@ export default class Main extends Component {
                             <DcLink href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                      <DcLink href={"/volunteering"} className="btn" style={{ flex: "1 1 0", boxSizing: "border-box", padding: "0 12px" }}>{"Offer to swap"}</DcLink></div>{" "}
+                      <DcLink href={"/volunteering"} className="btn" style={{ flex: "1 1 auto", boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{"Offer to swap"}</DcLink></div>{" "}
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                         <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>

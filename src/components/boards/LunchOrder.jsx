@@ -66,7 +66,7 @@ export default class LunchOrder extends Component {
                     ))}</div>{" "}
                   <aside className="card" style={{ flex: "1 1 280px", minWidth: "0" }}>
                     <h2 style={{ fontSize: "18px" }}>{kid + "'s order"}</h2>{" "}
-                    {usual ? <p className="muted" style={{ fontSize: "14px" }}>{"We filled in " + kid + "'s usual. Change any day."}</p> : null}
+                    {usual ? <p className="muted" style={{ margin: "6px 0 14px", fontSize: "14px" }}>{"We filled in " + kid + "'s usual. Change any day."}</p> : null}
                     {L(lines).map((l, $index) => (
                       <React.Fragment key={$index}>
                         <div className="line">

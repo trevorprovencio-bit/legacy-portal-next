@@ -105,7 +105,7 @@ export default class ClassPage extends Component {
                     <span className="pill">{T(k?.price)}</span>{" "}
                     <span className="pill">{"Charter funds accepted"}</span></div></div></section>{" "}
                 <section className="card" style={{ padding: "8px 32px 32px" }}>
-                  <div role="tablist" aria-label="Class sections" style={{ display: "flex", flexWrap: "wrap", borderBottom: "1px solid #eef0f3" }}>
+                  <div role="tablist" className="class-tabs" aria-label="Class sections" style={{ display: "flex", flexWrap: "wrap", borderBottom: "1px solid #eef0f3" }}>
                     {L(tabs).map((tb, $index) => (
                       <React.Fragment key={$index}>
                         <button role="tab" id={"tab-" + tb.label} aria-controls="class-section" tabIndex={B(tb?.on) ? 0 : -1} aria-selected={A(tb?.on)} className="tab" onClick={tb?.pick} style={{ borderBottomColor: `${T(tb?.line)}`, color: `${T(tb?.color)}`, fontWeight: `${T(tb?.weight)}` }}>{T(tb?.label)}</button></React.Fragment>
