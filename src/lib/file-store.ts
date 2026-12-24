@@ -1,7 +1,9 @@
 // Files a teacher uploads. They stay in this browser (IndexedDB), because the shared store in store.js only has
 // room for text. store.js keeps each file's name and details, and this keeps its contents, by the same id.
 // A real API would replace this file.
-const DB = 'cedar-grove-files', STORE = 'files';
+import { inDemo } from './demo';
+
+const DB = inDemo ? 'cedar-grove-demo-files' : 'cedar-grove-files', STORE = 'files';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

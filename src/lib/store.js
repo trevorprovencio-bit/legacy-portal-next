@@ -4,7 +4,11 @@
 //
 // Two families can use the portal: the Carters (the sample data) and one new family that joined at /join.
 // While the new family is signed in, screens get the co-op's own data plus only that family's data, marked `isNew`.
-const KEY = 'cedar-grove-demo';
+import { DEMO_KEY, inDemo } from './demo';
+
+// The guided demo keeps its own copy, so it never touches what is saved here (see demo.ts).
+const KEY = inDemo ? DEMO_KEY : 'cedar-grove-demo';
+const box = () => (inDemo ? sessionStorage : localStorage);
 const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching'];
 let data = {};
 let view = data;
@@ -17,10 +21,10 @@ const emit = () => {
     : { ...Object.fromEntries(CO_OP.filter((k) => k in data).map((k) => [k, data[k]])), ...data.newcomer, isNew: true };
   subs.forEach((f) => f());
 };
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; /* storage is off: start fresh */ } };
+const read = () => { try { return JSON.parse(box().getItem(KEY) || '{}'); } catch { return {}; /* storage is off: start fresh */ } };
 const write = (next) => {
   data = next;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage is off: keep it in memory */ }
+  try { box().setItem(KEY, JSON.stringify(data)); } catch { /* storage is off: keep it in memory */ }
   emit();
 };
 
@@ -55,5 +59,5 @@ export function officeView(on) { if (office !== on) { office = on; emit(); } }
 export function resetStore() {
   data = {};
   view = data;
-  try { localStorage.removeItem(KEY); } catch { /* nothing saved */ }
+  try { box().removeItem(KEY); } catch { /* nothing saved */ }
 }

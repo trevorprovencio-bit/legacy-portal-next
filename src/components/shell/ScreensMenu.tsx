@@ -1,21 +1,26 @@
 'use client';
 // Floating "All screens" menu so reviewers can jump to any screen.
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { Icon, ICONS } from '@/components/ui';
 import { SCREENS, CLASSES } from '@/lib/routes';
 import { coop } from '@/lib/data';
+import { inDemo } from '@/lib/demo';
 import { clearFiles } from '@/lib/file-store';
 import { useShared } from '@/components/Saved';
 import { newcomer, resetStore, signInAs } from '@/lib/store';
 import { familyName } from '@/lib/who';
 
-const GROUPS = ['Parent', 'Teacher', 'Admin', 'Phone', 'Design'] as const;
+const never = () => () => undefined;
+const GROUPS = ['Demo', 'Parent', 'Teacher', 'Admin', 'Phone', 'Design'] as const;
 
 export default function ScreensMenu() {
   const [open, setOpen] = useState(false);
   const path = usePathname(), d = useShared(), joined = newcomer();
+  // The guided demo has its own buttons for getting around.
+  const guided = useSyncExternalStore(never, () => inDemo, () => false);
+  if (guided || /^\/demo\/?$/.test(path)) return null;
   return (
     <aside aria-label="Screens in this prototype" className="screens-menu">
       <button

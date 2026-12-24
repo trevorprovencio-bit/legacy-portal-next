@@ -2,9 +2,10 @@
 // Prototype file names (e.g. "Main.dc.html") still appear inside screen data,
 // so `toRoute` translates them to real routes.
 
-export type Screen = { name: string; path: string; title: string; group: 'Parent' | 'Teacher' | 'Admin' | 'Phone' | 'Design' };
+export type Screen = { name: string; path: string; title: string; group: 'Demo' | 'Parent' | 'Teacher' | 'Admin' | 'Phone' | 'Design' };
 
 export const SCREENS: Screen[] = [
+  { name: 'Demo', path: '/demo', title: 'Guided demo', group: 'Demo' },
   { name: 'Main', path: '/', title: 'Home', group: 'Parent' },
   { name: 'Schedule', path: '/schedule', title: 'Schedule', group: 'Parent' },
   { name: 'Calendar', path: '/calendar', title: 'Calendar', group: 'Parent' },

@@ -88,6 +88,11 @@ select {
 .day-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 0; box-sizing: border-box; }
 .day-row + .day-row { border-top: 1px solid #eef0f3; }
 
+/* The guided demo at /demo rings the thing to tap. GuidedDemo.tsx sets and moves the attribute. */
+[data-demo-target] { outline: 3px solid var(--color-brand) !important; outline-offset: 5px !important; animation: demo-ring 1.6s ease-out infinite; }
+@layer base { [data-demo-target] { border-radius: 8px; } }
+@keyframes demo-ring { from { box-shadow: 0 0 0 5px rgba(82, 102, 235, 0.35); } to { box-shadow: 0 0 0 18px rgba(82, 102, 235, 0); } }
+
 button:disabled { opacity: 0.5; cursor: not-allowed !important; }
 
 /* Below 900px the menu folds away and the pages use the full width. The ported screens style

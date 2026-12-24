@@ -25,6 +25,7 @@ To host at the root of a domain (for example on Vercel), set `NEXT_PUBLIC_BASE_P
 | Admin | `/admin` (owner and volunteer coordinator views, calendar editor, teacher payouts, shift coverage, team and roles) |
 | Phone | `/m`, `/m/schedule`, `/m/shift`, `/m/pay`, `/m/more` |
 | Design | `/promos` |
+| Guided demo | `/demo`, a two-minute click-through to share. `/demo?step=3` opens it at one moment |
 
 The floating **All screens** button jumps to any of them.
 
@@ -37,11 +38,13 @@ src/
     ui/                   shared kit: Button, ButtonLink, Card, Badge, Eyebrow, SegmentedToggle, Icon
     shell/                Sidebar (Tailwind + kit), All screens menu
     teacher/              the teacher screens
+    demo/                 the guided demo: steps.ts is the script, GuidedDemo.tsx plays it over the real screens
     boards/               the screens, ported from the clickable prototype
   lib/
     data/                 the co-op's data: the one place screens get it from (see below)
     store.js              what the visitor has done so far, kept in this browser only
     family-bill.js, shifts.js, spring-catalog.ts, families.ts, co-op-dates.ts   what screens work out from that data
+    demo.ts               keeps what happens in the guided demo apart from the normal sample data
     who.ts, new-family.ts   who is signed in, and a new family's first days
     teaching.ts           updates, files, attendance and payouts: teachers change them, parent and admin screens read them
     file-store.ts         files teachers upload, kept in this browser only
