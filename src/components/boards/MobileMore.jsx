@@ -8,6 +8,7 @@ import { coopDates, shortDay, TODAY } from '@/lib/co-op-dates';
 import { siteOf } from '@/lib/site-settings';
 import { regIsOpen, regOf } from '@/lib/spring-catalog';
 import { kidsOf } from '@/lib/timetable';
+import { familyName, initials, listNames, parentName } from '@/lib/who';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
@@ -15,8 +16,8 @@ class Component extends DCLogic {
 renderVals() {
 const d = this.shared, kids = kidsOf(d).map(k => k.name), next = coopDates(d).find(x => x.type === 'event' && x.date > TODAY);
 return {
-msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new from teachers', store: siteOf(d).links.store,
-classNote: kids.slice(0, -1).join(', ') + ' and ' + kids[kids.length - 1] + '’s class pages', students: 'Carter family · ' + kids.length + ' students',
+msgNote: d.readMessages ? 'Teachers and coordinators' : d.isNew ? '1 new from the office' : '2 new from teachers', store: siteOf(d).links.store,
+classNote: listNames(kids) + '’s class pages', ini: initials(d), parent: parentName(d), students: familyName(d) + ' family · ' + kids.length + (kids.length === 1 ? ' student' : ' students'),
 eventNote: next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming up', regNote: regOf(d).done ? 'You’re registered for spring' : regIsOpen(d) ? 'Spring 2027 is open' : 'Closed right now'
 };
 }
@@ -25,7 +26,7 @@ eventNote: next ? next.title + ' · ' + shortDay(next.date) : 'What’s coming u
 export default class MobileMore extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { students, msgNote, classNote, store, eventNote, regNote } = vals;
+    const { ini, parent, students, msgNote, classNote, store, eventNote, regNote } = vals;
     return (
       <div className="b-MobileMore" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -33,9 +34,9 @@ export default class MobileMore extends Component {
           <h1 style={{ fontSize: "17px", fontWeight: "600" }}>{"More"}</h1></header>{" "}
         <div style={{ padding: "24px 20px 32px", display: "flex", flexDirection: "column", gap: "16px" }}>
           <section className="card" style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#3a47b8" }}>{"DC"}</span>{" "}
+            <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#e4e7fc", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: "#3a47b8" }}>{ini}</span>{" "}
             <span style={{ flex: "1" }}>
-              <span style={{ display: "block", fontSize: "17px", fontWeight: "600" }}>{"Daniel Carter"}</span>
+              <span style={{ display: "block", fontSize: "17px", fontWeight: "600" }}>{parent}</span>
               <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{students}</span></span></section>{" "}
           <section className="card" style={{ padding: "4px 20px" }}>
             <DcLink href={"/messages"} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "64px", textDecoration: "none", color: "#171a33" }}>

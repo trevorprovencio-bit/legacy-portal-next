@@ -29,9 +29,9 @@ done: reg.done, closed, s0: going && st === 0, s1: going && st === 1, s2: going 
 kid, starts: starts ? 'Spring classes begin ' + dayText(starts.date) + '.' : '', closes: dayText(setup.closes), membership: money(setup.membership), canCharter: setup.charter,
 students: kidsOf(d).map(k => k.name + ' · ' + k.grade).join(', '),
 groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).map(p => ({ ...p, priceLabel: money(p.price) })); return { name: k.name, mine, count: mine.length + (mine.length === 1 ? ' class' : ' classes') }; }),
-title: reg.done ? "You're registered for spring" : closed ? 'Registration is closed' : ['Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
-steps: !going ? [] : ['Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : '#e6e8ee', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#374151', go: go(i) })),
-toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), reg, needsBoth: !ready[1], needsClass: !ready[3],
+title: reg.done ? "You're registered for spring" : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', 'Parent volunteer shifts', "Choose " + kid.name + "'s classes", 'Review and pay'][st],
+steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Parent volunteer shifts', 'Choose classes', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : '#e6e8ee', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#374151', go: go(i) })),
+toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !ready[1], needsClass: !ready[3],
 set: (k) => (e) => this.change({ [k]: e.target.checked }),
 gradeOnly: s.gradeOnly, toggleGrade: () => this.setState({ gradeOnly: !s.gradeOnly }),
 tracks: tracks.map(([label, note, fee], i) => ({ label, note, fee: money(fee).replace('.00', ''), ...sel(i === reg.track), pick: () => this.change({ track: i }) })),
@@ -50,7 +50,7 @@ total: money(b.classes), extras: money(b.extras), toCharter: b.toCharter ? '−'
 export default class Registration extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter } = vals;
+    const { title, steps, s0, toStep1, s1, tracks, toStep0, toStep2, s2, days, periods, countLabel, total, closed, kid, starts, closes, membership, canCharter, students, groups, toStep3, s3, trackName, trackFee, extras, grand, done, reg, set, needsBoth, needsClass, gradeOnly, toggleGrade, toCharter, isNew } = vals;
     return (
       <div className="b-Registration" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -99,7 +99,7 @@ export default class Registration extends Component {
                     <input type="checkbox" checked={reg.read} onChange={set("read")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"I've read the 2026–27 membership handbook"}</label>{" "}
                   <label style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "52px", fontSize: "15px" }}>
                     <input type="checkbox" checked={reg.contacts} onChange={set("contacts")} style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} />{"Our emergency contacts are up to date"}</label>{" "}
-                  <button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{"Renew and continue"}</button>{needsBoth ? <p className="muted" style={{ marginTop: "10px", fontSize: "14px" }}>{"Check both boxes to continue."}</p> : null}</section></>) : null}{" "}
+                  <button className="btn btn-primary" onClick={toStep1} disabled={needsBoth} style={{ marginTop: "20px", minHeight: "52px", fontSize: "16px" }}>{isNew ? "Continue" : "Renew and continue"}</button>{needsBoth ? <p className="muted" style={{ marginTop: "10px", fontSize: "14px" }}>{isNew && reg.contacts ? "Check the handbook box to continue." : "Check both boxes to continue."}</p> : null}</section></>) : null}{" "}
               {s1 ? (<>
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"How will your family volunteer?"}</h2>{" "}

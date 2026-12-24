@@ -1,14 +1,30 @@
 // What this visitor has done so far (payments, sign-ups, orders, admin edits), shared by every screen.
 // It lives in this browser, and open tabs stay in step, so an admin edit shows in a parent tab right away.
 // A real API would replace this file.
+//
+// Two families can use the portal: the Carters (the sample data) and one new family that joined at /join.
+// While the new family is signed in, screens get the co-op's own data plus only that family's data, marked `isNew`.
 const KEY = 'cedar-grove-demo';
+const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices'];
 let data = {};
+let view = data;
 let loaded = false;
+let office = false; // admin screens always see everything, whoever is signed in
 const subs = new Set();
-const emit = () => subs.forEach((f) => f());
+const emit = () => {
+  view = office || data.viewer !== 'new' || !data.newcomer
+    ? data
+    : { ...Object.fromEntries(CO_OP.filter((k) => k in data).map((k) => [k, data[k]])), ...data.newcomer, isNew: true };
+  subs.forEach((f) => f());
+};
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; /* storage is off: start fresh */ } };
+const write = (next) => {
+  data = next;
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage is off: keep it in memory */ }
+  emit();
+};
 
-export const getStore = () => data;
+export const getStore = () => view;
 export const subscribe = (f) => { subs.add(f); return () => { subs.delete(f); }; };
 
 /** Called once a screen has mounted, so the first render matches the static HTML. */
@@ -21,12 +37,23 @@ export function loadStore() {
 }
 
 export function share(patch) {
-  data = { ...data, ...(typeof patch === 'function' ? patch(data) : patch) };
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage is off: keep it in memory */ }
-  emit();
+  const p = typeof patch === 'function' ? patch(view) : patch;
+  if (!view.isNew) { write({ ...data, ...p }); return; }
+  const next = { ...data, newcomer: { ...data.newcomer } };
+  Object.keys(p).forEach((k) => { if (k !== 'isNew') (CO_OP.includes(k) ? next : next.newcomer)[k] = p[k]; });
+  write(next);
 }
+
+/** Saves a family that just joined, and signs them in. */
+export function join(newcomer) { loadStore(); write({ ...data, newcomer, viewer: 'new' }); }
+/** 'carter' or 'new' */
+export function signInAs(viewer) { loadStore(); write({ ...data, viewer }); }
+/** The family that joined in this browser, whoever is signed in now. */
+export const newcomer = () => data.newcomer;
+export function officeView(on) { if (office !== on) { office = on; emit(); } }
 
 export function resetStore() {
   data = {};
+  view = data;
   try { localStorage.removeItem(KEY); } catch { /* nothing saved */ }
 }

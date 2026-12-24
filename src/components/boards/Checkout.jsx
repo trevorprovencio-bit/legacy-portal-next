@@ -5,7 +5,7 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
-import { allocate, bill, feeText, money } from '@/lib/family-bill';
+import { allocate, bill, feeText, money, receiptNo } from '@/lib/family-bill';
 import { pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
 import { kidsOf } from '@/lib/timetable';
 import withQuery from '@/components/WithQuery';
@@ -32,7 +32,8 @@ const due = forReg ? (reg.done || !regIsOpen(this.shared) ? 0 : rb.total) : b.du
 const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100));
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
-const M = [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account', 'Checking ending 0917 · no fee']];
+// A new family has no saved card or bank account yet, so the demo offers a sample card.
+const M = this.shared.isNew ? [['Sample card ending 4242', 'For trying the demo'], ['New card', 'Debit or credit']] : [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account', 'Checking ending 0917 · no fee']];
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3];
 let split, items;
@@ -64,8 +65,8 @@ pay: () => {
 const error = s.method === 1 ? this.cardError() : '';
 if (error) { this.setState({ error }); return; }
 const digits = s.card.num.replace(/\D/g, '');
-const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? 'the bank account ending 0917' : M[0][0];
-this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: 'CG-' + (20418 + (this.shared.payments || []).length) } });
+const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? 'the bank account ending 0917' : this.shared.isNew ? 'the sample card' : M[0][0];
+this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: receiptNo(this.shared, (this.shared.payments || []).length) } });
 this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true, booked } } : {}) }));
 window.scrollTo(0, 0);
 }

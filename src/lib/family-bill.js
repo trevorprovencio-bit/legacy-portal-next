@@ -22,7 +22,7 @@ export function bill(d) {
   Object.entries(d.lunch || {}).forEach(([kid, pick]) => { if (pick) extras.push({ id: 'lunch-' + kid, group: 'extras', label: 'Lunch for ' + kid + ', week of Jan 11', amt: lunchTotal(pick) }); });
   (d.orders || []).forEach((o) => extras.push({ ...o, group: 'extras' }));
   let pool = (d.payments || []).filter((p) => !p.reg).reduce((a, p) => a + p.amt, 0);
-  const items = START.concat(extras).map((x) => { const used = Math.min(pool, x.amt); pool = cents(pool - used); return { ...x, left: cents(x.amt - used) }; }).filter((x) => x.left > 0);
+  const items = (d.isNew ? [] : START).concat(extras).map((x) => { const used = Math.min(pool, x.amt); pool = cents(pool - used); return { ...x, left: cents(x.amt - used) }; }).filter((x) => x.left > 0);
   const sum = (g) => cents(items.filter((x) => !g || x.group === g).reduce((a, x) => a + x.left, 0));
   const firstFee = items.find((x) => x.group === 'fees');
   return { items, due: sum(), fees: sum('fees'), classes: sum('classes'), extras: sum('extras'), feeCount: items.filter((x) => x.group === 'fees').length, since: firstFee ? firstFee.due : null };
@@ -33,4 +33,6 @@ export function allocate(b, amount) {
   let pool = amount;
   return b.items.map((x) => { const n = Math.min(pool, x.left); pool = cents(pool - n); return { ...x, n }; }).filter((x) => x.n > 0);
 }
+/** Receipt number for the family's payment at this place in the list. */
+export const receiptNo = (d, i) => 'CG-' + ((d.isNew ? 20518 : 20418) + i);
 export const feeText = (n) => (n === 1 ? '1 make-up shift fee' : n + ' make-up shift fees');

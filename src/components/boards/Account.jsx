@@ -6,6 +6,7 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { CARTERS, CARTER_ADDRESS } from '@/lib/families';
 import { GRADES, kidsOf } from '@/lib/timetable';
+import { listNames, parentNames } from '@/lib/who';
 import { EditRow, SavedCheck, SavedSelect } from '@/components/Saved';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -16,14 +17,16 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { fam: null, adding: false, sent: false, tab: 0, kid: '', grade: GRADES[0], pw: null, pwNote: '' }; }
 renderVals() {
 const s = this.state, family = this.shared.family || CARTERS, saved = this.shared.saved || {};
+const isNew = !!this.shared.isNew;
 return {
+isNew, pickup: listNames(parentNames(this.shared).concat(isNew ? [] : ['Grandma Rose'])).replace(' and ', ', '), myPhone: (family[0] || {}).phone,
 tabs: ['Family', 'Students', 'Notifications', 'Privacy', 'Sign-in and security'].map((label, i) => ({ label, cur: s.tab === i ? 'true' : 'false', bg: s.tab === i ? '#eef0fd' : 'transparent', color: s.tab === i ? '#4555d9' : '#374151', weight: s.tab === i ? 600 : 500, pick: () => this.setState({ tab: i }) })),
 t0: s.tab === 0, t1: s.tab === 1, t2: s.tab === 2, t3: s.tab === 3, t4: s.tab === 4,
 family, fam: s.fam, famBtn: s.fam ? 'Save' : 'Edit', famBad: !!s.fam && s.fam.some(p => !p.name.trim() || !/^\S+@\S+\.\S+$/.test(p.email.trim())),
 toggleFam: () => { if (s.fam) this.share({ family: s.fam }); this.setState({ fam: s.fam ? null : family }); }, cancelFam: () => this.setState({ fam: null }),
 setFam: (i, k) => (e) => this.setState({ fam: s.fam.map((p, j) => (j === i ? { ...p, [k]: e.target.value } : p)) }),
 adding: s.adding, sentKid: s.sent, addKid: () => this.setState({ adding: true, sent: false }), kid: s.kid, grade: s.grade, setKid: (e) => this.setState({ kid: e.target.value }), setGrade: (e) => this.setState({ grade: e.target.value }),
-kids: kidsOf(this.shared), newKids: (this.shared.newKids || []).filter(k => !k.approved), sendKid: () => { this.share(d => ({ newKids: (d.newKids || []).concat({ name: s.kid.trim(), grade: s.grade }) })); this.setState({ adding: false, sent: true, kid: '', grade: GRADES[0] }); },
+kids: kidsOf(this.shared), newKids: (this.shared.newKids || []).filter(k => !k.approved), sendKid: () => { this.share(d => ({ newKids: (d.newKids || []).concat({ name: s.kid.trim(), grade: s.grade, approved: isNew }) })); this.setState({ adding: false, sent: true, kid: '', grade: GRADES[0] }); },
 pw: s.pw, pwNote: s.pwNote, pwChanged: !!this.shared.pwChanged, startPw: () => this.setState({ pw: s.pw ? null : { now: '', next: '', again: '' }, pwNote: '' }), setPw: (k) => (e) => this.setState({ pw: { ...s.pw, [k]: e.target.value }, pwNote: '' }),
 savePw: (e) => { e.preventDefault(); const p = s.pw; const bad = !p.now ? 'Enter your current password.' : p.next.length < 8 ? 'Use at least 8 characters.' : p.next !== p.again ? 'The new passwords do not match.' : ''; if (bad) { this.setState({ pwNote: bad }); return; } this.share({ pwChanged: true }); this.setState({ pw: null }); },
 twoStep: !!saved.twoStep, toggleTwoStep: () => this.share(d => ({ saved: { ...d.saved, twoStep: !(d.saved || {}).twoStep } }))
@@ -34,7 +37,7 @@ twoStep: !!saved.twoStep, toggleTwoStep: () => this.share(d => ({ saved: { ...d.
 export default class Account extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { tabs, t0, family, fam, famBtn, famBad, toggleFam, cancelFam, setFam, t1, addKid, adding, sendKid, sentKid, kid, grade, setKid, setGrade, newKids, kids, t2, t3, t4, pw, pwNote, pwChanged, startPw, setPw, savePw, twoStep, toggleTwoStep } = vals;
+    const { isNew, pickup, myPhone, tabs, t0, family, fam, famBtn, famBad, toggleFam, cancelFam, setFam, t1, addKid, adding, sendKid, sentKid, kid, grade, setKid, setGrade, newKids, kids, t2, t3, t4, pw, pwNote, pwChanged, startPw, setPw, savePw, twoStep, toggleTwoStep } = vals;
     return (
       <div className="b-Account" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -71,7 +74,7 @@ export default class Account extends Component {
                       <h3 style={{ margin: "28px 0 12px", fontSize: "15px", fontWeight: "600" }}>{"Home and emergency contacts"}</h3>{" "}
                       <EditRow id="address" label="Home address" value={CARTER_ADDRESS} />
                       <EditRow id="em1" label="Emergency contact" value="Grandma Rose · (760) 555-0110" />
-                      <EditRow id="em2" label="Second emergency contact" value="Uncle Dave · (760) 555-0133" /></section></>) : null}{" "}
+                      <EditRow id="em2" label="Second emergency contact" value={isNew ? "None yet" : "Uncle Dave · (760) 555-0133"} cta={isNew ? "Add" : "Edit"} /></section></>) : null}{" "}
                   {t1 ? (<>
                     <section id="students" className="card">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -82,8 +85,8 @@ export default class Account extends Component {
                           <span style={{ width: "44px", height: "44px", borderRadius: "50%", background: k.soft, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: k.ink }}>{k.ini}</span>{" "}
                           <div style={{ flex: "1" }}>
                             <p style={{ fontSize: "15px", fontWeight: "600" }}>{k.name}</p>
-                            <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{k.grade}{i < 2 ? " · Fall 2026" : " · joins in spring"}</p></div>{" "}
-                          <DcLink href={k.name === "Lucy" ? "/classes" : k.name === "Owen" ? "/classes/pre-algebra" : "/registration"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{i < 2 ? "Classes" : "Register"}</DcLink></div>
+                            <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{k.grade}{i < 2 && !isNew ? " · Fall 2026" : " · joins in spring"}</p></div>{" "}
+                          <DcLink href={isNew ? "/classes" : k.name === "Lucy" ? "/classes" : k.name === "Owen" ? "/classes/pre-algebra" : "/registration"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{i < 2 || isNew ? "Classes" : "Register"}</DcLink></div>
                       ))}{" "}
                       {newKids.map((k, i) => (
                         <div key={i} style={{ marginTop: "10px", padding: "16px", borderRadius: "12px", border: "1px dashed #c9cff5" }}>
@@ -98,18 +101,18 @@ export default class Account extends Component {
                             <span style={{ position: "relative", display: "block", marginTop: "6px" }}>
                               <select value={grade} onChange={setGrade} style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", padding: "0 40px 0 12px", appearance: "none", WebkitAppearance: "none", background: "#ffffff", borderRadius: "10px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }}>
                                 {GRADES.map((g) => <option key={g}>{g}</option>)}</select></span></label>{" "}
-                          <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim()}>{"Send for approval"}</button></div></>) : null}{" "}
+                          <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim()}>{isNew ? "Add" : "Send for approval"}</button></div></>) : null}{" "}
                       {sentKid ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
-                      <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{"New students are approved by an admin. You'll get an email when they're added."}</p>{" "}
-                      {kids.map((k) => { const id = (x) => (k.name === "Lucy" ? x : x + "-" + k.name); return (
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{isNew ? "Added. You can pick their classes in Registration." : "Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
+                      <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{isNew ? "One membership covers every student in the family." : "New students are approved by an admin. You'll get an email when they're added."}</p>{" "}
+                      {kids.map((k) => { const id = (x) => (k.name === "Lucy" && !isNew ? x : x + "-" + k.name); return (
                         <React.Fragment key={k.name}>
                           <h3 style={{ margin: "28px 0 12px", fontSize: "15px", fontWeight: "600" }}>{k.name + "’s details"}</h3>{" "}
                           <EditRow id={id("allergies")} label="Allergies and medical notes" value="None on file" cta="Add" />
-                          <EditRow id={id("pickup")} label="Allowed to pick up" value="Daniel, Rachel, Grandma Rose" />
-                          <EditRow id={id("photo")} label="Photo permission" value="OK to appear in class photos" cta="Change" options={["OK to appear in class photos", "Do not include in class photos"]} />
-                          <EditRow id={id("charter")} label="Charter teacher" value={{ Lucy: "Ms. Hart · hart@example.com", Owen: "Mr. Lopez · lopez@example.com" }[k.name] || "None on file"} />
-                          <EditRow id={id("lunchPref")} label="Lunch preferences" value={k.name === "Lucy" ? "No pork" : "None"} /></React.Fragment>
+                          <EditRow id={id("pickup")} label="Allowed to pick up" value={pickup} />
+                          <EditRow id={id("photo")} label="Photo permission" value={isNew ? "Do not include in class photos" : "OK to appear in class photos"} cta="Change" options={["OK to appear in class photos", "Do not include in class photos"]} />
+                          <EditRow id={id("charter")} label="Charter teacher" value={{ Lucy: "Ms. Hart · hart@example.com", Owen: "Mr. Lopez · lopez@example.com" }[isNew ? "" : k.name] || "None on file"} />
+                          <EditRow id={id("lunchPref")} label="Lunch preferences" value={k.name === "Lucy" && !isNew ? "No pork" : "None"} /></React.Fragment>
                       ); })}</section></>) : null}{" "}
                   {t2 ? (<>
                     <section id="notifications" className="card">
@@ -165,7 +168,7 @@ export default class Account extends Component {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "64px", marginTop: "8px", borderBottom: "1px solid #eef0f3" }}>
                         <span>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "500" }}>{"Password"}</span>
-                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{pwChanged ? "Changed just now" : "Last changed Aug 3, 2026"}</span></span>
+                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{pwChanged ? "Changed just now" : isNew ? "Set when you joined" : "Last changed Aug 3, 2026"}</span></span>
                         <button className="btn" onClick={startPw}>{pw ? "Cancel" : "Change"}</button></div>{" "}
                       {pw ? <form onSubmit={savePw} style={{ maxWidth: "360px", padding: "16px 0", borderBottom: "1px solid #eef0f3" }}>
                         {[["now", "Current password", "current-password"], ["next", "New password", "new-password"], ["again", "New password again", "new-password"]].map(([k, label, ac]) => (
@@ -177,12 +180,12 @@ export default class Account extends Component {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "64px", borderBottom: "1px solid #eef0f3" }}>
                         <span>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "500" }}>{"Two-step sign-in"}</span>
-                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{twoStep ? "On · codes go to (760) 555-0142" : "A code by text when you sign in on a new device"}</span></span>
+                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{twoStep ? "On · codes go to " + myPhone : "A code by text when you sign in on a new device"}</span></span>
                         <button className="btn" onClick={toggleTwoStep}>{twoStep ? "Turn off" : "Turn on"}</button></div>{" "}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "64px" }}>
                         <span>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "500" }}>{"Signed-in devices"}</span>
-                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{"MacBook · iPhone · signed in now"}</span></span>
+                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{isNew ? "This device · signed in now" : "MacBook · iPhone · signed in now"}</span></span>
                         <DcLink href={"/sign-in"} className="btn">{"Sign out"}</DcLink></div></section></>) : null}</div></div></main></div></div></div>
       </div>
     );

@@ -5,16 +5,17 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { isoOf, POOL, hoursOf, myShifts, signUp } from '@/lib/shifts';
+import { parentNames } from '@/lib/who';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { picked: null, who: 'Daniel', done: null, filter: 0 }; }
+constructor(p) { super(p); this.state = { picked: null, who: null, done: null, filter: 0 }; }
 renderVals() {
 const fmt = (h) => String(h) + (h === 1 ? ' hr' : ' hrs');
 const list = POOL.map(o => ({ id: o.id, date: o.date, mon: o.mon, day: o.day, role: o.role, time: o.time, h: o.hrs, len: fmt(o.hrs) }));
 const added = this.shared.added || [], who = (x) => (added.find(a => a.src === x.id) || {}).who;
-const s = this.state;
+const parents = parentNames(this.shared), s = { ...this.state, who: this.state.who ?? parents[0] };
 const sel = s.picked == null ? list[0] : list[s.picked];
 const on = '2px solid #5266eb', off = '1px solid #d5d9e0';
 const dow = (x) => x.date.slice(0, 3);
@@ -26,9 +27,7 @@ shifts: shown.map((x, k) => ({ ...x, first: k === 0 || shown[k - 1].date !== x.d
 chips: ['All', 'Mon / Wed', 'Tue / Thu', 'Under 2 hrs'].map((label, i) => ({ label, on: s.filter === i ? 'true' : 'false', bg: s.filter === i ? '#171a33' : '#ffffff', line: s.filter === i ? '#171a33' : '#d5d9e0', color: s.filter === i ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: i }) })),
 hrs: String(hrs), pct: Math.min(100, hrs / 18 * 100) + '%',
 sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '', doneHref: '/calendar?on=' + s.on,
-parentABorder: s.who === 'Daniel' ? on : off, parentBBorder: s.who === 'Rachel' ? on : off,
-parentABg: s.who === 'Daniel' ? '#f5f6fe' : '#ffffff', parentBBg: s.who === 'Rachel' ? '#f5f6fe' : '#ffffff',
-pickDaniel: () => this.setState({ who: 'Daniel' }), pickRachel: () => this.setState({ who: 'Rachel' }),
+parents: parents.map(name => ({ name, on: s.who === name, border: s.who === name ? on : off, bg: s.who === name ? '#f5f6fe' : '#ffffff', pick: () => this.setState({ who: name }) })),
 close: () => this.setState({ picked: null }),
 confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + ' on ' + sel.date, on: isoOf(sel.mon, sel.day) }); this.share(d => signUp(d, sel.id, s.who)); }
 };
@@ -38,7 +37,7 @@ confirm: () => { this.setState({ picked: null, done: s.who + ', ' + sel.role + '
 export default class MobileShift extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { done, doneLabel, doneHref, hrs, pct, chips, shifts, sheetOpen, sel, pickDaniel, parentABorder, parentABg, pickRachel, parentBBorder, parentBBg, confirm, close } = vals;
+    const { done, doneLabel, doneHref, hrs, pct, chips, shifts, sheetOpen, sel, parents, confirm, close } = vals;
     return (
       <div className="b-MobileShift" style={{ display: 'contents' }}>
       <div style={{ position: "relative", display: "flex", flexDirection: "column", boxSizing: "border-box", background: "#f3f4f7" }}>
@@ -87,8 +86,7 @@ export default class MobileShift extends Component {
               <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{T(sel?.len)}{" toward your 18 hours"}</p>{" "}
               <p style={{ margin: "20px 0 8px", fontSize: "14px", fontWeight: "600" }}>{"Who's volunteering?"}</p>{" "}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
-                <button onClick={pickDaniel} className="btn" style={{ border: `${T(parentABorder)}`, background: `${T(parentABg)}` }}>{"Daniel"}</button>{" "}
-                <button onClick={pickRachel} className="btn" style={{ border: `${T(parentBBorder)}`, background: `${T(parentBBg)}` }}>{"Rachel"}</button></div>{" "}
+                {L(parents).map((p) => <button key={p.name} onClick={p.pick} aria-pressed={p.on} className="btn" style={{ border: p.border, background: p.bg }}>{p.name}</button>)}</div>{" "}
               <p className="muted" style={{ marginTop: "16px", fontSize: "13px", lineHeight: "1.5" }}>{"Sign in at the coordinator desk when you arrive to get credit."}</p>{" "}
               <button onClick={confirm} className="btn btn-primary" style={{ width: "100%", minHeight: "52px", marginTop: "20px", fontSize: "16px" }}>{"Confirm"}</button>{" "}
               <button onClick={close} className="btn" style={{ width: "100%", marginTop: "8px", border: "none" }}>{"Cancel"}</button></div></div></>) : null}</div>
