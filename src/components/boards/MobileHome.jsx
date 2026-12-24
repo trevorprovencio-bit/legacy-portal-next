@@ -3,13 +3,15 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { TODAY, shortDay, weekday } from '@/lib/co-op-dates';
+import { initials, parentNames } from '@/lib/who';
 import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
 import { classPath } from '@/lib/routes';
 import { dayPlan, fallClasses, kidOf } from '@/lib/timetable';
 import { bill, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { hoursOf, myShifts, toggleOffer } from '@/lib/shifts';
+import { GOAL, NEXT_SHIFT, NEXT_SHIFT_TEXT, hoursOf, myShifts, toggleOffer } from '@/lib/shifts';
 import { latestUpdates } from '@/lib/teaching';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
@@ -20,8 +22,8 @@ renderVals() {
 const d = this.shared, b = bill(d), hours = hoursOf(myShifts(d));
 return {
 due: b.due > 0 ? money(b.due) : null, dueNote: b.feeCount ? 'Includes ' + b.feeCount + (b.feeCount === 1 ? ' make-up fee' : ' make-up fees') : 'See what it covers',
-hours, hoursPct: Math.min(100, hours / 18 * 100) + '%', offered: !!(d.offered || {}).s1, swap: () => this.share(x => toggleOffer(x, 's1')),
-sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
+hours, hoursPct: Math.min(100, hours / GOAL * 100) + '%', offered: !!(d.offered || {})[NEXT_SHIFT.id], swap: () => this.share(x => toggleOffer(x, NEXT_SHIFT.id)),
+sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
 news: latestUpdates(d, [kidOf(d).name])[0], kidName: kidOf(d).name, today: dayPlan(fallClasses(kidOf(d).name), 1).map(c => ({ time: c.start, name: c.name, href: c.lunch ? '/lunch' : classPath(c.name) }))
 };
 }
@@ -38,11 +40,11 @@ export default class MobileHome extends Component {
           <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <span style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#171a33", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: "700" }}>{"CG"}</span>
             <span style={{ fontSize: "15px", fontWeight: "700" }}>{"Cedar Grove Co-op"}</span></span>{" "}
-          <DcLink href={"/m/more"} aria-label="Account" style={{ width: "40px", height: "40px", borderRadius: "50%", background: "#f1f3f6", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600", color: "#171a33", textDecoration: "none" }}>{"DC"}</DcLink></header>{" "}
+          <DcLink href={"/m/more"} aria-label="Account" style={{ width: "40px", height: "40px", borderRadius: "50%", background: "#f1f3f6", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600", color: "#171a33", textDecoration: "none" }}>{initials(this.shared)}</DcLink></header>{" "}
         <div style={{ padding: "24px 20px 32px", display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Hi, Daniel"}</h1>
-            <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{"Tuesday, Dec 15"}</p></div>{" "}
+            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Hi, " + parentNames(this.shared)[0]}</h1>
+            <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p></div>{" "}
           {due ? <DcLink href={"/m/pay"} className="card" style={{ display: "flex", alignItems: "center", gap: "14px", padding: "16px 18px", background: "#fff7e6", borderColor: "#f6e3b8", textDecoration: "none", color: "#171a33" }}>
             <span style={{ flex: "1" }}>
               <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{due}{" due"}</span>
@@ -63,8 +65,8 @@ export default class MobileHome extends Component {
               ))}</div></section>{" "}
           <section className="card">
             <h2 style={{ fontSize: "18px" }}>{"Next volunteer shift"}</h2>{" "}
-            <p style={{ marginTop: "10px", fontSize: "16px", fontWeight: "600" }}>{"Lunch Monitor"}</p>{" "}
-            <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{"Wed, Jan 6 · 11:45 AM – 1:00 PM"}</p>{" "}
+            <p style={{ marginTop: "10px", fontSize: "16px", fontWeight: "600" }}>{NEXT_SHIFT.role}</p>{" "}
+            <p className="muted" style={{ marginTop: "4px", fontSize: "15px" }}>{NEXT_SHIFT_TEXT}</p>{" "}
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", marginTop: "16px" }}>
               <span style={{ position: "relative", display: "flex", minWidth: "0" }}>
                 <button className="btn" onClick={sh?.calToggle} aria-haspopup="menu" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
@@ -78,7 +80,7 @@ export default class MobileHome extends Component {
             {offered ? <p className="muted" style={{ marginTop: "10px", fontSize: "13px" }}>{"On the swap board. It stays yours until another parent takes it. Tap again to take it back."}</p> : null}{" "}
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
-              <span className="muted">{hours}{" of 18"}</span></div>{" "}
+              <span className="muted">{hours}{" of " + GOAL}</span></div>{" "}
             <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "8px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
               <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
             <DcLink href={"/m/shift"} className="btn btn-primary" style={{ width: "100%", boxSizing: "border-box", marginTop: "16px" }}>{"Find a shift"}</DcLink></section>{" "}

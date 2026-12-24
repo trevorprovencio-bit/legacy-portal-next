@@ -5,7 +5,7 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import withQuery from '@/components/WithQuery';
-import { TERMS, coopDates, daysOf, daysOff, rangeText, shortDay, timesOf } from '@/lib/co-op-dates';
+import { TERMS, TODAY, coopDates, daysOf, daysOff, rangeText, shortDay, timesOf } from '@/lib/co-op-dates';
 import { springSlots } from '@/lib/spring-catalog';
 import { fallClasses, kidsOf } from '@/lib/timetable';
 import { saveIcs } from '@/lib/files';
@@ -50,7 +50,6 @@ const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Aug
 const MS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const DW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const C = { class: ['Class days', '#5266eb', '#eef0fd', '#3a47b8'], off: ['No school', '#d8473b', '#fdecea', '#a8322a'], event: ['Events', '#7c4dcc', '#f1eafb', '#5e34a8'], deadline: ['Deadlines', '#c28a1f', '#fdf3df', '#7a5310'], shift: ['Our shifts', '#0f8a6a', '#e3f5ec', '#0b6b52'] };
-const TODAY = '2026-12-15';
 const [y, m] = s.ym;
 const vis = L.filter(x => s.show[x.cat]);
 const byDay = {}; vis.forEach(x => { (byDay[x.iso] = byDay[x.iso] || []).push(x); });

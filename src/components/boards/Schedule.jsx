@@ -8,8 +8,8 @@ import { saveIcs } from '@/lib/files';
 import { classPath } from '@/lib/routes';
 import { springSlots } from '@/lib/spring-catalog';
 import { CLASS_DATA } from '@/lib/class-data';
-import { TERMS, daysOf, daysOff } from '@/lib/co-op-dates';
-import { LUNCH, PERIODS, fallClasses, kidOf } from '@/lib/timetable';
+import { TERMS, TODAY, daysOf, daysOff } from '@/lib/co-op-dates';
+import { DAYS, LUNCH, PERIODS, fallClasses, kidOf } from '@/lib/timetable';
 import KidSwitch from '@/components/KidSwitch';
 import { isoOf, myShifts } from '@/lib/shifts';
 import withQuery from '@/components/WithQuery';
@@ -38,9 +38,9 @@ return { uid: 'class-' + kid.name.toLowerCase() + (spring ? '-s' : '-f') + c.day
 }), kid.name.toLowerCase() + '-' + (spring ? 'spring-2027' : 'fall-2026') + '.ics');
 this.setState({ cal: true });
 };
-const nextShift = myShifts(this.shared).find(m => isoOf(m.mon, m.day) > '2026-12-15');
+const nextShift = myShifts(this.shared).find(m => isoOf(m.mon, m.day) > TODAY);
 const day = s.day ?? (spring ? 0 : 1);
-return { rows, day, dayTabs: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'].map((name, i) => ({ name, on: i === day, pick: () => this.setState({ day: i }) })), kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
+return { rows, day, dayTabs: DAYS.map((name, i) => ({ name, on: i === day, pick: () => this.setState({ day: i }) })), kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
 shiftNote: !nextShift ? 'No volunteer shifts this week' : 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
 terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false, day: null }) })),
 isNew, noClasses: !slots.length, isSpring: spring,

@@ -3,6 +3,8 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { bill, money } from '@/lib/family-bill';
@@ -18,7 +20,7 @@ return {
 isNew: !!this.shared.isNew, b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
 fees: group('fees').map(x => ({ what: x.long, due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
 status: b.since ? 'Past due since ' + b.since : b.due ? 'Due Jan 15' : 'All paid up', late: !!b.since,
-paid: (this.shared.payments || []).map(p => ({ what: 'Dec 15 · ' + p.label, amt: money(p.amt) })).reverse()
+paid: (this.shared.payments || []).map(p => ({ what: shortDay(TODAY) + ' · ' + p.label, amt: money(p.amt) })).reverse()
 };
 }
 }
@@ -82,7 +84,7 @@ export default class Payments extends Component {
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Payment method"}</h2>{" "}
                     <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "16px", padding: "14px", borderRadius: "12px", border: "1px solid #e3e5eb" }}>
                       <span style={{ width: "40px", height: "28px", borderRadius: "6px", background: "#eef0fd", color: "#3a47b8", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon d={ICONS.card} size={18} /></span>
-                      <span style={{ flex: "1", fontSize: "15px" }}>{isNew ? "None saved yet" : "Visa ending 4242"}</span>
+                      <span style={{ flex: "1", fontSize: "15px" }}>{isNew ? "None saved yet" : coop.family.card.label}</span>
                       {isNew ? null : <DcLink href={"/payments/checkout"} className="link">{"Change"}</DcLink>}</div>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minHeight: "48px", marginTop: "12px", fontSize: "15px" }}>{"Autopay class fees monthly"}
                       <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
@@ -98,12 +100,11 @@ export default class Payments extends Component {
                         <span>{x.amt}</span></div>
                     ))}{" "}
                     {isNew ? (paid.length ? null : <p className="muted" style={{ marginTop: "12px", fontSize: "15px" }}>{"Payments and receipts will show here."}</p>) : <>
-                    <div className="line" style={{ marginTop: "12px" }}>
-                      <span className="muted">{"Nov 2 · Class fees"}</span>
-                      <span>{"$350.00"}</span></div>{" "}
-                    <div className="line">
-                      <span className="muted">{"Aug 15 · Fall registration"}</span>
-                      <span>{"$700.00"}</span></div>{" "}
+                    {coop.family.pastPayments.map((x, i) => (
+                      <React.Fragment key={x.date}>{i ? " " : null}<div className="line" style={i ? undefined : { marginTop: "12px" }}>
+                        <span className="muted">{shortDay(x.date) + " · " + x.label}</span>
+                        <span>{money(x.amt)}</span></div></React.Fragment>
+                    ))}{" "}
                     <DcLink href={docHref('statement')} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Download statement"}</DcLink></>}</section></div></div></main></div></div></div>
       </div>
     );

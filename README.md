@@ -20,7 +20,7 @@ To host at the root of a domain (for example on Vercel), set `NEXT_PUBLIC_BASE_P
 
 | Area | Routes |
 | --- | --- |
-| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/account`, `/sign-in` |
+| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/account`, `/sign-in`, `/join` |
 | Teacher | `/teacher`, `/teacher/attendance`, `/teacher/updates`, `/teacher/files`, `/teacher/payouts` |
 | Admin | `/admin` (owner and volunteer coordinator views, calendar editor, teacher payouts, shift coverage, team and roles) |
 | Phone | `/m`, `/m/schedule`, `/m/shift`, `/m/pay`, `/m/more` |
@@ -39,17 +39,29 @@ src/
     teacher/              the teacher screens
     boards/               the screens, ported from the clickable prototype
   lib/
-    store.js            what the visitor has done so far, kept in this browser tab only
-    family-bill.js, shifts.js, spring-catalog.js, class-data.js   sample data shared by several screens
+    data/                 the co-op's data: the one place screens get it from (see below)
+    store.js              what the visitor has done so far, kept in this browser only
+    family-bill.js, shifts.js, spring-catalog.ts, families.ts, co-op-dates.ts   what screens work out from that data
+    who.ts, new-family.ts   who is signed in, and a new family's first days
     teaching.ts           updates, files, attendance and payouts: teachers change them, parent and admin screens read them
     file-store.ts         files teachers upload, kept in this browser only
-    documents.js, files.js   sample documents, and the PDF, ZIP and calendar files
+    documents.js, files.js   opening documents, and making PDF, ZIP and calendar files
     routes.ts             every screen and its URL
     dc.js                 small base class the ported screens use for state
   app/globals.css         Tailwind and the design tokens (colors, radii, shadows)
   app/boards.css          styles carried over from the prototype, scoped per screen
 scripts/port-prototype.mjs  the one-time port from the prototype (kept for reference)
 ```
+
+**Data** comes from `src/lib/data/`. Screens and the modules in `lib/` read one object, `coop`, from `data/index.ts`.
+`data/types.ts` says what is in it, and `data/sample/` holds the made-up values. To use a real API:
+
+1. Build an object of the same `CoopData` type from the API's answers and export it as `coop` in `data/index.ts`.
+   Screens read it while they render, so it has to be loaded before the first screen shows.
+2. Send changes (payments, sign-ups, admin edits) to the API from `store.js`, which keeps them in the browser for now.
+
+Two things are still worked out from the data instead of listed in it: class rosters and teachers' payout amounts, both
+in `teaching.ts`. The banner examples on `/promos` are a design sheet and keep their own text.
 
 **Design tokens** live in `globals.css` under `@theme`, so they work as Tailwind classes:
 `bg-brand`, `text-ink-muted`, `border-line`, `rounded-card`, `shadow-card` and so on.
@@ -61,6 +73,5 @@ components: edit them directly. The Sidebar shows the target style, built only f
 ## Next steps
 
 1. Move each screen onto the UI kit and Tailwind, starting with the top bar and Home.
-2. Pull the mock data out of the screens into `src/lib/data/`, behind one typed API module.
-3. Point that module at a real API over the co-op's existing SQL database.
-4. Share components with a React Native app.
+2. Point `src/lib/data/` and `store.js` at a real API.
+3. Share components with a React Native app.

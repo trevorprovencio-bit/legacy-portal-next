@@ -3,12 +3,13 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { dayText } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { bill } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
 import { parentNames } from '@/lib/who';
-import { GOAL, clashWith, hoursNote, hoursOf, fallShifts, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
+import { GOAL, SWAP, clashWith, hoursNote, hoursOf, fallShifts, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS, SegmentedToggle } from '@/components/ui';
@@ -66,8 +67,8 @@ hasPicked: !!pe, closePick: () => this.setState({ pickEv: null }),
 picked: pe ? { role: pe.role, time: pe.time, date: new Date(pe.iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), status: pe.mine ? (isFall ? 'Completed by ' : 'You\'re signed up: ') + pe.who : 'Open', isOpen: !pe.mine, forA: () => pe.o && choose(pe.o, parentA, 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }), forB: () => pe.o && choose(pe.o, parentB, 'cal') && this.setState({ pickEv: 'ma' + pe.o.id }) } : { role: '', time: '', date: '', status: '', isOpen: false },
 terms: [['fall', 'Fall 2026'], ['spring', 'Spring 2027']].map(([k, label]) => ({ label, on: s.term === k ? 'true' : 'false', bg: s.term === k ? '#ffffff' : 'transparent', shadow: s.term === k ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: k, calMonth: null, day: null, pickEv: null }) })),
 total: fmt(total), totalWord: isFall ? 'completed' : 'signed up',
-donePct: isFall ? Math.min(100, total / 18 * 100) + '%' : '0%',
-upPct: isFall ? '0%' : Math.min(100, total / 18 * 100) + '%',
+donePct: isFall ? Math.min(100, total / GOAL * 100) + '%' : '0%',
+upPct: isFall ? '0%' : Math.min(100, total / GOAL * 100) + '%',
 parentA, parentB, isNew: !!d.isNew, parentAHrs: fmt(sum(parentA)) + ' hrs', parentBHrs: parentB ? fmt(sum(parentB)) + ' hrs' : '',
 mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Add to phone', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
@@ -118,7 +119,7 @@ export default class Volunteering extends Component {
               <section aria-label="Hours" className="card" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
-                    <span style={{ fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em", color: "#171a33" }}>{T(total)}</span>{" of 18 hours "}{T(totalWord)}</p>{" "}
+                    <span style={{ fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em", color: "#171a33" }}>{T(total)}</span>{" of " + GOAL + " hours "}{T(totalWord)}</p>{" "}
                   <p style={{ display: "flex", alignItems: "flex-start", gap: "6px", marginTop: "4px", fontSize: "15px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.done ? <Icon d={ICONS.tick} size={18} strokeWidth={2.4} className="flex-none" /> : null}<span>{note.text}</span></p>{" "}
                   <div role="img" aria-label="Hours completed and signed up" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
                     <div style={{ width: `${T(donePct)}`, background: "#5266eb" }}></div>
@@ -208,13 +209,13 @@ export default class Volunteering extends Component {
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Swap board"}</h2>{" "}
                     <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"Pick up a shift another parent can't make. Coordinators are notified for you."}</p>{" "}
                     <div style={{ marginTop: "16px", padding: "16px", borderRadius: "12px", background: "#f3f4f7" }}>
-                      <p style={{ fontSize: "15px", fontWeight: "600" }}>{"Hallway Monitor · Wed, Feb 10"}</p>{" "}
-                      <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{"7:45 AM – 1:00 PM · offered by Amanda R."}</p>{" "}
+                      <p style={{ fontSize: "15px", fontWeight: "600" }}>{SWAP.role + " · " + dayText(isoOf(SWAP.mon, SWAP.day))}</p>{" "}
+                      <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{SWAP.when.split(" · ")[1] + " · offered by " + SWAP.by}</p>{" "}
                       {swapOpen ? (<>
                         <button className="btn" onClick={takeSwap} style={{ marginTop: "12px", width: "100%" }}>{"Take this shift"}</button></>) : null}{" "}
                       {swapTaken ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now, and on your calendar. Amanda and the coordinators were notified."}</p>
-                        <DcLink href={"/calendar?on=2027-02-10"} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{"See it on the calendar"}</DcLink></>) : null}</div>{" "}
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{"Yours now, and on your calendar. " + SWAP.by.split(" ")[0] + " and the coordinators were notified."}</p>
+                        <DcLink href={"/calendar?on=" + isoOf(SWAP.mon, SWAP.day)} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{"See it on the calendar"}</DcLink></>) : null}</div>{" "}
                     {L(myOffers).map((o, i) => (
                       <div key={i} style={{ marginTop: "12px", padding: "16px", borderRadius: "12px", border: "1px solid #c9cff5", background: "#f5f6fe" }}>
                         <p style={{ fontSize: "15px", fontWeight: "600" }}>{o.title}</p>{" "}

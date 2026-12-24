@@ -1,22 +1,19 @@
 // A new family's first days: what they fill in at /join, and what is left to do before the first class.
+import { coop } from './data';
+import type { JoinForm, Person } from './data/types';
+import { LUNCH_WEEK } from './family-bill';
 import { TERMS, daysOf, daysOff, weekday } from './co-op-dates';
 import type { Shared } from './shared';
 import { hoursOf, myShifts } from './shifts';
 import { pickedClasses, regIsOpen, regOf, type Booked } from './spring-catalog';
 import { DAYS, clock, kidsOf, periodTime } from './timetable';
 
-export type Person = { first: string; last: string; email: string; phone: string };
-export type JoinForm = { you: Person; other: Person | null; kids: { name: string; grade: string; notes: string }[]; address: string; contact: { name: string; phone: string } };
+export type { JoinForm, Person } from './data/types';
 export const BLANK_PERSON: Person = { first: '', last: '', email: '', phone: '' };
 export const BLANK_KID = { name: '', grade: '', notes: '' };
 export const BLANK_JOIN: JoinForm = { you: BLANK_PERSON, other: null, kids: [BLANK_KID], address: '', contact: { name: '', phone: '' } };
 /** Made-up details, for anyone who only wants to look around. */
-export const SAMPLE_JOIN: JoinForm = {
-  you: { first: 'Jordan', last: 'Winslow', email: 'jordan.w@example.com', phone: '(760) 555-0164' },
-  other: { first: 'Sam', last: 'Winslow', email: 'sam.w@example.com', phone: '(760) 555-0165' },
-  kids: [{ name: 'Wren', grade: '1st grade', notes: 'Peanut allergy' }, { name: 'Theo', grade: '4th grade', notes: '' }],
-  address: '48 Sample Lane, Anytown, CA 90000', contact: { name: 'Aunt Robin', phone: '(760) 555-0166' },
-};
+export const SAMPLE_JOIN = coop.sampleJoin;
 
 const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
 /** The form as the family's own saved data, in the shape every screen already reads. */
@@ -61,6 +58,6 @@ export function firstSteps(d: Shared, phone = false): Step[] {
       : shift
         ? { id: 'shift', title: 'Pick your first volunteer shift', sub: shift.who + ' · ' + shift.role + ', ' + shift.mon[0] + shift.mon.slice(1).toLowerCase() + ' ' + shift.day + ' · ' + hoursOf(myShifts(d)) + ' hours signed up', done: true, href: phone ? '/m/shift' : '/volunteering', cta: 'See shifts' }
         : { id: 'shift', title: 'Pick your first volunteer shift', sub: 'Every family helps out. Some shifts are only an hour.', done: false, href: phone ? '/m/shift' : '/volunteering', cta: 'Find a shift' },
-    { id: 'lunch', title: 'Order lunch', sub: meals ? 'Ordered for the week of Jan 11' : 'Or pack one from home. Orders close Friday at noon.', done: meals, optional: true, href: '/lunch', cta: meals ? 'Change' : 'See the menu' },
+    { id: 'lunch', title: 'Order lunch', sub: meals ? 'Ordered for the week of ' + LUNCH_WEEK : 'Or pack one from home. Orders close Friday at noon.', done: meals, optional: true, href: '/lunch', cta: meals ? 'Change' : 'See the menu' },
   ];
 }

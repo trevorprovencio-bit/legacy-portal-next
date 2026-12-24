@@ -3,46 +3,39 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
 import DcLink from '@/components/DcLink';
 import Accounting from '@/components/admin/Accounting';
 import Catalog from '@/components/admin/Catalog';
 import FamilyRecords from '@/components/admin/FamilyRecords';
 import RegistrationSetup from '@/components/admin/RegistrationSetup';
 import WebsitePages from '@/components/admin/WebsitePages';
-import { TODAY, YEAR, coopDates, dayText, daysOf, rangeText, shortDay } from '@/lib/co-op-dates';
+import { TODAY, YEAR, coopDates, dayText, daysOf, rangeText, shortDay, weekday } from '@/lib/co-op-dates';
 import { accounts, FAMILY_COUNT } from '@/lib/families';
 import { money } from '@/lib/family-bill';
 import { newId, notice } from '@/lib/shared';
-import { classesOf, payoutsOf, teach } from '@/lib/teaching';
+import { NEXT_PAYOUT, classesOf, payoutsOf, teach } from '@/lib/teaching';
 import { regSetup } from '@/lib/spring-catalog';
 import { Icon, ICONS } from '@/components/ui';
 import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 
 
-const DATE_LOG = [{ what: 'Added "Spring tuition due" on Jan 15', who: 'Kara S. · Dec 10' }, { what: 'Moved "Field day" to May 19', who: 'Amanda R. · Dec 2' }];
+const { office } = coop, first = (name) => name.split(' ')[0];
+const iniOf = (name) => name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const TONES = { good: '#1d8a4a', info: '#5266eb', teacher: '#7c4dcc', lunch: '#c28a1f' };
+const ROLE_COLORS = { Owner: '#3a47b8', 'Volunteer coordinator': '#0b6b52', Treasurer: '#7a5310', Registrar: '#5e34a8' };
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: 96, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: 412, nudged: false }; }
+constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: 'Reminder: no classes Mon, Jan 18. Campus is closed. Parent\'s Night Out is still on Sat, Jan 9!', sent: false, sched: null, used: office.texts.used, nudged: false }; }
 componentDidMount() {
 super.componentDidMount();
-const Q = [
-{ what: 'Jen K. signed up for Tuesday Lunch Monitor', dot: '#1d8a4a', fill: 'Tuesday|Lunch Monitor|Jen K.' },
-{ what: 'Rivera family registered for spring', dot: '#5266eb', reg: 1 },
-{ what: 'Patel family paid $310.00', dot: '#1d8a4a' },
-{ what: 'Mrs. Nguyen posted a class update', dot: '#7c4dcc' },
-{ what: 'Sam O. took Wednesday Teardown from the swap board', dot: '#1d8a4a', fill: 'Wednesday|Teardown|Sam O.' },
-{ what: 'Brooks family registered for spring', dot: '#5266eb', reg: 1 },
-{ what: 'Lunch orders: 24 placed for Monday', dot: '#c28a1f' },
-{ what: 'Tran family paid $175.00', dot: '#1d8a4a' },
-{ what: 'Ellie W. signed up for Monday Hallway Monitor', dot: '#1d8a4a', fill: 'Monday|Hallway Monitor|Ellie W.' },
-{ what: 'Garcia family registered for spring', dot: '#5266eb', reg: 1 }
-];
+const Q = office.live;
 let i = 0;
 this.liveTimer = setInterval(() => {
 if (i >= Q.length) { clearInterval(this.liveTimer); return; }
 const e = Q[i++], s = this.state, fills = { ...s.fills };
-if (e.fill) { const [d, r, who] = e.fill.split('|'); fills[d + '|' + r] = who; }
-this.setState({ feed: [{ ...e, at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
+if (e.fill) fills[e.fill.day + '|' + e.fill.role] = e.fill.who;
+this.setState({ feed: [{ what: e.what, dot: TONES[e.tone], at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
 }, 4000);
 }
 componentWillUnmount() { super.componentWillUnmount(); clearInterval(this.liveTimer); clearTimeout(this.toastTimer); }
@@ -70,7 +63,7 @@ const move = d => { let yy = y, mm = m + d; if (mm < 0) { mm = 11; yy--; } if (m
 const ed = s.edit || { title: '', date: '', time: '', type: 'event' };
 const upd = (k) => (e) => { const v = e && e.target ? e.target.value : e; this.setState({ edit: { ...this.state.edit, [k]: v } }); };
 // Dates are kept in the shared store, so the parent calendar, events and home page show a change right away.
-const change = (list, what, n) => this.share(d => ({ dates: list, dateLog: [{ what, who: 'Amanda R. · just now' }].concat(d.dateLog || DATE_LOG), ...(s.notify ? notice(d, n) : {}) }));
+const change = (list, what, n) => this.share(d => ({ dates: list, dateLog: [{ what, who: office.owner + ' · just now' }].concat(d.dateLog || office.dateLog), ...(s.notify ? notice(d, n) : {}) }));
 const told = s.notify ? ' · ' + FAMILY_COUNT + ' families notified' : ' · no one notified';
 const save = () => {
 const e = s.edit; if (!e || !e.title.trim() || !e.date) { this.flash('Add a title and a date first', true); return; }
@@ -98,7 +91,7 @@ toggleNotify: () => this.setState({ notify: !this.state.notify }),
 saveEd: save, deleteEd: del, cancelEd: () => this.setState({ edit: null }),
 hasToast: !!s.toast, toastBad: s.toastBad, toast: s.toast,
 calUpcoming: up.map(e => ({ title: e.title, when: rangeText(e) + ' · ' + (e.time || 'All day'), dot: C[e.type][1], pick: () => { const [yy, mm] = e.date.split('-').map(Number); this.setState({ cal: [yy, mm - 1] }); open(e); } })),
-calLog: (this.shared.dateLog || DATE_LOG).slice(0, 4)
+calLog: (this.shared.dateLog || office.dateLog).slice(0, 4)
 };
 }
 renderVals() {
@@ -107,13 +100,13 @@ const owner = s.role === 'owner', books = accounts(this.shared), waitingKids = (
 const regs = s.regs + (this.shared.reg && this.shared.reg.done ? 1 : 0), closes = dayText(regSetup(this.shared).closes);
 const I = {"home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", "msg": "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", "pay": "M2 8a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM2 10h20", "vol": "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", "cal": "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 9h18M8 2v4M16 2v4", "book": "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h12v2H6", "reg": "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9", "web": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", "fam": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7"};
 const go = (v) => () => { this.setState({ view: v, menu: false }); window.scrollTo(0, 0); };
-const AUD = [['All families', 128], ['Tuesday families', 74], ['Teachers', 18], ['Marine Biology', 14], ['Families short on hours', 31], ['Families past due', books.lateFamilies]];
+const AUD = office.audiences.map(x => [x.label, x.count]).concat([['Families past due', books.lateFamilies]]), SHORT = office.audiences[4]; // the group shift reminders go to
 const n = AUD[s.aud][1];
 const len = s.text.length, segs = Math.max(1, Math.ceil(len / 160));
 // Teachers' amounts and payout setup come from teaching.ts, so this page and the teacher side always agree.
-const T = ['Ms. Claire', 'Coach Dana', 'Mrs. Ortiz', 'Mr. Hale', 'Mrs. Kim', 'Sensei Cole', 'Mrs. Avery'].map(name => ({ ...payoutsOf(this.shared, name), name, classes: classesOf(name).map(c => c.name).join(', ') }));
+const T = office.payouts.shown.map(name => ({ ...payoutsOf(this.shared, name), name, classes: classesOf(name).map(c => c.name).join(', ') }));
 const unset = T.filter(t => !t.connected), joined = T.filter(t => t.connected && !t.history.length);
-const W = [['Monday', [['Campus Setup', '7:15 – 8:15 AM', 'Daniel C.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', null], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Amanda R.'], ['Teardown', '2:30 – 4:00 PM', 'Lisa M.']]], ['Tuesday', [['Front Desk', '11:45 AM – 3:45 PM', 'Kara S.'], ['Hallway Monitor', '7:45 AM – 1:00 PM', 'Jon B.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', null], ['Teardown', '2:30 – 4:00 PM', 'Mia T.']]], ['Wednesday', [['Campus Setup', '7:15 – 8:15 AM', 'Rosa G.'], ['Study Hall Monitor', '7:45 AM – 1:00 PM', 'Paul D.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Daniel C.'], ['Teardown', '2:30 – 4:00 PM', null]]], ['Thursday', [['Front Desk', '11:45 AM – 3:45 PM', 'Beth K.'], ['Study Hall Monitor', '11:45 AM – 3:45 PM', 'Nate W.'], ['Lunch Monitor', '11:45 AM – 1:00 PM', 'Gina L.'], ['Teardown', '2:30 – 4:00 PM', 'Daniel C.']]]];
+const W = office.coverage;
 const openList = [].concat(...W.map(([day, list]) => list.filter(x => !x[2] && !s.fills[day + '|' + x[0]]).map(x => day + ' ' + x[0].toLowerCase()))), open = openList.length;
 const waiting = unset.every(t => t.invited);
 const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]), blocked = !s.text.trim() || !WHERE.length;
@@ -125,15 +118,15 @@ view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0,
 ...this.calVals(),
 isCoord: !owner, msgTitle: owner ? 'Announcements' : 'Shift reminders',
 roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.setState(k === 'owner' ? { role: k, view: 0, menu: false } : { role: k, view: 3, menu: false, aud: 4, sent: false, text: 'Shifts are still open next week. Grab one in the portal under Volunteering. Thank you!' }) })),
-me: owner ? { ini: 'AR', name: 'Amanda R.', title: 'Owner · full access', color: '#3a47b8' } : { ini: 'LM', name: 'Lisa M.', title: 'Volunteer coordinator', color: '#0b6b52' },
-covEyebrow: owner ? 'Week of Jan 4' : 'Hi Lisa · Week of Jan 4',
+me: owner ? { ini: iniOf(office.owner), name: office.owner, title: 'Owner · full access', color: '#3a47b8' } : { ini: iniOf(office.coordinator), name: office.coordinator, title: 'Volunteer coordinator', color: '#0b6b52' },
+covEyebrow: owner ? 'Week of Jan 4' : 'Hi ' + first(office.coordinator) + ' · Week of Jan 4',
 invite: () => this.setState({ invite: s.invite ? null : { name: '', email: '', role: 'Volunteer coordinator' } }), inviteLabel: s.invite ? 'Cancel' : 'Invite someone', inv: s.invite,
 setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value } }), sendInv: (e) => { e.preventDefault(); this.setState({ invites: s.invites.concat(s.invite), invite: null }); },
-team: [['AR', 'Amanda R.', 'Owner', '#3a47b8', ['Everything'], 'Active now'], ['LM', 'Lisa M.', 'Volunteer coordinator', '#0b6b52', ['Shift coverage', 'Shift reminders'], 'Active 10 min ago'], ['KS', 'Kara S.', 'Treasurer', '#7a5310', ['Payments', 'Teacher payouts', 'Accounting'], 'Active yesterday'], ['JB', 'Jon B.', 'Registrar', '#5e34a8', ['Classes', 'Registration', 'Family records'], 'Active Mon']].concat(s.invites.map(p => [p.name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(), p.name, p.role, '#5f6474', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#5f6474' ? '#4d5564' : color })),
-roleCards: [['Owner', 'Everything, including billing, payouts and who has access.'], ['Volunteer coordinator', 'Shift coverage and shift reminders. No payments or family records.'], ['Treasurer', 'Payments, invoices and teacher payouts.'], ['Registrar', 'Classes, registration and family records.']].map(([name, body]) => ({ name, body })),
-kpis: [{ label: 'Member families', value: '128', note: '+6 since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(regs), note: (128 - regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: money(books.pastDue).replace('.00', ''), note: books.lateFamilies + ' families', color: books.pastDue ? '#b3261e' : '#1d6b3a' }, { label: 'Shifts filled next week', value: (46 - open) + ' / 46', note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
-alerts: (open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open next week', sub: openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the Carter family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: unset.map(t => t.name).join(' and ') + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (128 - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
-activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat([{ what: 'Nguyen family paid $120.00', when: '2 min' }, { what: '3 shifts picked up from the swap board', when: '1 hr' }, { what: 'Ms. Claire posted a class update', when: '3 hrs' }, { what: '6 spring registrations', when: 'Today' }, { what: 'Weekly update emailed to 128 families', when: 'Mon' }].map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
+team: office.team.map(p => [iniOf(p.name), p.name, p.role, ROLE_COLORS[p.role], p.access, p.seen]).concat(s.invites.map(p => [iniOf(p.name), p.name, p.role, '#5f6474', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#5f6474' ? '#4d5564' : color })),
+roleCards: office.roles,
+kpis: [{ label: 'Member families', value: String(FAMILY_COUNT), note: office.newFamilies, color: '#1d6b3a' }, { label: 'Spring registrations', value: String(regs), note: (FAMILY_COUNT - regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: money(books.pastDue).replace('.00', ''), note: books.lateFamilies + ' families', color: books.pastDue ? '#b3261e' : '#1d6b3a' }, { label: 'Shifts filled next week', value: (office.shifts - open) + ' / ' + office.shifts, note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
+alerts: (open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open next week', sub: openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the ' + coop.family.name + ' family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: unset.map(t => t.name).join(' and ') + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: waiting ? 'See payouts' : 'Send invite', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (FAMILY_COUNT - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.setState({ view: 1, aud: 0, sent: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
+activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Math.max(1, Math.round((Date.now() - e.at) / 60000)) <= 1 ? 'Moments ago' : Math.round((Date.now() - e.at) / 60000) + ' min', dot: e.dot, cls: i === 0 ? 'fresh' : '' })).concat(office.activity.map(x => ({ ...x, dot: '#c9cce0', cls: '' }))).slice(0, 7),
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i }) })).filter(a => owner || a.i === 4 || a.i === 0),
 channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ ch: { ...s.ch, [i]: !s.ch[i] } }) })),
@@ -144,12 +137,12 @@ blocked, blockedWhy: !s.text.trim() ? 'Write a message first.' : !WHERE.length ?
 send: () => this.setState({ sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }), again: () => this.setState({ sent: false, text: '' }),
 schedLabel: s.sched ? 'Scheduled for 7:00 AM · Cancel' : 'Schedule for tomorrow 7 AM', schedule: () => { if (s.sched) { this.setState({ log: s.log.filter(x => x !== s.sched), sched: null }); return; } const x = entry('Tomorrow 7 AM'); this.setState({ sched: x, log: [x].concat(s.log) }); },
 sentWhere: WHERE.join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
-history: s.log.concat([{ msg: 'Campus closed today for weather. Stay safe!', meta: 'All families · Text, email, app', when: 'Dec 3' }, { msg: 'Lunch shift still open tomorrow 11:45. Grab it in the portal!', meta: 'Families short on hours · Text', when: 'Nov 18' }, { msg: 'Picture day is Thursday. Dress your best!', meta: 'All families · Email, app', when: 'Nov 2' }]),
-connected: String(16 + joined.length), nextPayout: money(3415 + joined.reduce((n, t) => n + t.next, 0)).replace('.00', ''),
+history: s.log.concat(office.announcements),
+connected: String(office.payouts.connected + joined.length), nextPayout: money(office.payouts.next + joined.reduce((n, t) => n + t.next, 0)).replace('.00', ''),
 teachers: T.map(t => ({ name: t.name, classes: t.classes, paid: money(t.paid).replace('.00', ''), needs: !t.connected, status: t.connected ? 'Connected' : t.invited ? 'Invite sent' : 'Not set up', color: t.connected ? '#1d6b3a' : '#9a5b00', inviteLabel: t.invited ? 'Resend' : 'Send invite', invite: () => { this.share(d => teach(d, { invited: [...new Set([...((d.teaching || {}).invited || []), t.name])] })); this.flash('Invite sent to ' + t.name); } })),
-filled: String(46 - open), openCount: String(open),
+filled: String(office.shifts - open), openCount: String(open),
 days: W.map(([day, list]) => ({ day, shifts: list.map(([role, time, who0]) => { const live = !who0 && s.fills[day + '|' + role]; const who = who0 || live; return { role, time, who: who ? (live ? who + ' · just signed up' : who) : 'Open', whoColor: who ? '#1d6b3a' : '#9a5b00', cls: live ? 'fresh' : '' }; }) })),
-nudgeLabel: s.nudged ? 'Sent to 31 families' : 'Text families short on hours', nudge: () => { if (!s.nudged) this.setState({ nudged: true, used: s.used + 31, log: [{ msg: 'Shifts are still open next week. Grab one in the portal under Volunteering.', meta: 'Families short on hours · Text message', when: 'Just now' }].concat(s.log) }); }
+nudgeLabel: s.nudged ? 'Sent to ' + SHORT.count + ' families' : 'Text families short on hours', nudge: () => { if (!s.nudged) this.setState({ nudged: true, used: s.used + SHORT.count, log: [{ msg: 'Shifts are still open next week. Grab one in the portal under Volunteering.', meta: SHORT.label + ' · Text message', when: 'Just now' }].concat(s.log) }); }
 };
 }
 }
@@ -190,14 +183,14 @@ export default class Admin extends Component {
             ))}</nav>{" "}
           {isCoord ? (<>
             <p style={{ margin: "24px 10px 8px", fontSize: "12px", color: "#b7bbd0" }}>{"Not in your view"}</p>{" "}
-            <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "1.6", color: "#c9cce0" }}>{"Payments, payouts, classes and family records. Ask Amanda if you need access."}</p></>) : null}{" "}
+            <p style={{ margin: "0 10px", fontSize: "13px", lineHeight: "1.6", color: "#c9cce0" }}>{"Payments, payouts, classes and family records. Ask " + first(office.owner) + " if you need access."}</p></>) : null}{" "}
           <DcLink href={"/"} style={{ display: "block", margin: "28px 10px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "14px 10px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px", margin: "0 auto" }}>
           {hasToast ? <p role="status" style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}
           {view === 6 ? <Catalog flash={flash} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting flash={flash} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords flash={flash} /> : null}
           {v0 ? (<>
-            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, Amanda"}</h1>{" "}
-            <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Tuesday, Dec 15"}</p>{" "}
+            <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, " + first(office.owner)}</h1>{" "}
+            <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p>{" "}
             <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(kpis).map((k, $index) => (
                 <React.Fragment key={$index}>
@@ -260,7 +253,7 @@ export default class Admin extends Component {
                     <p style={{ textAlign: "center", fontSize: "12px", color: "#555b6c" }}>{"Cedar Grove Co-op · Text"}</p>{" "}
                     <div style={{ marginTop: "14px", padding: "12px 14px", borderRadius: "16px 16px 16px 4px", background: "#eceef2", fontSize: "14px", lineHeight: "1.45" }}>{T(preview)}</div>{" "}
                     <p style={{ marginTop: "8px", fontSize: "11px", color: "#555b6c" }}>{"Reply STOP to opt out"}</p></div>{" "}
-                  <p className="muted" style={{ marginTop: "16px", fontSize: "13px", textAlign: "center" }}>{"Texts used this year: "}{T(used)}{" of 1,500"}</p></aside></div></>) : null}{" "}
+                  <p className="muted" style={{ marginTop: "16px", fontSize: "13px", textAlign: "center" }}>{"Texts used this year: "}{T(used)}{" of " + office.texts.limit.toLocaleString("en-US")}</p></aside></div></>) : null}{" "}
             {sent ? (<>
               <section className="card" style={{ marginTop: "28px", maxWidth: "620px" }}>
                 <h2 style={{ fontSize: "18px" }}>{"Sent to "}{T(recipients)}{" people"}</h2>
@@ -282,13 +275,13 @@ export default class Admin extends Component {
             <div className="stack" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Paid to teachers this semester"}</p>
-                <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{"$41,860"}</p></div>{" "}
+                <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{money(office.payouts.paid).replace(".00", "")}</p></div>{" "}
               <div className="card" style={{ padding: "20px" }}>
-                <p className="muted" style={{ fontSize: "13px" }}>{"Next payout · Fri, Dec 18"}</p>
+                <p className="muted" style={{ fontSize: "13px" }}>{"Next payout · " + dayText(NEXT_PAYOUT)}</p>
                 <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{nextPayout}</p></div>{" "}
               <div className="card" style={{ padding: "20px" }}>
                 <p className="muted" style={{ fontSize: "13px" }}>{"Teachers connected"}</p>
-                <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{T(connected)}{" of 18"}</p></div></div>{" "}
+                <p style={{ marginTop: "8px", fontSize: "28px", fontWeight: "500" }}>{T(connected)}{" of " + office.payouts.teachers}</p></div></div>{" "}
             <section className="card" style={{ marginTop: "24px", padding: "8px 28px 16px", overflowX: "auto" }}>
               <div className="wide-row" style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.4fr 1fr 1.2fr", gap: "12px", padding: "14px 0", fontSize: "13px", color: "#555b6c" }}>
                 <span>{"Teacher"}</span>
@@ -314,7 +307,7 @@ export default class Admin extends Component {
                 <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Shift coverage"}</h1>
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{T(covEyebrow)}</p></div>
               <span style={{ fontSize: "15px" }}>
-                <strong>{T(filled)}</strong>{" of 46 shifts filled"}</span></div>{" "}
+                <strong>{T(filled)}</strong>{" of " + office.shifts + " shifts filled"}</span></div>{" "}
             <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
               {L(days).map((d, $index) => (
                 <React.Fragment key={$index}>
@@ -380,7 +373,7 @@ export default class Admin extends Component {
                       ))}</div>{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "12px" }}>
                       <label className="field">{"Date"}
-                        <input className="input" type="date" min="2026-08-01" max="2027-06-30" value={T(ed?.date)} onChange={edDate} /></label>{" "}
+                        <input className="input" type="date" min={YEAR.first} max={YEAR.last} value={T(ed?.date)} onChange={edDate} /></label>{" "}
                       {edOff ? <label className="field">{"Last day (if longer)"}
                         <input className="input" type="date" min={ed.date || YEAR.first} max={YEAR.last} value={T(ed?.end)} onChange={edEnd} /></label>
                       : <label className="field">{"Time"}

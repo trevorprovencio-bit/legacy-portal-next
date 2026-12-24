@@ -3,6 +3,7 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
 import DcLink from '@/components/DcLink';
 import { TODAY, coopDates, shortDay } from '@/lib/co-op-dates';
 import { siteOf } from '@/lib/site-settings';
@@ -10,7 +11,7 @@ import { CLASS_DATA } from '@/lib/class-data';
 import { docHref } from '@/lib/documents';
 import { bill, money } from '@/lib/family-bill';
 import { classPath } from '@/lib/routes';
-import { myShifts } from '@/lib/shifts';
+import { NEXT_SHIFT_TEXT, myShifts } from '@/lib/shifts';
 import { initials } from '@/lib/who';
 
 
@@ -42,8 +43,8 @@ bellOpen: this.state.bell ? 'true' : 'false', showBell: this.state.bell,
 toggleBell: () => { this.setState({ bell: !this.state.bell, open: false }); this.share({ seenNotes: true }); }, unread: !this.shared.seenNotes,
 onEnter: (e) => { if (e.key === 'Enter') { const hit = this.root.current.querySelector('[role=option]'); if (hit) hit.click(); } },
 ini: initials(this.shared), notes: (this.shared.notices || []).concat(isNew ? [{ title: 'Welcome to Cedar Grove', sub: 'See what to do before the first day', href: '/' }] : [
-{ title: 'Ms. Claire sent a message', sub: 'Marine Biology · Monday', href: 'Messages.dc.html?to=Ms.%20Claire' },
-{ title: next.role + ' in 3 weeks', sub: 'Wed, Jan 6 · 11:45 AM', href: 'Volunteering.dc.html' }
+...coop.family.notices,
+{ title: next.role + ' in 3 weeks', sub: NEXT_SHIFT_TEXT.split(' – ')[0], href: 'Volunteering.dc.html' }
 ], due > 0 ? [{ title: money(due) + ' is due', sub: isNew ? 'See what it covers' : 'Pay now to avoid a hold on registration', href: 'Checkout.dc.html' }] : []),
 actions: [['Pay balance', 'Checkout.dc.html'], ['Sign up for a shift', 'Volunteering.dc.html'], ['Order lunch', 'LunchOrder.dc.html'], ['Message a teacher', 'Messages.dc.html'], ['See events', 'Events.dc.html'], ['Register for spring', 'Registration.dc.html'], ['Charter packet', 'CharterPacket.dc.html']].map(([label, href]) => ({ label, href }))
 };

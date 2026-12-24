@@ -2,7 +2,8 @@
 // Payouts: what's coming, what's been paid, and how class fees add up. Admin > Teacher payouts shows the same amounts.
 import { useShared } from '@/components/Saved';
 import { Badge, Button, Card } from '@/components/ui';
-import { dayText } from '@/lib/co-op-dates';
+import { TODAY, dayText, longDay } from '@/lib/co-op-dates';
+import { coop } from '@/lib/data';
 import { money } from '@/lib/family-bill';
 import { pdf, saveBlob } from '@/lib/files';
 import type { Shared } from '@/lib/shared';
@@ -18,7 +19,7 @@ function Money() {
   const d = useShared(), flash = useFlash(), teacher = teacherNow(d), p = payoutsOf(d, teacher);
   const connect = () => { share((s: Shared) => teach(s, { connected: [...(s.teaching?.connected ?? []), teacher] })); flash('Payouts are set up'); };
   const statement = () => {
-    const page: [number, string, number?][] = [[22, 'Payout statement', 1], [12, teacher + ' - Cedar Grove Co-op'], [12, 'Fall 2026, as of December 15, 2026'], [12, ' '], [14, 'Class fees', 1],
+    const page: [number, string, number?][] = [[22, 'Payout statement', 1], [12, teacher + ' - Cedar Grove Co-op'], [12, 'Fall 2026, as of ' + longDay(TODAY).split(', ')[1] + ', ' + TODAY.slice(0, 4)], [12, ' '], [14, 'Class fees', 1],
       ...p.classes.map((c): [number, string] => [11, c.name + ': ' + c.students + ' students x ' + money(c.price) + ' = ' + money(c.total)]), [12, ' '], [14, 'Paid to you', 1],
       ...(p.history.length ? p.history.map((x): [number, string] => [11, dayText(x.date) + ': ' + money(x.amt)]) : [[11, 'Nothing yet'] as [number, string]]), [12, ' '],
       [12, 'Paid so far: ' + money(p.paid), 1], [12, (p.connected ? 'Next payout, ' + dayText(NEXT_PAYOUT) : 'Waiting for payout setup') + ': ' + money(p.next), 1], [12, 'Not paid by families yet: ' + money(p.unpaid)], [10, ' '], [10, 'Sample document for the prototype']];
@@ -35,7 +36,7 @@ function Money() {
         <Card className="flex flex-wrap items-center gap-5">
           <div className="min-w-0 flex-[1_1_340px]">
             <h2 className={H2}>Set up payouts to get {money(p.next)}</h2>
-            <p className="mt-2 mb-0 text-[15px] leading-normal text-ink-muted">{p.invited ? 'Amanda sent you an invite. ' : ''}You’ll add your bank details with the payments provider. The co-op never sees them. This prototype skips that step, so there is nothing to type in.</p>
+            <p className="mt-2 mb-0 text-[15px] leading-normal text-ink-muted">{p.invited ? coop.office.owner.split(' ')[0] + ' sent you an invite. ' : ''}You’ll add your bank details with the payments provider. The co-op never sees them. This prototype skips that step, so there is nothing to type in.</p>
           </div>
           <Button variant="primary" onClick={connect}>Set up payouts</Button>
         </Card>

@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import { useShared } from '@/components/Saved';
 import { Badge, Icon, ICONS } from '@/components/ui';
+import { coop } from '@/lib/data';
 import { FAMILY_COUNT, familiesOf, invoicesOf, storedFamilies, type Family } from '@/lib/families';
 import { money } from '@/lib/family-bill';
 import { newId, notice, type NewKid, type Shared } from '@/lib/shared';
+import { GOAL } from '@/lib/shifts';
 import { share } from '@/lib/store';
 import { GRADES } from '@/lib/timetable';
 import { Field, Title, type Flash } from './ui';
@@ -23,12 +25,12 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
 
   const decide = (kid: NewKid, yes: boolean) => {
     const taken = familiesOf(d).find((f) => f.id === 'carter')?.students.some((s) => s.name.toLowerCase() === kid.name.toLowerCase());
-    if (yes && taken) return flash('The Carters already have a student called ' + kid.name, true);
+    if (yes && taken) return flash('The ' + coop.family.name + 's already have a student called ' + kid.name, true);
     share((s: Shared) => ({
       newKids: (s.newKids ?? []).flatMap((k) => (k !== kid ? [k] : yes ? [{ ...k, approved: true }] : [])),
       ...notice(s, yes ? { title: kid.name + ' was approved', sub: 'Pick spring classes now', href: '/registration' } : { title: kid.name + ' was not added', sub: 'Message the office with questions', href: '/messages' }),
     }));
-    flash(yes ? kid.name + ' is now a student in the Carter family' : 'Declined · the family was told');
+    flash(yes ? kid.name + ' is now a student in the ' + coop.family.name + ' family' : 'Declined · the family was told');
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -57,7 +59,7 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
           <h2 className="text-lg">Waiting for approval</h2>
           {waiting.map((k, i) => (
             <div key={i} className="line flex-wrap items-center">
-              <span className="min-w-0 flex-[1_1_220px]"><span className="block font-medium">{k.name}</span><span className="muted block text-[13px]">{k.grade} · added by the Carter family</span></span>
+              <span className="min-w-0 flex-[1_1_220px]"><span className="block font-medium">{k.name}</span><span className="muted block text-[13px]">{k.grade} · added by the {coop.family.name} family</span></span>
               <span className="flex gap-2"><button type="button" className="btn" onClick={() => decide(k, false)}>Decline</button><button type="button" className="btn btn-primary" onClick={() => decide(k, true)}>Approve</button></span>
             </div>
           ))}
@@ -80,7 +82,7 @@ export default function FamilyRecords({ flash }: { flash: Flash }) {
                 <div className="stack grid grid-cols-2 gap-5 text-sm">
                   {f.parents.map((p) => <div key={p.name} className="[overflow-wrap:anywhere]"><p className="font-semibold">{p.name}</p><p className="muted">{p.email}</p><p className="muted">{p.phone}</p></div>)}
                   <div><p className="font-semibold">Address</p><p className="muted">{f.address || 'None on file'}</p></div>
-                  <div><p className="font-semibold">Volunteer hours, spring</p><p className="muted">{f.hours} of 18 signed up</p></div>
+                  <div><p className="font-semibold">Volunteer hours, spring</p><p className="muted">{f.hours} of {GOAL} signed up</p></div>
                   <div><p className="font-semibold">Office note</p><p className="muted">{f.note || 'None'}</p></div>
                 </div>
                 {f.id === 'carter' && (d.forms ?? []).length > 0 && <div className="mt-5 text-sm"><p className="font-semibold">Forms sent in</p>{(d.forms ?? []).map((x, i) => <p key={i} className="muted" style={{ marginTop: 4 }}>{x.form} · {x.about}</p>)}</div>}

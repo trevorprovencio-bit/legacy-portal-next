@@ -1,5 +1,7 @@
 // Who the family's students are and what each one has this fall. Everything that shows a week reads this.
 import { CLASS_DATA, shortTeacher } from './class-data';
+import { coop } from './data';
+import type { ClassInfo } from './data/types';
 import type { Shared } from './shared';
 import { getStore } from './store';
 
@@ -11,15 +13,15 @@ const COLORS = [['#5266eb', '#e4e7fc', '#3a47b8'], ['#0b6b52', '#dff3ec', '#0f6b
 
 /** Lucy, Owen, and any student an admin has approved since. */
 export function kidsOf(d: Shared): Kid[] {
-  const list = [...(d.isNew ? [] : [{ name: 'Lucy', grade: '2nd grade' }, { name: 'Owen', grade: '6th grade' }]), ...(d.newKids ?? []).filter((k) => k.approved)];
+  const list = [...(d.isNew ? [] : coop.family.students), ...(d.newKids ?? []).filter((k) => k.approved)];
   return list.map(({ name, grade }, i) => { const [dot, soft, ink] = COLORS[i % COLORS.length]; return { name, grade, level: levelOf(grade), ini: name[0].toUpperCase(), dot, soft, ink }; });
 }
 /** The student picked in the "Lucy / Owen" switch. The choice carries from screen to screen. */
 export const kidOf = (d: Shared) => kidsOf(d).find((k) => k.name === d.kid) ?? kidsOf(d)[0];
 
-export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-export const PERIODS: [number, string, string][] = [[1, '8:45', '9:45'], [2, '9:55', '10:55'], [3, '11:05', '12:05'], [4, '12:50', '1:50'], [5, '2:00', '3:00']];
-export const LUNCH = ['12:05', '12:50'];
+export const DAYS = coop.year.days;
+export const PERIODS = coop.year.periods;
+export const LUNCH = coop.year.lunch;
 const after = (p: number) => PERIODS.find(([n]) => n === p)!;
 /** "8:45 – 10:55" for periods 1 and 2 */
 export const periodTime = (periods: number[]) => after(periods[0])[1] + ' – ' + after(periods[periods.length - 1])[2];
@@ -27,11 +29,10 @@ export const periodLabel = (periods: number[]) => (periods.length > 1 ? 'Period 
 
 /** One class on one weekday (0 is Monday). */
 export type Slot = { name: string; day: number; periods: number[]; teacher: string; room: string };
-type ClassInfo = { name: string; when: string; day: string; kid: string; teacher: string; room: string };
 /** A new family joins for spring, so it has no fall classes (even if a child is also called Lucy). */
 export function fallClasses(kid: string): Slot[] {
   if ((getStore() as Shared).isNew) return [];
-  return (Object.values(CLASS_DATA) as ClassInfo[]).filter((c) => c.kid === kid).map((c) => {
+  return Object.values<ClassInfo>(CLASS_DATA).filter((c) => c.kid === kid).map((c) => {
     const [, from, to] = /Periods? (\d)(?:–(\d))?/.exec(c.when)!;
     return { name: c.name, day: DAYS.indexOf(c.day.replace(/s$/, '')), periods: to ? [+from, +to] : [+from], teacher: shortTeacher(c.teacher), room: c.room };
   });

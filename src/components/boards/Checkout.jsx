@@ -3,6 +3,8 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { allocate, bill, feeText, money, receiptNo } from '@/lib/family-bill';
@@ -33,7 +35,7 @@ const otherN = Math.max(0, Math.min(due, Math.round((parseFloat(String(s.other).
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer track', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN]]);
 // A new family has no saved card or bank account yet, so the demo offers a sample card.
-const M = this.shared.isNew ? [['Sample card ending 4242', 'For trying the demo'], ['New card', 'Debit or credit']] : [['Visa ending 4242', 'Expires 08/28'], ['New card', 'Debit or credit'], ['Bank account', 'Checking ending 0917 · no fee']];
+const M = this.shared.isNew ? [['Sample card ending 4242', 'For trying the demo'], ['New card', 'Debit or credit']] : [[coop.family.card.label, coop.family.card.note], ['New card', 'Debit or credit'], ['Bank account', coop.family.bank.note]];
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '2px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3];
 let split, items;
@@ -65,7 +67,7 @@ pay: () => {
 const error = s.method === 1 ? this.cardError() : '';
 if (error) { this.setState({ error }); return; }
 const digits = s.card.num.replace(/\D/g, '');
-const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? 'the bank account ending 0917' : this.shared.isNew ? 'the sample card' : M[0][0];
+const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? coop.family.bank.label : this.shared.isNew ? 'the sample card' : M[0][0];
 this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: receiptNo(this.shared, (this.shared.payments || []).length) } });
 this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true, booked } } : {}) }));
 window.scrollTo(0, 0);
@@ -172,7 +174,7 @@ class Checkout extends Component {
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d6b3a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="m5 12 5 5 9-10" /></svg></span>{" "}
                   <h1 style={{ marginTop: "20px", fontSize: "26px", fontWeight: "500" }}>{"Payment received"}</h1>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{paid.amt}{" paid with "}{paid.method}{" on Dec 15 and sent to "}{paid.goesTo}{". Receipt #"}{paid.receipt}{" is in your email."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{paid.amt}{" paid with "}{paid.method}{" on " + shortDay(TODAY) + " and sent to "}{paid.goesTo}{". Receipt #"}{paid.receipt}{" is in your email."}</p>{" "}
                   <p style={{ marginTop: "4px", fontSize: "15px" }}>{forReg ? registered : "Remaining balance: " + paid.remaining}</p>{" "}
                   <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "8px", marginTop: "28px" }}>
                     <DcLink href={"/"} className="btn btn-primary">{"Back to Home"}</DcLink>

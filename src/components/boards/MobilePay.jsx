@@ -3,6 +3,8 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { bill, money, receiptNo } from '@/lib/family-bill';
 import PhoneTabs from '@/components/shell/PhoneTabs';
@@ -13,8 +15,8 @@ constructor(p) { super(p); this.state = { paid: null }; }
 renderVals() {
 const b = bill(this.shared), past = this.shared.payments || [];
 return {
-isNew: !!this.shared.isNew, payWith: this.shared.isNew ? 'Pay with sample card' : 'Pay with Visa 4242', due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
-items: b.items.map(x => ({ label: x.label, amt: money(x.left) })), past: past.map(p => ({ label: 'Dec 15 · ' + p.label, amt: money(p.amt) })).reverse(),
+isNew: !!this.shared.isNew, payWith: this.shared.isNew ? 'Pay with sample card' : 'Pay with ' + coop.family.card.short, due: b.due > 0, amount: money(b.due), since: b.since ? 'Amount due · past due since ' + b.since : 'Amount due', done: this.state.paid, clear: b.due === 0 && !this.state.paid,
+items: b.items.map(x => ({ label: x.label, amt: money(x.left) })), past: past.map(p => ({ label: shortDay(TODAY) + ' · ' + p.label, amt: money(p.amt) })).reverse(),
 pay: () => { this.setState({ paid: { amt: money(b.due), receipt: receiptNo(this.shared, past.length) } }); this.share(d => ({ payments: (d.payments || []).concat({ amt: b.due, label: 'Payment' }) })); }
 };
 }
@@ -56,12 +58,11 @@ export default class MobilePay extends Component {
                 <span>{x.amt}</span></div>
             ))}{" "}
             {isNew ? (past.length ? null : <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{"Payments and receipts will show here."}</p>) : <>
-            <div className="line">
-              <span className="muted">{"Nov 2 · Class fees"}</span>
-              <span>{"$350.00"}</span></div>{" "}
-            <div className="line">
-              <span className="muted">{"Aug 15 · Fall registration"}</span>
-              <span>{"$700.00"}</span></div></>}</section></div>{" "}
+            {coop.family.pastPayments.map((x, i) => (
+              <React.Fragment key={x.date}>{i ? " " : null}<div className="line">
+                <span className="muted">{shortDay(x.date) + " · " + x.label}</span>
+                <span>{money(x.amt)}</span></div></React.Fragment>
+            ))}</>}</section></div>{" "}
         <PhoneTabs active="pay" /></div>
       </div>
     );

@@ -3,16 +3,17 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { familyName, parentNames } from '@/lib/who';
 import DcLink from '@/components/DcLink';
-import { TODAY, coopDates, dateById, dayText, shortDay, weekday } from '@/lib/co-op-dates';
+import { TODAY, addDays, coopDates, dateById, dayText, longDay, shortDay, weekday } from '@/lib/co-op-dates';
 import { classPath } from '@/lib/routes';
 import { PHOTOS, siteOf } from '@/lib/site-settings';
 import { regIsOpen } from '@/lib/spring-catalog';
 import { clock, dayPlan, fallClasses, kidOf, kidsOf } from '@/lib/timetable';
 import { docHref } from '@/lib/documents';
-import { bill, feeText, money } from '@/lib/family-bill';
+import { LUNCH_WEEK, NIGHT_OUT_PRICE, bill, feeText, money } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { hoursNote, hoursOf, myShifts, openShifts } from '@/lib/shifts';
+import { GOAL, NEXT_SHIFT, NEXT_SHIFT_TEXT, hoursNote, hoursOf, myShifts, openShifts } from '@/lib/shifts';
 import { latestUpdates } from '@/lib/teaching';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -26,16 +27,16 @@ const s = this.state, site = siteOf(d), bannerDate = dateById(d, site.banner.dat
 const b = bill(d), hours = hoursOf(myShifts(d)), registered = !!(d.reg && d.reg.done);
 return {
 due: b.due > 0 ? money(b.due) + ' due' : null, dueNote: b.fees > 0 ? 'Includes ' + feeText(b.feeCount) + ' · past due' : 'See what it covers in Payments',
-registered, hours, note: hoursNote(hours), hoursPct: Math.min(100, hours / 18 * 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for Jan 11' : 'Closes Fri at noon', msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new',
-views: kids.map(k => ({ label: k.name, grade: ' · ' + k.grade, ini: k.ini, dot: k.dot, on: !!one && one.name === k.name, pick: () => { this.share({ kid: k.name }); this.setState({ all: false }); } })).concat({ label: 'Whole family', ini: 'C', dot: '#171a33', on: !one, pick: () => this.setState({ all: true }) }).map(v => ({ ...v, on: v.on ? 'true' : 'false', bg: v.on ? '#ffffff' : 'transparent', weight: v.on ? 600 : 500, shadow: v.on ? '0 1px 2px rgba(23,26,51,0.1)' : 'none' })),
+registered, hours, note: hoursNote(hours), hoursPct: Math.min(100, hours / GOAL * 100) + '%', openNow: openShifts(d).length + ' open this spring', lunchNote: Object.values(d.lunch || {}).some(Boolean) ? 'Ordered for ' + LUNCH_WEEK : 'Closes Fri at noon', msgNote: d.readMessages ? 'Teachers and coordinators' : '2 new',
+views: kids.map(k => ({ label: k.name, grade: ' · ' + k.grade, ini: k.ini, dot: k.dot, on: !!one && one.name === k.name, pick: () => { this.share({ kid: k.name }); this.setState({ all: false }); } })).concat({ label: 'Whole family', ini: familyName(d)[0], dot: '#171a33', on: !one, pick: () => this.setState({ all: true }) }).map(v => ({ ...v, on: v.on ? 'true' : 'false', bg: v.on ? '#ffffff' : 'transparent', weight: v.on ? 600 : 500, shadow: v.on ? '0 1px 2px rgba(23,26,51,0.1)' : 'none' })),
 todayTitle: one ? one.name + "'s classes today" : "Today's classes",
 updates: latestUpdates(d, one ? [one.name] : kids.map(k => k.name)).slice(0, one ? 2 : 3).map((u, i) => ({ ini: u.initial, bg: i ? '#f1f3f6' : '#e4e7fc', color: i ? '#374151' : '#3a47b8', meta: (one ? '' : u.kid + ' · ') + [u.cls, u.teacher, u.when].join(' · '), title: u.title, body: u.body, href: classPath(u.cls) })),
 showPromo: s.promo, hidePromo: () => this.setState({ promo: false }),
-sh: (() => { const c = calFor('Lunch Monitor', '2027-01-06', '11:45 AM – 1:00 PM'); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
+sh: (() => { const c = calFor(NEXT_SHIFT.role, NEXT_SHIFT.iso, NEXT_SHIFT.time); const st = this.state; return { calLabel: st.cal ? 'Added' : 'Add to phone', calOpen: st.calMenu ? 'true' : 'false', calMenu: !!st.calMenu, gcal: c.google, calToggle: () => this.setState({ calMenu: !st.calMenu }), calDone: () => this.setState({ calMenu: false, cal: true }), calIcs: () => { c.ics(); this.setState({ calMenu: false, cal: true }); } }; })(),
 today: (one ? [one] : kids).flatMap(k => dayPlan(fallClasses(k.name), 1).map(c => ({ ...c, kid: c.lunch ? '' : k.name, showKid: !one && !c.lunch, kidBg: k.soft, kidColor: k.ink, time: clock(c.start), href: c.lunch ? '/lunch' : classPath(c.name), where: c.room })))
 .filter((c, i, all) => !c.lunch || all.findIndex(x => x.lunch) === i).sort((a, b) => a.first - b.first),
 bar: site.bar, banner: site.banner, bannerAlt: (PHOTOS.find(x => x[0] === site.banner.photo) || PHOTOS[0])[1],
-bannerWhen: bannerDate ? [dayText(bannerDate.date), bannerDate.time, bannerDate.id === 'pno' ? '$25 per student' : ''].filter(Boolean).join(' · ') : '', bannerHref: bannerDate ? '/events?event=' + bannerDate.id : '',
+bannerWhen: bannerDate ? [dayText(bannerDate.date), bannerDate.time, bannerDate.id === 'pno' ? '$' + NIGHT_OUT_PRICE + ' per student' : ''].filter(Boolean).join(' · ') : '', bannerHref: bannerDate ? '/events?event=' + bannerDate.id : '',
 regOpen: regIsOpen(d), coming: coopDates(d).filter(x => x.type !== 'off' && x.date > TODAY).slice(0, 5).map(x => ({ ...x, mon: shortDay(x.date).slice(0, 3).toUpperCase(), day: shortDay(x.date).slice(4), when: [weekday(x.date).slice(0, 3), x.time].filter(Boolean).join(' · ') })),
 links: [
 { label: 'Order lunch', kind: 'Page', href: 'LunchOrder.dc.html' },
@@ -64,8 +65,8 @@ export default class Main extends Component {
                 <span style={{ flex: "1" }}>{bar.text}</span>{" "}
                 <span style={{ flex: "none", color: "#ffffff", fontWeight: "600" }}>{bar.button}</span></DcLink> : null}{" "}
               <header>
-                <h1 style={{ fontSize: "32px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Welcome back, Daniel"}</h1>{" "}
-                <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"Tuesday, December 15. Here's what's coming up for the Carter family."}</p></header>{" "}
+                <h1 style={{ fontSize: "32px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Welcome back, " + parentNames(this.shared)[0]}</h1>{" "}
+                <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{longDay(TODAY) + ". Here's what's coming up for the " + familyName(this.shared) + " family."}</p></header>{" "}
               <div className="home-who" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", marginTop: "28px", paddingTop: "24px", borderTop: "1px solid #e3e5eb" }}>
                 <span className="eyebrow">{"Showing"}</span>{" "}
                 <div role="group" aria-label="Viewing" style={{ display: "flex", padding: "3px", borderRadius: "999px", background: "#e6e8ee" }}>
@@ -180,9 +181,9 @@ export default class Main extends Component {
                 <div className="home-cols" style={{ flex: "1 1 300px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
                   <section aria-label="Next shift" className="card home-shift">
                     <h2 style={{ fontSize: "18px" }}>{"Your next volunteer shift"}</h2>{" "}
-                    <p style={{ marginTop: "12px", fontSize: "16px", fontWeight: "600" }}>{"Lunch Monitor"}</p>{" "}
-                    <p style={{ marginTop: "6px", fontSize: "15px", color: "#374151" }}>{"Wed, Jan 6 · 11:45 AM – 1:00 PM"}</p>{" "}
-                    <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Daniel · reminder set for Jan 3"}</p>{" "}
+                    <p style={{ marginTop: "12px", fontSize: "16px", fontWeight: "600" }}>{NEXT_SHIFT.role}</p>{" "}
+                    <p style={{ marginTop: "6px", fontSize: "15px", color: "#374151" }}>{NEXT_SHIFT_TEXT}</p>{" "}
+                    <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{NEXT_SHIFT.who + " · reminder set for " + shortDay(addDays(NEXT_SHIFT.iso, -3))}</p>{" "}
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", marginTop: "20px" }}>
                       <span style={{ position: "relative", display: "flex", minWidth: "0" }}>
                         <button className="btn" onClick={sh?.calToggle} aria-haspopup="menu" aria-expanded={A(sh?.calOpen)} style={{ width: "100%", boxSizing: "border-box", padding: "0 12px" }}>{T(sh?.calLabel)}</button>{" "}
@@ -196,7 +197,7 @@ export default class Main extends Component {
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                         <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
-                        <span className="muted">{hours}{" of 18"}</span></div>{" "}
+                        <span className="muted">{hours}{" of " + GOAL}</span></div>{" "}
                       <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
                         <div style={{ width: hoursPct, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
                       <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p>{" "}
@@ -223,7 +224,7 @@ export default class Main extends Component {
                     <img src={P("img/plant.jpg")} alt="Hands holding a young plant" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>
                       <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Parent Participation"}</p>
-                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"18 hours a semester, your way"}</p>
+                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{GOAL + " hours a semester, your way"}</p>
                       <DcLink href={"/volunteering"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"Sign up for a shift"}</DcLink></div></article>{" "}
                   <article style={{ background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "14px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <img src={P("img/drawing.jpg")} alt="A student drawing at her desk in class" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />

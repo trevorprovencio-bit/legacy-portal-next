@@ -4,7 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
-import { POOL, clashWith, hoursNote, hoursOf, isoOf, myShifts, signUp, undoSignUp } from '@/lib/shifts';
+import { GOAL, POOL, clashWith, hoursNote, hoursOf, isoOf, myShifts, signUp, undoSignUp } from '@/lib/shifts';
 import { parentNames } from '@/lib/who';
 import PhoneTabs from '@/components/shell/PhoneTabs';
 
@@ -27,7 +27,7 @@ const undo = (src) => () => { this.setState({ done: null }); this.share(d => und
 return {
 shifts: shown.map((x, k) => ({ ...x, first: k === 0 || shown[k - 1].date !== x.date, open: !who(x), mine: !!who(x), who: who(x) || '', undo: undo(x.id), pick: () => this.setState({ picked: x.i }) })),
 chips: ['All', 'Mon / Wed', 'Tue / Thu', 'Under 2 hrs'].map((label, i) => ({ label, on: s.filter === i ? 'true' : 'false', bg: s.filter === i ? '#171a33' : '#ffffff', line: s.filter === i ? '#171a33' : '#d5d9e0', color: s.filter === i ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: i }) })),
-hrs: String(hrs), pct: Math.min(100, hrs / 18 * 100) + '%',
+hrs: String(hrs), pct: Math.min(100, hrs / GOAL * 100) + '%',
 sheetOpen: s.picked != null, sel, done: !!s.done, doneLabel: s.done || '', note, clash, who: s.who, undoDone: undo(s.src), doneHref: '/calendar?on=' + s.on,
 parents: parents.map(name => ({ name, on: s.who === name, border: s.who === name ? on : off, bg: s.who === name ? '#f5f6fe' : '#ffffff', pick: () => this.setState({ who: name }) })),
 close: () => this.setState({ picked: null }),
@@ -58,7 +58,7 @@ export default class MobileShift extends Component {
           <div style={{ padding: "18px", borderRadius: "20px", background: "#ffffff", border: "1px solid #e3e5eb" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
               <span style={{ fontWeight: "600" }}>{"Spring 2027"}</span>
-              <span className="muted">{T(hrs)}{" of 18 hrs"}</span></div>{" "}
+              <span className="muted">{T(hrs)}{" of " + GOAL + " hrs"}</span></div>{" "}
             <div role="img" aria-label="Volunteer hours progress" style={{ marginTop: "10px", height: "8px", borderRadius: "999px", background: "#eceef2", overflow: "hidden" }}>
               <div style={{ width: `${T(pct)}`, height: "100%", borderRadius: "999px", background: "#5266eb" }}></div></div>{" "}
             <p style={{ marginTop: "10px", fontSize: "14px", fontWeight: note.done ? "600" : "400", color: note.done ? "#14532d" : "#4d5564" }}>{note.text}</p></div>{" "}
@@ -88,7 +88,7 @@ export default class MobileShift extends Component {
               <div style={{ width: "40px", height: "4px", borderRadius: "2px", background: "#d5d9e0", margin: "0 auto 20px" }}></div>{" "}
               <h2 style={{ fontSize: "22px", fontWeight: "500", letterSpacing: "-0.01em" }}>{T(sel?.role)}</h2>{" "}
               <p style={{ marginTop: "4px", fontSize: "15px", color: "#374151" }}>{T(sel?.date)}{" · "}{T(sel?.time)}</p>{" "}
-              <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{T(sel?.len)}{" toward your 18 hours"}</p>{" "}
+              <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{T(sel?.len)}{" toward your " + GOAL + " hours"}</p>{" "}
               <p style={{ margin: "20px 0 8px", fontSize: "14px", fontWeight: "600" }}>{"Who's volunteering?"}</p>{" "}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "8px" }}>
                 {L(parents).map((p) => <button key={p.name} onClick={p.pick} aria-pressed={p.on} className="btn" style={{ border: p.border, background: p.bg }}>{p.name}</button>)}</div>{" "}

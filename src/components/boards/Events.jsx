@@ -4,6 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { coop } from '@/lib/data';
 import { TODAY, coopDates, shortDay, timesOf, weekday } from '@/lib/co-op-dates';
 import { kidsOf } from '@/lib/timetable';
 import { NIGHT_OUT_PRICE } from '@/lib/family-bill';
@@ -13,23 +14,12 @@ import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 
-// What this page adds to the co-op's own dates (co-op-dates.ts), by date id. Links use the same id (?event=pno).
-const MORE = {
-spring: { tag: 'Campus', group: 'campus' },
-pno: { tag: 'Featured event', group: 'family', where: 'Main hall', cost: '$' + NIGHT_OUT_PRICE, about: 'Drop the kids off for dinner, snacks, a movie and crafts on campus, run by our high school volunteers. Pizza and popcorn included. Pick-up is by 7:00 PM.', reg: true, price: '$' + NIGHT_OUT_PRICE + ' per student, added to your balance', photo: true },
-tour: { tag: 'Campus', group: 'campus', about: 'Know a family thinking about Cedar Grove? Invite them to tour classrooms and meet teachers. Tours start at the front desk.', reg: true, cta: 'RSVP', price: 'Free', done: "We'll see you at the front desk." },
-closes: { about: 'Finish renewing your membership and choosing classes before registration closes.' },
-belt: { where: 'Gym', about: 'Families are welcome to watch Beginner Martial Arts students test for their first belt.' },
-valentine: { where: 'Patio', about: 'Kids make cards for friends and family. All supplies provided. Parent helpers welcome.', reg: true, cta: 'Volunteer to help', price: 'Counts as 1 volunteer hour', done: "Thanks! It's on your volunteer list." },
-hours: { about: 'Coordinators check that every family has at least 6 spring hours signed up. Sign up for shifts before then to avoid make-up fees.' }
-};
-
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { sel: p.query.event || 'pno', filter: 'all', who: {}, sub: false }; }
 renderVals() {
 const s = this.state;
 const E = coopDates(this.shared).filter(x => x.type !== 'off' && x.date > TODAY).map(x => {
-const m = MORE[x.id] || {}, day = weekday(x.date), time = x.time || 'All day';
+const m = coop.events[x.id] || {}, day = weekday(x.date), time = x.time || 'All day';
 return { group: x.type === 'deadline' ? 'deadline' : 'family', tag: x.type === 'deadline' ? 'Deadline' : 'Family event', reg: false, about: x.about || 'Added by the co-op office. More details to come.', ...m, id: x.id, date: x, mon: shortDay(x.date).slice(0, 3).toUpperCase(), day: shortDay(x.date).slice(4), name: x.title, when: [day.slice(0, 3), time, m.cost].filter(Boolean).join(' · '), long: [day + ', ' + shortDay(x.date), time, m.where].filter(Boolean).join(' · ') };
 });
 const chips = [['all', 'All'], ['family', 'Family events'], ['campus', 'Campus'], ['deadline', 'Deadlines']];

@@ -3,6 +3,8 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { DAYS, kidsOf } from '@/lib/timetable';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
@@ -13,17 +15,9 @@ import Sidebar from '@/components/shell/Sidebar';
 import { getFile } from '@/lib/file-store';
 import { originals } from '@/lib/class-files';
 import { byLine, filesFor, fullName, postsOf, recordOf } from '@/lib/teaching';
-import { TODAY, dayText, shortDay } from '@/lib/co-op-dates';
+import { TERMS, TODAY, dayText, shortDay } from '@/lib/co-op-dates';
 import { PostPhotos } from '@/components/teacher/StoredPhoto';
 import TopBar from './TopBar';
-
-// Per meeting day: the next two class days, and last week's.
-const DAY = {
-Mondays: { next: ['Mon, Jan 11', 'Mon, Jan 25'], last: 'Dec 7' },
-Tuesdays: { next: ['Tue, Jan 12', 'Tue, Jan 19'], last: 'Dec 8' },
-Wednesdays: { next: ['Wed, Jan 6', 'Wed, Jan 13'], last: 'Dec 9' },
-Thursdays: { next: ['Thu, Jan 7', 'Thu, Jan 14'], last: 'Dec 10' }
-};
 
 class Component extends DCLogic {
 constructor(p) { super(p); this.state = { tab: 0, fileNote: '' }; }
@@ -33,25 +27,23 @@ async openFile(f) { const blob = await getFile(f.id); if (blob) saveBlob(blob, f
 renderVals() {
 const s = { ...this.state, sel: this.props.cls };
 const K = CLASS_DATA;
-const order = { Mondays: 'Monday', Tuesdays: 'Tuesday', Wednesdays: 'Wednesday', Thursdays: 'Thursday' };
 const kid = (K[s.sel] || K['Marine Biology']).kid;
-const days = Object.keys(order).map(d => ({ day: order[d], classes: Object.values(K).filter(c => c.day === d && c.kid === kid).map(c => { const on = c.name === s.sel; return { name: c.name, cur: on ? 'page' : 'false', bg: on ? '#eef0fd' : 'transparent', color: on ? '#4555d9' : '#374151', weight: on ? 600 : 400, href: classPath(c.name) }; }) }));
+const days = DAYS.map(d => ({ day: d, classes: Object.values(K).filter(c => c.day === d + 's' && c.kid === kid).map(c => { const on = c.name === s.sel; return { name: c.name, cur: on ? 'page' : 'false', bg: on ? '#eef0fd' : 'transparent', color: on ? '#4555d9' : '#374151', weight: on ? 600 : 400, href: classPath(c.name) }; }) }));
 const labels = ['Updates', 'Assignments', 'Resources', 'Attendance', 'About'];
 const k = K[s.sel] || K['Marine Biology'];
-const dy = DAY[k.day];
 // What the teacher added on the teacher side (see teaching.ts).
 const added = filesFor(this.shared, k.name, fullName(kid)), record = recordOf(this.shared, k.name, fullName(kid));
-const PEN = [['img/penguins-1.jpg', 'Penguins on a rock'], ['img/penguins-2.jpg', 'Two penguins'], ['img/penguins-3.jpg', 'King penguins on a beach']];
-const GEN = [['img/science.jpg', 'A student doing a science experiment'], ['img/drawing.jpg', 'A student drawing in class'], ['img/plant.jpg', 'Hands holding a young plant']];
+// The class pages are the sample family's, so they list its students whoever is signed in.
+const family = coop.family.students.map((x, i) => ({ ...x, ...kidsOf({})[i] })), me = family.find(x => x.name === kid);
 return {
 days, k, posts: postsOf(this.shared, k.name).map(p => ({ ...p, by: byLine(k.name, p) })), fileNote: s.fileNote, record,
 marks: record.days.map(x => ({ ...x, bg: !x.entry ? '#ffffff' : x.entry.mark === 'absent' ? '#f5c46b' : x.entry.mark === 'late' ? '#a9b3f5' : '#5266eb', ring: x.entry ? 'none' : 'inset 0 0 0 2px #d5d9e0' })),
 notes: record.days.filter(x => x.entry && x.entry.mark !== 'here').reverse().map(x => ({ day: dayText(x.date), text: x.entry.mark === 'late' ? 'Late' : 'Absent · ' + (x.entry.why || 'No reason given') })), waitingToday: record.days.some(x => x.date === TODAY && !x.entry),
-kids: [['Lucy', 'L', '#5266eb', 'Marine Biology'], ['Owen', 'O', '#0b6b52', 'Pre-Algebra']].map(([n, ini, dot, first]) => ({ label: n, ini, dot, on: kid === n ? 'true' : 'false', bg: kid === n ? '#ffffff' : 'transparent', shadow: kid === n ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: kid === n ? 600 : 500, href: classPath(first) })),
-kidLine: kid === 'Lucy' ? 'Lucy · 2nd grade' : 'Owen · 6th grade', photos: (k.name === 'Marine Biology' ? PEN : GEN).map(([src, alt]) => ({ src, alt })),
+kids: family.map(({ name: n, ini, dot, firstClass }) => ({ label: n, ini, dot, on: kid === n ? 'true' : 'false', bg: kid === n ? '#ffffff' : 'transparent', shadow: kid === n ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: kid === n ? 600 : 500, href: classPath(firstClass) })),
+kidLine: me.name + ' · ' + me.grade, photos: k.photos,
 tabs: labels.map((label, i) => ({ label, on: i === s.tab ? 'true' : 'false', line: i === s.tab ? '#5266eb' : 'transparent', color: i === s.tab ? '#171a33' : '#5b6472', weight: i === s.tab ? 600 : 500, pick: () => this.setState({ tab: i }) })),
 tUpdates: s.tab === 0, tAssign: s.tab === 1, tRes: s.tab === 2, tAtt: s.tab === 3, tAbout: s.tab === 4,
-assign: added.filter(f => f.kind === 'Assignment').map(f => ({ title: f.name, due: f.due ? 'Due ' + dayText(f.due) : 'Added ' + shortDay(f.date), id: f.id, get: () => this.openFile(f) })).concat([{ title: 'Read the ' + k.name + ' handout together', due: 'Due ' + dy.next[0], id: 'read' }, { title: 'Bring one item to share with the class', due: 'Due ' + dy.next[1], id: 'share' }, { title: 'Finish the winter project page', due: 'Turned in ' + dy.last, id: 'project', done: true }]),
+assign: added.filter(f => f.kind === 'Assignment').map(f => ({ title: f.name, due: f.due ? 'Due ' + dayText(f.due) : 'Added ' + shortDay(f.date), id: f.id, get: () => this.openFile(f) })).concat(k.assignments),
 files: added.map(f => ({ name: f.name, kind: f.student ? f.kind + ' · only your family' : f.kind, get: () => this.openFile(f) })).concat([{ name: k.name + ' syllabus, fall 2026', kind: 'PDF', href: docHref('syllabus', k.name) }, { name: 'Weekly recap', kind: 'PDF', href: docHref('recap', k.name) }, { name: 'Supply list', kind: 'PDF', href: docHref('supplies', k.name) }]),
 downloadAll: async () => {
 const made = ['syllabus', 'recap', 'supplies'].map(id => { const d = getDocument(id, k.name, this.shared); return [d.file + '.pdf', pdf(docPages(d))]; });
@@ -104,7 +96,7 @@ export default class ClassPage extends Component {
                       <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{"Teacher · "}{T(k?.room)}</p></div>{" "}
                     <DcLink href={message} className="btn">{"Message"}</DcLink></div>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
-                    <span className="pill">{"Sep 8 – Dec 17"}</span>{" "}
+                    <span className="pill">{TERMS.fall.map(shortDay).join(" – ")}</span>{" "}
                     <span className="pill">{T(k?.price)}</span>{" "}
                     <span className="pill">{"Charter funds accepted"}</span></div></section>{" "}
                 <section className="card" style={{ padding: "8px 32px 32px" }}>

@@ -3,6 +3,7 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
 import DcLink from '@/components/DcLink';
 import { useRouter } from 'next/navigation';
 import { newcomer, signInAs } from '@/lib/store';
@@ -39,7 +40,7 @@ class SignIn extends Component {
             <span style={{ flex: "1", height: "1px", background: "#e3e5eb" }}></span></div>{" "}
           <form onSubmit={this.signIn}>
           <label className="field" style={{ marginTop: "16px" }}>{"Email"}
-            <input className="input" type="email" name="email" required defaultValue={"daniel.c@example.com"} autoComplete="username" /></label>{" "}
+            <input className="input" type="email" name="email" required defaultValue={coop.family.parents[0].email} autoComplete="username" /></label>{" "}
           <label className="field" style={{ marginTop: "16px" }}>{"Password"}
             <input className="input" type="password" required defaultValue={"sample-password"} autoComplete="current-password" /></label>{" "}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", fontSize: "14px" }}>

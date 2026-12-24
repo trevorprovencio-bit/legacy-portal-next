@@ -4,6 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
+import { coop } from '@/lib/data';
 import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
 import { classPath } from '@/lib/routes';
 import { pickedClasses, regOf } from '@/lib/spring-catalog';
@@ -12,16 +13,7 @@ import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
 
-const THREADS = [
-{ initial: 'C', name: 'Ms. Claire', about: 'Marine Biology', sub: 'Marine Biology · Tuesdays, Period 1', when: 'Dec 14', day: 'Monday, Dec 14', href: 'ClassPage.dc.html', action: 'View class',
-  msgs: [['them', 'Hi Daniel! Lucy did a great job presenting her penguin facts today. She picked the emperor penguin.'], ['me', 'Thanks for letting us know! She practiced it all weekend.'], ['them', 'It showed. She even remembered that emperors huddle to stay warm.'], ['me', 'Ha, we heard that one at dinner too. Anything we should bring next week?'], ['them', 'Nope! We start sea turtles, and all materials are provided.'], ['me', 'Perfect, thank you Ms. Claire!']] },
-{ initial: 'V', name: 'Volunteer coordinators', about: 'Volunteer shifts', sub: 'Parent Participation Commitment', when: 'Dec 11', day: 'Friday, Dec 11', href: 'Volunteering.dc.html', action: 'Open volunteering',
-  msgs: [['them', 'Reminder: you are on Lunch Monitor Wed, Jan 6, 11:45 AM. Sign in at the coordinator desk when you arrive.'], ['me', 'Got it, thank you.']] },
-{ initial: 'CG', name: 'Cedar Grove Co-op', about: 'Announcements', sub: 'Messages to all families', when: 'Dec 9', day: 'Wednesday, Dec 9', href: 'Events.dc.html', action: 'See events',
-  msgs: [['them', "Spring 2027 registration is open! Renew your membership first, then pick classes. Parent's Night Out is Sat, Jan 9."]] },
-{ initial: 'K', name: 'Mrs. Kim', about: 'Writing Lab', sub: 'Writing Lab · Tuesdays, Period 5', when: 'Dec 3', day: 'Thursday, Dec 3', href: 'Class-WritingLab.dc.html', action: 'View class',
-  msgs: [['them', 'Poetry week starts Tuesday. Please send a favorite short poem your student can read aloud.']] }
-];
+const { threads: THREADS, welcome: WELCOME } = coop.messages;
 // Everyone a parent can write to: the threads above, then the family's other teachers.
 const PEOPLE = THREADS.concat(Object.values(CLASS_DATA).reduce((list, c) => {
 const name = shortTeacher(c.teacher), had = list.find(p => p.name === name);
@@ -30,7 +22,6 @@ if (had) { had.about += ', ' + c.name; had.sub = had.about; return list; }
 return list.concat({ initial: c.initial, name, about: c.name, sub: c.name, when: '', day: '', href: classPath(c.name), action: 'View class', msgs: [] });
 }, []));
 // A new family starts with one message from the office. Their teachers join the list once classes are booked.
-const WELCOME = { initial: 'CG', name: 'Cedar Grove Co-op', about: 'The office', sub: 'The office', when: 'Dec 15', day: 'Tuesday, Dec 15', href: '/', action: 'First-day list', msgs: [['them', "Welcome to Cedar Grove! Home shows what to do before your first day. Reply here with any question, big or small."]] };
 const peopleFor = (d) => (!d.isNew ? PEOPLE : [WELCOME, { ...THREADS[1], when: '', day: '', msgs: [] }].concat((regOf(d).done ? pickedClasses(d) : []).reduce((list, c) => {
 const had = list.find(p => p.name === c.teacher);
 if (had) { if (!had.about.includes(c.name)) { had.about += ', ' + c.name; had.sub = had.about; } return list; }

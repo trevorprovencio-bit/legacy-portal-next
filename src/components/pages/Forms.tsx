@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useShared } from '@/components/Saved';
 import withQuery from '@/components/WithQuery';
 import { Button, ButtonLink, Card } from '@/components/ui';
+import { coop } from '@/lib/data';
 import { TODAY, YEAR, dayText } from '@/lib/co-op-dates';
 import type { Shared } from '@/lib/shared';
 import { share } from '@/lib/store';
@@ -11,8 +12,7 @@ import { kidsOf } from '@/lib/timetable';
 import Shell, { FIELD } from './Shell';
 
 const LABEL = 'block text-[13px] text-ink-muted';
-const PACKAGES = ['Classroom cupcakes, $45', 'Lunch party on the patio, $120', 'Art studio party, $180'];
-const HELP = ['A quarter of class fees', 'Half of class fees', 'Three quarters of class fees', 'All class fees'];
+const { birthdayPackages: PACKAGES, scholarshipHelp: HELP } = coop;
 
 function Forms({ query }: { query: Record<string, string> }) {
   const birthday = query.form !== 'scholarship', kids = kidsOf(useShared());

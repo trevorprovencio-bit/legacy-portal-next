@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { Icon, ICONS } from '@/components/ui';
 import { SCREENS, CLASSES } from '@/lib/routes';
+import { coop } from '@/lib/data';
 import { clearFiles } from '@/lib/file-store';
 import { useShared } from '@/components/Saved';
 import { newcomer, resetStore, signInAs } from '@/lib/store';
@@ -32,7 +33,7 @@ export default function ScreensMenu() {
             <div className="mb-1 rounded-lg bg-surface px-3 py-2.5 text-sm">
               <p className="m-0 font-semibold">Signed in as the {familyName(d)} family</p>
               <DcLink href="/" onClick={() => { signInAs(d.isNew ? 'carter' : 'new'); setOpen(false); }} className="inline-flex min-h-9 items-center font-medium text-brand-ink no-underline">
-                Switch to the {d.isNew ? 'Carter' : familyName({ ...joined, isNew: true })} family
+                Switch to the {d.isNew ? coop.family.name : familyName({ ...joined, isNew: true })} family
               </DcLink>
             </div>
           )}

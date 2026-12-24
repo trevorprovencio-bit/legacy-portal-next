@@ -3,9 +3,11 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { addDays, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
-import { MENU } from '@/lib/family-bill';
+import { LUNCH_WEEK, MENU } from '@/lib/family-bill';
 import { classPath } from '@/lib/routes';
 import { DAYS, dayPlan, fallClasses, kidOf } from '@/lib/timetable';
 import { springSlots } from '@/lib/spring-catalog';
@@ -20,7 +22,7 @@ const pick = (this.shared.lunch || {})[kid.name], meal = pick && pick[d] != null
 return {
 none: !plan.length, kidName: kid.name, isNew, toRegister: isNew && !slots.length, dayName: DAYS[d] + (d === 1 && !isNew ? ' · Today' : ''),
 days: DAYS.map((w, i) => ({ label: w.slice(0, 3), sel: i === d ? 'true' : 'false', bg: i === d ? '#ffffff' : 'transparent', pick: () => this.setState({ day: i }) })),
-items: plan.map(c => ({ ...c, href: c.lunch ? '/lunch' : classPath(c.name), meta: c.lunch ? (meal ? 'Ordered for Jan ' + (11 + d) + ': ' + meal : 'Order for the week of Jan 11') : [c.teacher, c.room].filter(Boolean).join(' · '), bg: c.lunch ? '#f1f3f6' : '#ffffff', line: c.lunch ? '#f1f3f6' : '#ececf1' }))
+items: plan.map(c => ({ ...c, href: c.lunch ? '/lunch' : classPath(c.name), meta: c.lunch ? (meal ? 'Ordered for ' + shortDay(addDays(coop.lunch.week, d)) + ': ' + meal : 'Order for the week of ' + LUNCH_WEEK) : [c.teacher, c.room].filter(Boolean).join(' · '), bg: c.lunch ? '#f1f3f6' : '#ffffff', line: c.lunch ? '#f1f3f6' : '#ececf1' }))
 };
 }
 }

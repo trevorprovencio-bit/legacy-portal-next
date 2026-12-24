@@ -4,14 +4,15 @@ import { useState } from 'react';
 import { useShared } from '@/components/Saved';
 import { familyName, parentNames } from '@/lib/who';
 import { Button, Card } from '@/components/ui';
+import { TODAY, longDay } from '@/lib/co-op-dates';
+import { coop } from '@/lib/data';
 import { money } from '@/lib/family-bill';
 import { pdf, saveBlob } from '@/lib/files';
 import type { Shared } from '@/lib/shared';
 import { share } from '@/lib/store';
 import Shell, { FIELD } from './Shell';
 
-const FUNDS = ['Where it is needed most', 'Scholarships for families', 'Art and science supplies', 'Library books'];
-const AMOUNTS = [25, 50, 100, 250];
+const { funds: FUNDS, giftAmounts: AMOUNTS } = coop;
 
 export default function Donate() {
   const d = useShared(), given = d.donations ?? [];
@@ -25,13 +26,13 @@ export default function Donate() {
     share((d: Shared) => ({ donations: [...(d.donations ?? []), { amt, fund }] }));
     window.scrollTo(0, 0);
   };
-  const receipt = () => done && saveBlob(new Blob([pdf([[[22, 'Donation receipt', 1], [11, 'Cedar Grove Co-op - sample document for the prototype'], [11, ' '], [13, 'Receipt ' + done.receipt, 1], [11, familyName(d) + ' family - December 15, 2026'], [11, 'Amount: ' + money(done.amt)], [11, 'For: ' + done.fund]]])], { type: 'application/pdf' }), 'Donation-receipt-' + done.receipt + '.pdf');
+  const receipt = () => done && saveBlob(new Blob([pdf([[[22, 'Donation receipt', 1], [11, 'Cedar Grove Co-op - sample document for the prototype'], [11, ' '], [13, 'Receipt ' + done.receipt, 1], [11, familyName(d) + ' family - ' + longDay(TODAY).split(', ')[1] + ', ' + TODAY.slice(0, 4)], [11, 'Amount: ' + money(done.amt)], [11, 'For: ' + done.fund]]])], { type: 'application/pdf' }), 'Donation-receipt-' + done.receipt + '.pdf');
   return (
     <Shell active="none" title="Donate" sub="Gifts pay for scholarships, supplies and books. Every family can use them.">
       {done ? (
         <Card className="max-w-[560px]">
           <h2 className="m-0 text-[22px] font-medium">Thank you, {parentNames(d)[0]}</h2>
-          <p className="mt-2 mb-0 text-[15px] text-ink-muted">{money(done.amt)} was given with {d.isNew ? 'the sample card' : 'Visa ending 4242'}. It goes to: {done.fund.toLowerCase()}. Your receipt is {done.receipt}.</p>
+          <p className="mt-2 mb-0 text-[15px] text-ink-muted">{money(done.amt)} was given with {d.isNew ? 'the sample card' : coop.family.card.label}. It goes to: {done.fund.toLowerCase()}. Your receipt is {done.receipt}.</p>
           <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={receipt}>Download receipt</Button><Button onClick={() => setDone(null)}>Give again</Button></div>
         </Card>
       ) : (
@@ -43,7 +44,7 @@ export default function Donate() {
           </div>
           {amount === null && <label className="mt-4 block text-[13px] text-ink-muted">Amount ($)<input autoFocus inputMode="decimal" value={other} onChange={(e) => setOther(e.target.value)} className={FIELD} /></label>}
           <label className="mt-4 block text-[13px] text-ink-muted">What it pays for<select value={fund} onChange={(e) => setFund(e.target.value)} className={FIELD}>{FUNDS.map((f) => <option key={f}>{f}</option>)}</select></label>
-          <Button variant="primary" size="lg" className="mt-6 w-full" disabled={amt < 1} onClick={give}>{amt >= 1 ? 'Give ' + money(amt) + ' with ' + (d.isNew ? 'the sample card' : 'Visa ending 4242') : 'Enter $1 or more'}</Button>
+          <Button variant="primary" size="lg" className="mt-6 w-full" disabled={amt < 1} onClick={give}>{amt >= 1 ? 'Give ' + money(amt) + ' with ' + (d.isNew ? 'the sample card' : coop.family.card.label) : 'Enter $1 or more'}</Button>
         </Card>
       )}
     </Shell>

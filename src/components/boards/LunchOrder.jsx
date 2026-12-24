@@ -3,10 +3,12 @@
 /* eslint-disable */
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
+import { coop } from '@/lib/data';
+import { addDays, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import KidSwitch from '@/components/KidSwitch';
-import { kidOf } from '@/lib/timetable';
-import { MENU, lunchTotal, money } from '@/lib/family-bill';
+import { DAYS, kidOf } from '@/lib/timetable';
+import { LUNCH_WEEK, MENU, lunchTotal, money } from '@/lib/family-bill';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
@@ -15,9 +17,9 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { pick: {}, editing: null }; }
 renderVals() {
 const st = this.state, kid = kidOf(this.shared).name, order = (this.shared.lunch || {})[kid];
-const s = { pick: st.pick[kid] || order || (kid === 'Lucy' && !this.shared.isNew ? { 1: 0 } : {}), placed: !!order && st.editing !== kid };
+const s = { pick: st.pick[kid] || order || ((!this.shared.isNew && coop.family.students.find(x => x.name === kid)) || {}).usualLunch || {}, placed: !!order && st.editing !== kid };
 const choose = (pick) => this.setState({ pick: { ...st.pick, [kid]: pick } });
-const D = [['Monday, Jan 11', 'Mon'], ['Tuesday, Jan 12', 'Tue'], ['Wednesday, Jan 13', 'Wed'], ['Thursday, Jan 14', 'Thu']];
+const D = DAYS.map((name, i) => [name + ', ' + shortDay(addDays(coop.lunch.week, i)), name.slice(0, 3)]);
 const lines = D.map(([, short], d) => s.pick[d] == null ? null : { day: short, item: MENU[s.pick[d]][0], n: MENU[s.pick[d]][1] }).filter(Boolean);
 const tot = lunchTotal(s.pick), drop = !!order && lines.length === 0;
 return {
@@ -46,7 +48,7 @@ export default class LunchOrder extends Component {
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px", marginTop: "12px" }}>
                 <div>
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Order lunch"}</h1>
-                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"For " + kid + " · week of Jan 11 · orders close Friday at noon"}</p></div><KidSwitch /></div>{" "}
+                  <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"For " + kid + " · week of " + LUNCH_WEEK + " · orders close Friday at noon"}</p></div><KidSwitch /></div>{" "}
               {ordering ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "28px" }}>
                   <div style={{ flex: "2 1 480px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -80,7 +82,7 @@ export default class LunchOrder extends Component {
               {placed ? (<>
                 <section className="card" style={{ maxWidth: "560px", marginTop: "28px", padding: "40px" }}>
                   <h2 style={{ fontSize: "18px" }}>{kid + "'s lunch is ordered"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{T(count)}{" for the week of Jan 11 · "}{T(total)}{" added to your balance."}</p>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{T(count)}{" for the week of " + LUNCH_WEEK + " · "}{T(total)}{" added to your balance."}</p>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "24px" }}>
                     <DcLink href={"/"} className="btn btn-primary">{"Back to Home"}</DcLink>
                     <button className="btn" onClick={edit}>{"Change order"}</button></div></section></>) : null}</main></div></div></div>
