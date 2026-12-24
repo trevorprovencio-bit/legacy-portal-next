@@ -13,7 +13,7 @@ import { newcomer, resetStore, signInAs } from '@/lib/store';
 import { familyName } from '@/lib/who';
 
 const never = () => () => undefined;
-const GROUPS = ['Demo', 'Parent', 'Teacher', 'Admin', 'Phone', 'Design'] as const;
+const GROUPS = ['Demo', 'Parent', 'Teacher', 'Admin', 'Design'] as const;
 
 export default function ScreensMenu() {
   const [open, setOpen] = useState(false);

@@ -13,8 +13,8 @@ export const family: FamilyAccount = {
   passwordChanged: '2026-08-03',
   /** `usualLunch` is a day (0 is Monday) and a place in the lunch menu. */
   students: [
-    { name: 'Lucy', grade: '2nd grade', firstClass: 'Marine Biology', lunchPref: 'No pork', usualLunch: { 1: 0 }, charterTeacher: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown Charter', email: 'hart@example.com' } },
-    { name: 'Owen', grade: '6th grade', firstClass: 'Pre-Algebra', lunchPref: 'None', usualLunch: {}, charterTeacher: { name: 'Mr. Lopez', ini: 'L', role: 'Charter teacher, Anytown Charter', email: 'lopez@example.com' } },
+    { name: 'Lucy', grade: '2nd grade', firstClass: 'Marine Biology', lunchPref: 'No pork', usualLunch: { 1: 0 }, charterTeacher: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown Charter', email: 'hart@example.com' }, charterSchool: 'Anytown Charter' },
+    { name: 'Owen', grade: '6th grade', firstClass: 'Pre-Algebra', lunchPref: 'None', usualLunch: {}, charterTeacher: { name: 'Mr. Lopez', ini: 'L', role: 'Charter teacher, Anytown Charter', email: 'lopez@example.com' }, charterSchool: 'Anytown Charter' },
   ],
   /** Registration starts with this fall's Tuesday classes picked, by id in spring-catalog.ts. */
   springPicks: { Lucy: ['t1', 't4', 't7', 't10', 't13'], Owen: ['t3', 't6', 't9', 't12', 't15'] },

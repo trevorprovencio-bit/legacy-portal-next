@@ -8,9 +8,10 @@ import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { allocate, bill, feeText, money, receiptNo } from '@/lib/family-bill';
-import { pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
+import { paidBySchool, pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
 import { heldBack } from '@/lib/approval';
 import { kidsOf } from '@/lib/timetable';
+import { listNames } from '@/lib/who';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -42,7 +43,7 @@ const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266e
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3] || 0;
 let split, items;
 if (forReg) {
-const classes = rb.toCharter ? [] : booked;
+const classes = booked.filter(c => !paidBySchool(this.shared, c));
 const fees = [['Family membership', rb.membership]].concat(rb.track ? [['Shift buy-out', rb.track]] : []);
 split = classes.map(c => ({ ini: c.teacher.split(' ').pop()[0], who: c.teacher, what: c.kid + ' · ' + c.name, n: c.price })).concat({ ini: 'CG', who: 'Cedar Grove Co-op', what: fees.map(x => x[0]).join(' and '), n: rb.extras });
 items = classes.map(c => [c.kid + ' · ' + c.name, c.price]).concat(fees);
@@ -55,7 +56,9 @@ items = b.items.map(x => [x.label, x.left]);
 const teachers = new Set(split.filter(x => x.ini !== 'CG').map(x => x.who)).size, co = split.some(x => x.ini === 'CG');
 const goesTo = [teachers ? teachers + (teachers === 1 ? ' teacher' : ' teachers') : '', co ? 'Cedar Grove' : ''].filter(Boolean).join(' and ');
 const inClass = kidsOf(this.shared).map(k => k.name).filter(n => booked.some(c => c.kid === n));
+const bySchool = forReg ? booked.filter(c => paidBySchool(this.shared, c)) : [];
 return {
+schoolNote: bySchool.length ? [...new Set(bySchool.map(c => paidBySchool(this.shared, c)))].join(' and ') + ' will be billed ' + money(rb.toCharter) + ' for ' + listNames([...new Set(bySchool.map(c => c.kid + '’s ' + c.name))]) + '.' : '',
 registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? 'Registration' : 'Payments',
 paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
 amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: n == null ? '' : money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k, error: '' }) })),
@@ -82,7 +85,7 @@ requestAnimationFrame(() => document.querySelector('main h1')?.focus());
 class Checkout extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay, otherNote, otherBad, bad } = vals;
+    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, error, items, total, cantPay, schoolNote, otherNote, otherBad, bad } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -163,8 +166,9 @@ class Checkout extends Component {
                     <div className="line" style={{ fontSize: "17px", fontWeight: "600" }}>
                       <span>{"Paying today"}</span>
                       <span>{T(payAmt)}</span></div>{" "}
-                    <button className="btn btn-primary" onClick={pay} disabled={cantPay} style={{ width: "100%", minHeight: "52px", marginTop: "16px", fontSize: "16px" }}>{T(payLabel)}</button>{" "}
-                    <p className="muted" style={{ marginTop: "12px", fontSize: "13px", lineHeight: "1.5" }}>{"You'll get an emailed receipt. Charter-funded classes are billed to your school, not here."}</p></aside></div></>) : null}{" "}
+                    {schoolNote ? <p style={{ marginTop: "8px", padding: "12px 14px", borderRadius: "12px", background: "#f5f6fe", fontSize: "14px", lineHeight: "1.5" }}>{schoolNote}</p> : null}
+                    <div className="phone-bar" style={{ marginTop: "16px" }}><button className="btn btn-primary" onClick={pay} disabled={cantPay} style={{ width: "100%", minHeight: "52px", fontSize: "16px" }}>{T(payLabel)}</button></div>{" "}
+                    <p className="muted" style={{ marginTop: "12px", fontSize: "13px", lineHeight: "1.5" }}>{"You'll get an emailed receipt."}</p></aside></div></>) : null}{" "}
               {nothing ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
                   <h1 style={{ fontSize: "26px", fontWeight: "500" }}>{"Nothing to pay"}</h1>{" "}

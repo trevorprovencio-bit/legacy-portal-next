@@ -9,7 +9,7 @@ import { inDemo } from '@/lib/demo';
 import { bill } from '@/lib/family-bill';
 import { siteOf } from '@/lib/site-settings';
 
-type Key = 'home' | 'schedule' | 'calendar' | 'classes' | 'volunteering' | 'payments' | 'messages' | 'resources' | 'registration' | 'account';
+type Key = 'home' | 'schedule' | 'calendar' | 'classes' | 'volunteering' | 'payments' | 'messages' | 'resources' | 'registration' | 'account' | 'help';
 /** The phone tab each page sits under. The rest are under More. */
 const TAB: Record<string, string> = { home: 'home', schedule: 'schedule', volunteering: 'shift', payments: 'pay' };
 const never = () => () => undefined;
@@ -28,6 +28,7 @@ const MAIN: Item[] = [
 const FAMILY: Item[] = [
   { key: 'registration', label: 'Registration', href: '/registration', icon: ICONS.check },
   { key: 'account', label: 'Account', href: '/account', icon: ICONS.user },
+  { key: 'help', label: 'Help', href: '/help', icon: ICONS.help },
 ];
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
@@ -90,6 +91,6 @@ export default function Sidebar({ active = 'home' }: { active?: string }) {
       </div>
       </div>
     </aside>
-    {!guided && <PhoneTabs active={TAB[active] ?? 'more'} pinned />}
+    {!guided && <PhoneTabs active={TAB[active] ?? 'more'} />}
   </>);
 }

@@ -45,6 +45,8 @@ regOpen: regIsOpen(d), coming: coopDates(d).filter(x => x.type !== 'off' && x.da
 export default class Main extends Component {
   render() {
     const vals = this.renderVals() || {};
+    // The bar at the top already says registration is open, so it isn't said twice.
+    const askReg = !vals.registered && vals.regOpen && !(vals.bar.on && vals.bar.href === "/registration");
     const { bar, banner, bannerAlt, bannerWhen, bannerHref, regOpen, coming, views, showPromo, hidePromo, todayTitle, today, updates, sh, due, dueNote, registered, hours, note, hoursPct, openNow, lunchNote, msgNote } = vals;
     return (
       <div className="b-Main" style={{ display: 'contents' }}>
@@ -58,6 +60,9 @@ export default class Main extends Component {
                 <span style={{ flex: "none", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "rgba(255, 255, 255, 0.16)", color: "#ffffff", fontSize: "12px", fontWeight: "600" }}>{"New"}</span>{" "}
                 <span style={{ flex: "1" }}>{bar.text}</span>{" "}
                 <span style={{ flex: "none", color: "#ffffff", fontWeight: "600" }}>{bar.button}</span></DcLink> : null}{" "}
+              {registered ? <p className="home-booked" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", marginBottom: "28px", fontSize: "15px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", color: "#14532d", fontWeight: "500" }}><Icon d={ICONS.tick} size={18} strokeWidth={2.4} />{"Your spring classes are booked"}</span>
+                <DcLink href={"/schedule?term=spring"} className="link">{"See spring schedule"}</DcLink></p> : null}{" "}
               <header>
                 <h1 style={{ fontSize: "32px", fontWeight: "500", letterSpacing: "-0.02em" }}>{"Welcome back, " + parentNames(this.shared)[0]}</h1>{" "}
                 <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{longDay(TODAY) + ". Here's what's coming up for the " + familyName(this.shared) + " family."}</p></header>{" "}
@@ -76,7 +81,7 @@ export default class Main extends Component {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4555d9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <rect x="2" y="5" width="20" height="14" rx="3" />
                       <path d="M2 10h20" /></svg></span>
-                  <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Pay balance"}</span>
+                  <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Payments"}</span>
                   <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{due || "All paid up"}</span></DcLink>{" "}
                 <DcLink href={"/volunteering"} className="tile">
                   <span className="tile-ic">
@@ -96,27 +101,24 @@ export default class Main extends Component {
                       <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Message a teacher"}</span>
                   <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{msgNote}</span></DcLink>{" "}
-                <DcLink href={"/registration"} className="tile">
-                  <span className="tile-ic">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4555d9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M9 11l3 3 8-8" />
-                      <path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg></span>
-                  <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Register for spring"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{registered ? "Done" : regOpen ? "Open now" : "Closed"}</span></DcLink>{" "}
                 <DcLink href={"/resources/charter-packet"} className="tile">
                   <span className="tile-ic">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4555d9" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span>
                   <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Charter packet"}</span>
-                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"For your charter teacher"}</span></DcLink></nav>{" "}
-              {due || (!registered && regOpen) ? <><h2 className="home-todo-title" style={{ margin: "0 0 14px", fontSize: "18px" }}>{"Needs your attention"}</h2>{" "}
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"For your charter teacher"}</span></DcLink>{" "}
+                <DcLink href={"/help"} className="tile">
+                  <span className="tile-ic" style={{ color: "#4555d9" }}><Icon d={ICONS.help} size={24} strokeWidth={1.8} /></span>
+                  <span style={{ display: "block", marginTop: "14px", fontSize: "14px", fontWeight: "600", lineHeight: "1.3" }}>{"Get help"}</span>
+                  <span className="muted" style={{ display: "block", marginTop: "4px", fontSize: "12px" }}>{"Answers and who to ask"}</span></DcLink></nav>{" "}
+              {due || askReg ? <><h2 className="home-todo-title" style={{ margin: "0 0 14px", fontSize: "18px" }}>{"Needs your attention"}</h2>{" "}
               <section aria-label="To do" className="home-todo" style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginBottom: "40px" }}>
                 {due ? <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", border: "1px solid #f6e3b8", background: "#fff7e6" }}>
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{due}</p>
                     <p style={{ marginTop: "4px", fontSize: "14px", color: "#6b4a00" }}>{dueNote}</p></div>{" "}
                   <DcLink href={"/payments"} className="btn btn-primary">{"Pay now"}</DcLink></div> : null}{" "}
-                {registered || !regOpen ? null : <div className={bar.on && bar.href === "/registration" ? "home-repeat" : undefined} style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", border: "1px solid #e3e5eb", background: "#ffffff" }}>
+                {!askReg ? null : <div style={{ flex: "1 1 340px", display: "flex", alignItems: "center", gap: "16px", padding: "18px 20px", borderRadius: "14px", border: "1px solid #e3e5eb", background: "#ffffff" }}>
                   <div style={{ flex: "1" }}>
                     <p style={{ fontSize: "16px", fontWeight: "600" }}>{"Spring 2027 registration is open"}</p>
                     <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Renew membership, then pick classes"}</p></div>{" "}
@@ -180,7 +182,7 @@ export default class Main extends Component {
                             <DcLink href={R(sh?.gcal)} target="_blank" rel="noopener" onClick={sh?.calDone} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", borderRadius: "10px", color: "#171a33", textDecoration: "none", fontSize: "14px" }}>{"Google Calendar"}</DcLink>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Apple Calendar"}</button>{" "}
                             <button onClick={sh?.calIcs} style={{ display: "flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "none", borderRadius: "10px", background: "transparent", color: "#171a33", font: "14px Inter, sans-serif", textAlign: "left", cursor: "pointer" }}>{"Outlook"}</button></span></>) : null}</span>{" "}
-                      <DcLink href={"/volunteering"} className="btn" style={{ flex: "1 1 auto", boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{"Offer to swap"}</DcLink></div>{" "}
+                      <DcLink href={"/volunteering?show=mine"} className="btn" style={{ flex: "1 1 auto", boxSizing: "border-box", padding: "0 12px", whiteSpace: "nowrap" }}>{"Offer to swap"}</DcLink></div>{" "}
                     <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid #eef0f3" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
                         <span style={{ fontWeight: "600" }}>{"Spring hours"}</span>
@@ -202,29 +204,29 @@ export default class Main extends Component {
                           {e.href ? <DcLink href={e.href} className="link" style={{ display: "inline-block", marginTop: "6px" }}>{(e.cta || "See details")}</DcLink> : null}</div></div>
                     ))}{" "}
                     <DcLink href={"/calendar"} className="link" style={{ display: "inline-block", marginTop: "18px" }}>{"Full calendar"}</DcLink></section></div></div>{" "}
-              <section aria-label="Get involved" className="home-more" style={{ marginTop: "48px" }}>
+              <section aria-label="More from the co-op" className="home-more" style={{ marginTop: "48px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "14px" }}>
-                  <h2 style={{ fontSize: "18px" }}>{"Get involved"}</h2>
+                  <h2 style={{ fontSize: "18px" }}>{"More from the co-op"}</h2>
                   <DcLink href={"/resources"} className="link">{"See all"}</DcLink></div>{" "}
                 <div className="stack" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "20px" }}>
                   <article style={{ background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "14px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <img src={P("img/plant.jpg")} alt="Hands holding a young plant" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>
-                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Parent Participation"}</p>
-                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{GOAL + " hours a semester, your way"}</p>
-                      <DcLink href={"/volunteering"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"Sign up for a shift"}</DcLink></div></article>{" "}
+                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Give to the co-op"}</p>
+                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Classroom supplies, campus and scholarships"}</p>
+                      <DcLink href={siteOf(this.shared).links.donate} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"Donate"}</DcLink></div></article>{" "}
                   <article style={{ background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "14px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <img src={P("img/drawing.jpg")} alt="A student drawing at her desk in class" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>
-                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Class Registration"}</p>
-                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{registered ? "Your spring classes are booked" : regOpen ? "Spring 2027 is open" : "Spring 2027 is closed right now"}</p>
-                      <DcLink href={registered ? "/schedule?term=spring" : "/registration"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{registered ? "See spring schedule" : "Register for spring"}</DcLink></div></article>{" "}
+                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Help with class fees"}</p>
+                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Scholarships for the spring semester"}</p>
+                      <DcLink href={siteOf(this.shared).links.scholarship} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"Apply"}</DcLink></div></article>{" "}
                   <article style={{ background: "#ffffff", border: "1px solid #e3e5eb", borderRadius: "14px", overflow: "hidden", display: "flex", flexDirection: "column" }}>
                     <img src={P("img/balloons.jpg")} alt="Colorful balloons" style={{ aspectRatio: "16 / 9", display: "block", width: "100%", objectFit: "cover" }} />
                     <div style={{ flex: "1", display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "18px 20px 20px" }}>
-                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Events"}</p>
-                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Parent’s Night Out, tours and more"}</p>
-                      <DcLink href={"/events"} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"See events"}</DcLink></div></article></div></section></main></div></div></div>
+                      <p style={{ fontSize: "16px", fontWeight: "500" }}>{"Birthdays on campus"}</p>
+                      <p className="muted" style={{ marginTop: "4px", fontSize: "14px" }}>{"Party packages for your student’s class"}</p>
+                      <DcLink href={siteOf(this.shared).links.birthday} className="btn" style={{ marginTop: "16px", minHeight: "40px", padding: "0 16px", fontSize: "14px", textDecoration: "none" }}>{"See packages"}</DcLink></div></article></div></section></main></div></div></div>
       </div>
     );
   }

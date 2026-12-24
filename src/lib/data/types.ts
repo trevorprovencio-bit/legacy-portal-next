@@ -29,7 +29,9 @@ export type Family = { id: string; name: string; parents: Parent[]; address: str
 export type Invoice = { id: string; family: string; what: string; amt: number; due: string; paid?: string; reminded?: boolean };
 export type Charge = { id: string; group: 'fees' | 'classes'; label: string; long?: string; due?: string; ini?: string; who?: string; amt: number };
 export type CharterTeacher = { name: string; ini: string; role: string; email: string };
-export type StudentRecord = { name: string; grade: string; firstClass: string; lunchPref: string; usualLunch: Record<number, number>; charterTeacher: CharterTeacher };
+/** One subject on the Help page. `see` is a label and where it goes. */
+export type HelpGroup = { title: string; items: { id: string; ask: string; answer: string; see: [string, string] }[] };
+export type StudentRecord = { name: string; grade: string; firstClass: string; lunchPref: string; usualLunch: Record<number, number>; charterTeacher: CharterTeacher; /** The school that can be billed for classes. */ charterSchool: string };
 /** Everything about the family that is signed in. */
 export type FamilyAccount = {
   name: string; parents: (Parent & { role: string })[]; address: string; contacts: string[]; alsoPicksUp: string[]; passwordChanged: string;
@@ -132,4 +134,5 @@ export type CoopData = {
   howTos: HowTo[];
   sampleJoin: JoinForm;
   applicants: Applicant[];
+  help: HelpGroup[];
 };

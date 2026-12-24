@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import MobileMore from '@/components/boards/MobileMore';
-
-export const metadata: Metadata = { title: "More" };
+// The phone screens used to have their own addresses. Every page now works on a phone, so old links go there.
+import Moved from '@/components/shell/Moved';
 
 export default function Page() {
-  return <MobileMore />;
+  return <Moved to="/more" />;
 }

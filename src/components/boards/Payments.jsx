@@ -6,6 +6,7 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { coop } from '@/lib/data';
 import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
+import Explain from '@/components/Explain';
 import { SavedCheck } from '@/components/Saved';
 import { bill, money } from '@/lib/family-bill';
 import { docHref } from '@/lib/documents';
@@ -72,6 +73,7 @@ export default class Payments extends Component {
                               <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{T(f?.due)}</p></div>
                             <p>{T(f?.amt)}</p></div></React.Fragment>
                       ))}{" "}
+                      {b.fees > 0 ? <Explain ask="Why do I have these fees?" topic="make-up-fees" className="pb-3"><p>{"Each one covers a volunteer shift your family missed or was late for. If one looks wrong, message the coordinators before you pay it."}</p></Explain> : null}
                       {L(extras).map((x, i) => (
                         <div className="line" key={i}>
                           <p style={{ fontWeight: "600" }}>{x.what}</p>
@@ -90,7 +92,7 @@ export default class Payments extends Component {
                       <SavedCheck id="autopay" style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
                   <section aria-label="Charter funds" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Charter funds"}</h2>{" "}
-                    <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"Have your charter school billed for spring classes when you register."}</p>{" "}
+                    <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"When you register for spring, choose which classes your charter school pays for."}</p>{" "}
                     <DcLink href={"/registration"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{"Go to spring registration"}</DcLink></section>{" "}
                   <section aria-label="History" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"History"}</h2>{" "}

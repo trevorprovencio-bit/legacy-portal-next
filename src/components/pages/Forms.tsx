@@ -6,7 +6,7 @@ import withQuery from '@/components/WithQuery';
 import { Button, ButtonLink, Card } from '@/components/ui';
 import { coop } from '@/lib/data';
 import { TODAY, YEAR, dayText } from '@/lib/co-op-dates';
-import type { Shared } from '@/lib/shared';
+import { keepDraft, type Shared } from '@/lib/shared';
 import { share } from '@/lib/store';
 import { kidsOf } from '@/lib/timetable';
 import Shell, { FIELD } from './Shell';
@@ -15,13 +15,14 @@ const LABEL = 'block text-[13px] text-ink-muted';
 const { birthdayPackages: PACKAGES, scholarshipHelp: HELP } = coop;
 
 function Forms({ query }: { query: Record<string, string> }) {
-  const birthday = query.form !== 'scholarship', kids = kidsOf(useShared());
+  const birthday = query.form !== 'scholarship', d = useShared(), kids = kidsOf(d);
   const [sent, setSent] = useState('');
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k) ?? '').trim();
     const about = birthday ? [v('kid'), v('package'), dayText(v('date')), v('guests') + ' guests'].join(' · ') : [v('kid'), v('help')].join(' · ');
     share((d: Shared) => ({ forms: [...(d.forms ?? []), { form: birthday ? 'Birthday package' : 'Scholarship application', about }] }));
+    if (!birthday) share(keepDraft('scholarship', ''));
     setSent(about); window.scrollTo(0, 0);
   };
   return (
@@ -45,7 +46,7 @@ function Forms({ query }: { query: Record<string, string> }) {
               <label className={LABEL}>Allergies or requests (optional)<input name="note" className={FIELD} /></label>
             </> : <>
               <label className={LABEL}>Help you need<select name="help" className={FIELD}>{HELP.map((h) => <option key={h}>{h}</option>)}</select></label>
-              <label className={LABEL}>Tell us about your situation<textarea name="why" required rows={5} className={FIELD + ' py-3'} /></label>
+              <label className={LABEL}>Tell us about your situation<textarea name="why" required data-need="Tell us a little about why." rows={5} value={d.drafts?.scholarship ?? ''} onChange={(e) => share(keepDraft('scholarship', e.target.value))} className={FIELD + ' py-3'} /></label>
             </>}
             <Button type="submit" variant="primary" size="lg">{birthday ? 'Send request' : 'Send application'}</Button>
           </form>

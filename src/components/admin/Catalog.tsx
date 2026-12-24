@@ -13,10 +13,10 @@ import { Chips, Field, Title, type Flash } from './ui';
 const BLOCKS = [[1], [2], [3], [4], [5], [1, 2]];
 type Draft = Omit<SpringClass, 'id' | 'spots' | 'price'> & { id: string | null; spots: string; price: string };
 
-export default function Catalog({ flash }: { flash: Flash }) {
+export default function Catalog({ flash, find: start = '', day: startDay = 1 }: { flash: Flash; find?: string; day?: number }) {
   const d = useShared();
-  const [day, setDay] = useState(1);
-  const [q, setQ] = useState('');
+  const [day, setDay] = useState(startDay);
+  const [q, setQ] = useState(start);
   const [draft, setDraft] = useState<Draft | null>(null);
   const list = catalogOf(d), find = q.trim().toLowerCase();
   const shown = list.filter((x) => (find ? (x.name + ' ' + x.teacher).toLowerCase().includes(find) : x.day === day)).sort((a, b) => a.day - b.day || a.periods[0] - b.periods[0]);

@@ -8,6 +8,7 @@ import { coop } from '@/lib/data';
 import { CLASS_DATA, shortTeacher } from '@/lib/class-data';
 import { classPath } from '@/lib/routes';
 import { pickedClasses, regOf } from '@/lib/spring-catalog';
+import { keepDraft } from '@/lib/shared';
 import withQuery from '@/components/WithQuery';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -33,7 +34,7 @@ class Component extends DCLogic {
 constructor(p) {
 super(p);
 const to = PEOPLE.find(x => x.name === p.query.to);
-this.state = { sel: (to || THREADS[0]).name, draft: '', shown: 0, typing: false, q: '', picking: false, open: !!to };
+this.state = { sel: (to || THREADS[0]).name, shown: 0, typing: false, q: '', picking: false, open: !!to };
 }
 componentDidMount() { super.componentDidMount(); this.share({ readMessages: true }); this.start(); }
 // The saved data has loaded by now, so this knows who is signed in and who they can write to.
@@ -42,7 +43,7 @@ componentWillUnmount() { super.componentWillUnmount(); clearTimeout(this.timer);
 play(sel) {
 clearTimeout(this.timer);
 const total = peopleFor(this.shared).find(p => p.name === sel).msgs.length, quick = played.has(sel) || !total;
-this.setState({ sel, shown: quick ? total : 0, typing: !quick, draft: sel === this.state.sel ? this.state.draft : '', picking: false });
+this.setState({ sel, shown: quick ? total : 0, typing: !quick, picking: false });
 if (quick) return;
 played.add(sel);
 const step = (n) => { this.timer = setTimeout(() => { this.setState({ shown: n, typing: n < total }); if (n < total) step(n + 1); }, n === 1 ? 900 : 1300); };
@@ -53,27 +54,30 @@ const s = this.state, sent = this.shared.sentMessages || {}, mine = (p) => (sent
 const everyone = peopleFor(this.shared), cur = everyone.find(p => p.name === s.sel) || everyone[0];
 const all = (p) => p.msgs.concat(mine(p));
 const q = s.q.trim().toLowerCase();
-const listed = everyone.filter(p => p.msgs.length || sent[p.name] || p === cur).filter(p => !q || (p.name + ' ' + p.about + ' ' + all(p).map(m => m[1]).join(' ')).toLowerCase().includes(q));
+const listed = everyone.filter(p => p.msgs.length || sent[p.name] || (this.shared.drafts || {})['to-' + p.name] || p === cur).filter(p => !q || (p.name + ' ' + p.about + ' ' + all(p).map(m => m[1]).join(' ')).toLowerCase().includes(q));
+// What's typed is kept for each person until it's sent.
+const drafts = this.shared.drafts || {}, draftOf = (p) => drafts['to-' + p.name] || '', draft = draftOf(cur);
 const nx = cur.msgs[s.shown], me = nx && nx[0] === 'me';
 const send = () => {
-const v = s.draft.trim();
+const v = draft.trim();
 if (!v) return;
 clearTimeout(this.timer);
-this.setState({ draft: '', shown: cur.msgs.length, typing: false });
+this.setState({ shown: cur.msgs.length, typing: false });
+this.share(keepDraft('to-' + cur.name, ''));
 this.share(d => ({ sentMessages: { ...d.sentMessages, [cur.name]: ((d.sentMessages || {})[cur.name] || []).concat(v) } }));
 };
 return {
 open: s.open, back: () => this.setState({ open: false }),
-threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, preview: m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => { this.setState({ open: true }); this.play(p.name); } }; }),
+threads: listed.map(p => { const m = all(p), on = p === cur; return { ...p, preview: draftOf(p) && !on ? 'Draft: ' + draftOf(p) : m.length ? m[m.length - 1][1] : 'New conversation', when: sent[p.name] ? 'Now' : p.when, cur: on ? 'true' : 'false', bg: on ? '#f5f6fe' : '#ffffff', avatarBg: on ? '#e4e7fc' : '#f1f3f6', pick: () => { this.setState({ open: true }); this.play(p.name); } }; }),
 noThreads: listed.length === 0, q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
 cur, empty: all(cur).length === 0,
 typing: !!(s.typing && nx), typeAlign: me ? 'flex-end' : 'flex-start', typeRadius: me ? '16px 16px 4px 16px' : '16px 16px 16px 4px', typeBg: me ? '#dfe3fb' : '#eceef2',
 msgs: cur.msgs.slice(0, s.shown).concat(mine(cur)).map(([who, text]) => who === 'me'
   ? { text, align: 'flex-end', bg: '#5266eb', color: '#ffffff', radius: '16px 16px 4px 16px' }
   : { text, align: 'flex-start', bg: '#f1f3f6', color: '#171a33', radius: '16px 16px 16px 4px' }),
-draft: s.draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) { this.setState({ open: true }); this.play(e.target.value); }; },
+draft, picking: s.picking, people: everyone.map(p => ({ name: p.name, label: p.name + ' · ' + p.about })), pickPerson: (e) => { if (e.target.value) { this.setState({ open: true }); this.play(e.target.value); }; },
 newMsg: () => this.setState({ picking: !s.picking }),
-onDraft: (e) => this.setState({ draft: e.target.value }),
+onDraft: (e) => this.share(keepDraft('to-' + cur.name, e.target.value)),
 onKey: (e) => { if (e.key === 'Enter') send(); },
 send
 };
@@ -139,7 +143,7 @@ class Messages extends Component {
                         <span className="dot" style={{ animationDelay: ".3s" }}></span></div></>) : null}</div>{" "}
                   <div style={{ padding: "16px 20px", borderTop: "1px solid #eef0f3", display: "flex", gap: "12px", alignItems: "center" }}>
                     <input aria-label="Reply" placeholder="Write a message…" value={T(draft)} onChange={onDraft} onKeyDown={onKey} style={{ flex: "1", minWidth: "0", minHeight: "48px", padding: "0 16px", borderRadius: "12px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }} />{" "}
-                    <button className="btn btn-primary" onClick={send} style={{ minHeight: "48px" }}>{"Send"}</button></div></div></div></main></div></div></div>
+                    <button className="btn btn-primary" onClick={send} disabled={!draft.trim()} style={{ minHeight: "48px" }}>{"Send"}</button></div>{draft.trim() ? <p className="muted" style={{ padding: "0 20px 14px", fontSize: "13px" }}>{"Not sent yet. We'll keep this draft for you."}</p> : null}</div></div></main></div></div></div>
       </div>
     );
   }

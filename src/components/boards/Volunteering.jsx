@@ -4,11 +4,15 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { dayText } from '@/lib/co-op-dates';
+import withQuery from '@/components/WithQuery';
+import Explain from '@/components/Explain';
+import { pickedClasses } from '@/lib/spring-catalog';
+import { DAYS, fallClasses, kidsOf } from '@/lib/timetable';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
 import { bill } from '@/lib/family-bill';
 import { calFor } from '@/lib/shift-calendar';
-import { parentNames } from '@/lib/who';
+import { listNames, parentNames } from '@/lib/who';
 import { GOAL, SWAP, clashWith, hoursNote, hoursOf, fallShifts, isoOf, myShifts, openShifts, signUp, toggleOffer, undoSignUp, undoSwap } from '@/lib/shifts';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from './TopBar';
@@ -18,7 +22,7 @@ import { DayButton, DayList, shownDay } from '@/components/PhoneCalendar';
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: 'all', ask: null, cal: {}, showAll: false, booked: null, clash: null };
+this.state = { calMenu: null, calMonth: null, pickEv: null, day: null, term: 'spring', filter: null, show: ['mine', 'swaps', 'calendar'].includes(p.query.show) ? p.query.show : 'find', ask: null, cal: {}, showAll: false, booked: null, clash: null };
 }
 renderVals() {
 const s = this.state;
@@ -29,7 +33,11 @@ const [parentA, parentB] = parentNames(d); // parentB is empty when one parent j
 const mine = isFall ? fallShifts(d) : myShifts(d);
 const sum = (who) => mine.filter(m => !who || m.who === who).reduce((a, m) => a + m.hrs, 0);
 const total = sum();
-const match = (o) => s.filter === 'all' || (s.filter === 'mw' && (o.dow === 'Mon' || o.dow === 'Wed')) || (s.filter === 'tt' && (o.dow === 'Tue' || o.dow === 'Thu')) || (s.filter === 'short' && o.hrs < 2) || (s.filter === 'am' && o.am) || (s.filter === 'pm' && !o.am);
+// The days someone in the family already has class. Shifts on those days come first, because the family is on campus anyway.
+const classDays = [...new Set(kidsOf(d).flatMap(k => fallClasses(k.name)).concat(pickedClasses(d)).map(c => c.day))].sort().map(i => DAYS[i].slice(0, 3));
+const here = (o) => classDays.includes(o.dow) && parentNames(d).some(who => !clashWith(mine, o, who)), hasHere = classDays.length < 4 && pool.some(here);
+const filter = s.filter ?? (hasHere ? 'here' : 'all'), show = isFall && s.show !== 'calendar' ? 'mine' : s.show;
+const match = (o) => filter === 'all' || (filter === 'here' && here(o)) || (s.filter === 'mw' && (o.dow === 'Mon' || o.dow === 'Wed')) || (s.filter === 'tt' && (o.dow === 'Tue' || o.dow === 'Thu')) || (s.filter === 'short' && o.hrs < 2) || (s.filter === 'am' && o.am) || (s.filter === 'pm' && !o.am);
 const list = pool.filter(match);
 const shown = s.showAll ? list : list.slice(0, 5);
 // A picked shift is on the family calendar right away. Say so, and turn the month below to it.
@@ -41,7 +49,7 @@ const ck = s.clash && pool.find(o => o.id === s.clash.id), ckWith = ck && clashW
 const other = ck && (s.clash.who === parentA ? parentB : parentA);
 const warn = ckWith ? { id: ck.id, at: s.clash.at, text: s.clash.who + ' already has ' + ckWith.role + ' that day, ' + ckWith.when.split(' · ')[1] + '.', other: clashWith(mine, ck, other) ? null : other, useOther: () => add(ck, other), anyway: () => add(ck, s.clash.who), who: s.clash.who, cancel: () => this.setState({ clash: null, ask: null }) } : null;
 const note = isFall ? { done: true, text: 'All ' + GOAL + ' hours are done for fall.' } : hoursNote(hoursOf(mine));
-const chips = [['all', 'All'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
+const chips = [...(hasHere ? [['here', 'Your class days']] : []), ['all', 'All days'], ['mw', 'Mon / Wed'], ['tt', 'Tue / Thu'], ['short', 'Under 2 hrs'], ['am', 'Mornings'], ['pm', 'Afternoons']];
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
 const mi = s.calMonth == null ? (mine.length ? 0 : 2) : Math.max(0, Math.min(3, s.calMonth));
 const [cy, cm] = months[mi];
@@ -61,6 +69,8 @@ const takeSwap = (who) => { this.share({ took: true, tookBy: who }); this.setSta
 const pe = evs.find(e => e.key === s.pickEv);
 const day = shownDay(s.day, cy, cm, '', evs.map(e => e.iso));
 return {
+show, views: (isFall ? [['mine', 'Your shifts'], ['calendar', 'Calendar']] : [['find', 'Find a shift'], ['mine', 'Your shifts'], ['swaps', 'Swaps'], ['calendar', 'Calendar']]).map(([value, label]) => ({ value, label })), setShow: (show) => this.setState({ show, booked: null, ask: null, clash: null }),
+hereNote: filter === 'here' ? 'These are on ' + listNames(classDays.map(x => DAYS.find(y => y.startsWith(x)) + 's')) + ', when your kids are already on campus.' : '', others: filter === 'here' ? pool.length - list.length : 0, showOthers: () => this.setState({ filter: 'all', showAll: false }),
 monthLabel: MN[cm] + ' ' + cy, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], cells, day, dayTitle: new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
 dayItems: evs.filter(e => e.iso === day).sort((x, y) => y.mine - x.mine).map(e => ({ label: e.role, sub: (e.mine ? e.who + ' · ' : 'Open · ') + e.time, dot: e.mine ? '#5266eb' : '#c28a1f', on: s.pickEv === e.key, pick: () => this.setState({ pickEv: e.key, calMonth: mi }) })),
 prevMonth: () => this.setState({ calMonth: Math.max(0, mi - 1), day: null, pickEv: null }), nextMonth: () => this.setState({ calMonth: Math.min(3, mi + 1), day: null, pickEv: null }),
@@ -74,12 +84,12 @@ parentA, parentB, isNew: !!d.isNew, parentAHrs: fmt(sum(parentA)) + ' hrs', pare
 mine: mine.map(m => ({ ...m, clash: isFall ? null : clashWith(mine, { ...m, time: m.when.split(' · ')[1] }, m.who), undo: isFall || !(m.src || m.id === 'sw') ? null : () => undo({ src: m.src, role: m.role, date: m.when.split(' · ')[0] + ', ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day }), onCal: '/calendar?on=' + isoOf(m.mon, m.day), canEdit: !isFall, done: isFall,
   ...(() => { const c = calFor(m.role, isoOf(m.mon, m.day), m.when.split('·')[1]); const open = s.calMenu === m.id; return { calLabel: s.cal[m.id] ? 'Added' : 'Phone calendar', calOpen: open ? 'true' : 'false', calMenu: open, gcal: c.google, calToggle: () => this.setState({ calMenu: open ? null : m.id }), calDone: () => this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }), calIcs: () => { c.ics(); this.setState({ calMenu: null, cal: { ...s.cal, [m.id]: true } }); } }; })(),
   swapLabel: offered[m.id] ? 'Offered' : 'Offer to swap', swap: () => this.share(x => toggleOffer(x, m.id)) })),
-chips: chips.map(([k, label]) => ({ label, on: s.filter === k ? 'true' : 'false', bg: s.filter === k ? '#171a33' : '#ffffff', line: s.filter === k ? '#171a33' : '#d5d9e0', color: s.filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
+chips: chips.map(([k, label]) => ({ label, on: filter === k ? 'true' : 'false', bg: filter === k ? '#171a33' : '#ffffff', line: filter === k ? '#171a33' : '#d5d9e0', color: filter === k ? '#ffffff' : '#171a33', pick: () => this.setState({ filter: k, ask: null }) })),
 open: shown.map(o => ({ role: o.role, when: o.date + ' · ' + o.time, len: fmt(o.hrs) + (o.hrs === 1 ? ' hr' : ' hrs'),
   warn: warn && warn.at === 'list' && warn.id === o.id ? warn : null, asking: s.ask === o.id && !(warn && warn.id === o.id && warn.at === 'list'), idle: s.ask !== o.id,
   ask: () => this.setState({ ask: o.id, clash: null }), cancel: () => this.setState({ ask: null }),
   forDaniel: () => choose(o, parentA, 'list'), forRachel: () => choose(o, parentB, 'list') })),
-openCount: list.length + ' open this spring',
+openCount: pool.length + ' open this spring',
 empty: list.length === 0, hasMore: !s.showAll && list.length > 5, more: () => this.setState({ showAll: true }),
 swapOpen: !d.took, swapTaken: !!d.took, askSwap: !!s.askSwap, swapNames: parentNames(d), takeSwap: () => { if (parentNames(d).length > 1) this.setState({ askSwap: true }); else takeSwap(parentNames(d)[0]); }, swapBy: takeSwap, notSwap: () => this.setState({ askSwap: false }), tookBy: d.tookBy,
 myOffers: myShifts(d).filter(m => offered[m.id]).map(m => ({ title: m.role + ' · ' + m.mon[0] + m.mon.slice(1).toLowerCase() + ' ' + m.day, sub: m.when + ' · ' + m.who, back: () => this.share(x => toggleOffer(x, m.id)) })),
@@ -100,12 +110,12 @@ function Clash({ w }) {
   );
 }
 
-export default class Volunteering extends Component {
+class Volunteering extends Component {
   // The button that was pressed is gone, so keyboard users continue from the confirmation.
   focusBooked = (el) => { if (el) el.focus({ preventScroll: true }); };
   render() {
     const vals = this.renderVals() || {};
-    const { askSwap, swapNames, swapBy, notSwap, tookBy, terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn } = vals;
+    const { askSwap, swapNames, swapBy, notSwap, tookBy, terms, total, totalWord, donePct, upPct, parentA, parentB, isNew, parentAHrs, parentBHrs, monthLabel, prevMonth, nextMonth, dow, cells, day, dayTitle, dayItems, hasPicked, picked, closePick, mine, openCount, chips, open, empty, hasMore, more, swapOpen, takeSwap, swapTaken, myOffers, feeCount, booked, note, calWarn, show, views, setShow, hereNote, others, showOthers } = vals;
     return (
       <div className="b-Volunteering" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -119,7 +129,7 @@ export default class Volunteering extends Component {
                   <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Volunteering"}</h1>
                   <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{"The hours your family helps out each semester, and the shifts that count toward them."}</p></div>{" "}
                 {isNew ? null : <SegmentedToggle label="Semester" value={(L(terms).find((tm) => tm.on === "true") || {}).label} onChange={(v) => terms.find((tm) => tm.label === v).pick()} options={L(terms).map((tm) => ({ value: tm.label, label: tm.label }))} />}</div>{" "}
-              <section aria-label="Hours" className="card" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
+              <section aria-label="Hours" className="card vol-hours" style={{ marginTop: "32px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", padding: "32px" }}>
                 <div style={{ flex: "2 1 420px" }}>
                   <p style={{ fontSize: "15px", color: "#374151" }}>
                     <span style={{ fontSize: "40px", fontWeight: "500", letterSpacing: "-0.02em", color: "#171a33" }}>{T(total)}</span>{" of " + GOAL + " hours "}{T(totalWord)}</p>{" "}
@@ -127,25 +137,70 @@ export default class Volunteering extends Component {
                   <div aria-hidden="true" style={{ marginTop: "16px", height: "10px", borderRadius: "999px", background: "#eceef2", overflow: "hidden", display: "flex" }}>
                     <div style={{ width: `${T(donePct)}`, background: "#5266eb" }}></div>
                     <div style={{ width: `${T(upPct)}`, background: "#b9c1f6" }}></div></div>{" "}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px", marginTop: "12px", fontSize: "13px", color: "#4d5564" }}>
+                  <div className="vol-legend" style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px", marginTop: "12px", fontSize: "13px", color: "#4d5564" }}>
                     {donePct === "0%" ? null : <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#5266eb" }}></span>{"Completed"}</span>}{" "}
                     {upPct === "0%" ? null : <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: "#b9c1f6" }}></span>{"Signed up"}</span>}{" "}
                     <span>{"12 hours for one track (Mon/Wed or Tue/Thu), 18 for both"}</span></div></div>{" "}
-                <div style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
+                <div className="vol-parents" style={{ flex: "1 1 220px", display: "flex", gap: "32px" }}>
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{parentA}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentAHrs)}</p></div>{" "}
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{parentB}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentBHrs)}</p></div></div></section>{" "}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start", marginTop: "24px" }}>
-                <div style={{ flex: "2 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-                  <section aria-label="Your shifts" className="card">
+              <div className="views" style={{ marginTop: "28px" }}><SegmentedToggle label="Show" value={show} onChange={setShow} options={views} /></div>{" "}
+              <div style={{ marginTop: "16px" }}>
+                {show === "find" ? <section aria-label="Open shifts" className="card">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px" }}>
+                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Open shifts"}</h2>{" "}
+                      <span className="muted" style={{ fontSize: "14px" }}>{T(openCount)}</span></div>{" "}
+                    <div className="chips-row" style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "16px 0" }}>
+                      {L(chips).map((c, $index) => (
+                        <React.Fragment key={$index}>
+                          <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
+                      ))}</div>{" "}
+                    <div role="status">
+                      {booked ? <div key={booked.text} tabIndex={-1} ref={this.focusBooked} style={{ outline: "none", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
+                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{booked.who ? " " + booked.who + " is signed up." : null}</span>
+                        {booked.href ? <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                          <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink>
+                          <button className="btn" onClick={booked.undo}>{"Undo"}</button></span> : null}</div> : null}</div>
+                    {hereNote ? <p className="muted" style={{ marginBottom: "8px", fontSize: "14px" }}>{hereNote}</p> : null}
+                    {L(open).map((o, $index) => (
+                      <React.Fragment key={$index}>
+                        <div className="row">
+                          <div style={{ flex: "1 1 260px" }}>
+                            <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(o?.role)}</p>
+                            <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(o?.when)}</p></div>{" "}
+                          <span style={{ height: "28px", padding: "0 12px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "#f1f3f6", fontSize: "13px", color: "#374151" }}>{T(o?.len)}</span>{" "}
+                          {o?.asking ? (<>
+                            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+                              <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
+                              <button autoFocus className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
+                              {parentB ? <button className="btn btn-primary" onClick={o?.forRachel}>{parentB}</button> : null}
+                              <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
+                          {o?.warn ? <Clash w={o.warn} /> : null}{" "}
+                          {o?.idle ? (<>
+                            <button className="btn btn-primary" onClick={o?.ask}>{"Sign up"}</button></>) : null}</div></React.Fragment>
+                    ))}{" "}
+                    {empty ? (<>
+                      <p className="muted" style={{ padding: "24px 0", fontSize: "15px" }}>{others ? "Nothing left on those days." : "No open shifts match. Try another filter."}</p></>) : null}{" "}
+                    {hasMore ? (<>
+                      <button className="btn" onClick={more} style={{ width: "100%", marginTop: "12px" }}>{"Show more"}</button></>) : null}
+                    {others && !hasMore ? <button className="btn" onClick={showOthers} style={{ width: "100%", marginTop: "12px" }}>{"Show " + others + (others === 1 ? " shift" : " shifts") + " on other days"}</button> : null}</section> : null}
+                {show !== "find" && booked ? <div style={{ marginBottom: "4px" }}><div role="status">
+                      {booked ? <div key={booked.text} tabIndex={-1} ref={this.focusBooked} style={{ outline: "none", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
+                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{booked.who ? " " + booked.who + " is signed up." : null}</span>
+                        {booked.href ? <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                          <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink>
+                          <button className="btn" onClick={booked.undo}>{"Undo"}</button></span> : null}</div> : null}</div></div> : null}
+                {show === "mine" ? <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
+                  <div style={{ flex: "2 1 560px", minWidth: "0" }}><section aria-label="Your shifts" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Your shifts"}</h2>{" "}
                     <div style={{ marginTop: "12px" }}>
-                      {mine.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"None yet. Pick your first one below, and it goes on your calendar."}</p>}
+                      {mine.length ? null : <p className="muted" style={{ fontSize: "15px" }}>{"None yet. Pick your first one under Find a shift, and it goes on your calendar."}</p>}
                       {L(mine).map((s, $index) => (
                         <React.Fragment key={$index}>
                           <div className="row">
@@ -170,45 +225,16 @@ export default class Volunteering extends Component {
                               <button className="btn" onClick={s?.swap} aria-label={s.swapLabel + ", " + s.role + ", " + s.mon + " " + s.day}>{T(s?.swapLabel)}</button></>) : null}{" "}
                             {s?.done ? (<>
                               <span style={{ height: "28px", padding: "0 12px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "#e7f6ec", fontSize: "13px", color: "#1d6b3a" }}>{"Completed"}</span></>) : null}</div></React.Fragment>
-                      ))}</div></section>{" "}
-                  <section aria-label="Open shifts" className="card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px" }}>
-                      <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Open shifts"}</h2>{" "}
-                      <span className="muted" style={{ fontSize: "14px" }}>{T(openCount)}</span></div>{" "}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "16px 0" }}>
-                      {L(chips).map((c, $index) => (
-                        <React.Fragment key={$index}>
-                          <button className="chip" onClick={c?.pick} aria-pressed={A(c?.on)} style={{ background: `${T(c?.bg)}`, borderColor: `${T(c?.line)}`, color: `${T(c?.color)}` }}>{T(c?.label)}</button></React.Fragment>
-                      ))}</div>{" "}
-                    <div role="status">
-                      {booked ? <div key={booked.text} tabIndex={-1} ref={this.focusBooked} style={{ outline: "none", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", marginBottom: "12px", padding: "14px 16px", borderRadius: "12px", background: "#e7f6ec", color: "#14532d", fontSize: "15px" }}>
-                        <span><b style={{ fontWeight: "600" }}>{booked.text}</b>{booked.who ? " " + booked.who + " is signed up." : null}</span>
-                        {booked.href ? <span style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                          <DcLink href={booked.href} className="link">{"See it on the calendar"}</DcLink>
-                          <button className="btn" onClick={booked.undo}>{"Undo"}</button></span> : null}</div> : null}</div>
-                    {L(open).map((o, $index) => (
-                      <React.Fragment key={$index}>
-                        <div className="row">
-                          <div style={{ flex: "1 1 260px" }}>
-                            <p style={{ fontSize: "16px", fontWeight: "600" }}>{T(o?.role)}</p>
-                            <p className="muted" style={{ marginTop: "3px", fontSize: "14px" }}>{T(o?.when)}</p></div>{" "}
-                          <span style={{ height: "28px", padding: "0 12px", display: "inline-flex", alignItems: "center", borderRadius: "999px", background: "#f1f3f6", fontSize: "13px", color: "#374151" }}>{T(o?.len)}</span>{" "}
-                          {o?.asking ? (<>
-                            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
-                              <span className="muted" style={{ fontSize: "14px" }}>{"Who's going?"}</span>
-                              <button autoFocus className="btn btn-primary" onClick={o?.forDaniel}>{parentA}</button>
-                              {parentB ? <button className="btn btn-primary" onClick={o?.forRachel}>{parentB}</button> : null}
-                              <button className="btn" onClick={o?.cancel} aria-label="Cancel"><Icon d={ICONS.close} size={18} /></button></span></>) : null}{" "}
-                          {o?.warn ? <Clash w={o.warn} /> : null}{" "}
-                          {o?.idle ? (<>
-                            <button className="btn btn-primary" onClick={o?.ask}>{"Sign up"}</button></>) : null}</div></React.Fragment>
-                    ))}{" "}
-                    {empty ? (<>
-                      <p className="muted" style={{ padding: "24px 0", fontSize: "15px" }}>{"No open shifts match. Try another filter."}</p></>) : null}{" "}
-                    {hasMore ? (<>
-                      <button className="btn" onClick={more} style={{ width: "100%", marginTop: "12px" }}>{"Show more"}</button></>) : null}</section></div>{" "}
-                <div style={{ flex: "1 1 300px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-                  <section aria-label="Swap board" className="card">
+                      ))}</div></section></div>
+                  <div style={{ flex: "1 1 280px", minWidth: "0" }}><section aria-label="Reminders" className="card">
+                    <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Reminders"}</h2>{" "}
+                    <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", marginTop: "8px", fontSize: "15px" }}>{"Email 3 days before"}
+                      <SavedCheck id="email3" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
+                    <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", borderTop: "1px solid #eef0f3", fontSize: "15px" }}>{"Text the day before"}
+                      <SavedCheck id="text1" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>
+                    <Explain ask="What if I'm late or miss a shift?" topic="missed-shift" className="mt-4"><p>{"Sign in at the coordinator desk to get credit. If you're 15 or more minutes late, you make up one equal shift. If you miss it, you make it up and add one more."}</p></Explain>
+                    {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account" : " make-up fees on your account"}</DcLink> : null}</section></div></div> : null}
+                {show === "swaps" ? <div style={{ maxWidth: "640px" }}><section aria-label="Swap board" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Swap board"}</h2>{" "}
                     <p className="muted" style={{ marginTop: "8px", fontSize: "14px", lineHeight: "1.5" }}>{"Pick up a shift another parent can't make. Coordinators are notified for you."}</p>{" "}
                     <div style={{ marginTop: "16px", padding: "16px", borderRadius: "12px", background: "#f3f4f7" }}>
@@ -225,21 +251,8 @@ export default class Volunteering extends Component {
                         <p className="muted" style={{ marginTop: "2px", fontSize: "13px" }}>{o.sub}</p>{" "}
                         <p style={{ marginTop: "8px", fontSize: "13px" }}>{"Offered by you. It stays yours until another parent takes it."}</p>{" "}
                         <button className="btn" onClick={o.back} style={{ marginTop: "12px", width: "100%" }}>{"Take it back"}</button></div>
-                    ))}</section>{" "}
-                  <section aria-label="Reminders" className="card">
-                    <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Reminders"}</h2>{" "}
-                    <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", marginTop: "8px", fontSize: "15px" }}>{"Email 3 days before"}
-                      <SavedCheck id="email3" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
-                    <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", borderTop: "1px solid #eef0f3", fontSize: "15px" }}>{"Text the day before"}
-                      <SavedCheck id="text1" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label></section>{" "}
-                  <section aria-label="Good to know" className="card" style={{ background: "#f7f7f9", borderColor: "#eceef2" }}>
-                    <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Good to know"}</h2>{" "}
-                    <ul style={{ margin: "12px 0 0", paddingLeft: "18px", fontSize: "14px", lineHeight: "1.7", color: "#374151" }}>
-                      <li>{"Sign in at the coordinator desk to get credit."}</li>{" "}
-                      <li>{"15+ min late: make up one equal shift."}</li>{" "}
-                      <li>{"Missed: make it up, plus one extra shift."}</li></ul>{" "}
-                    {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "12px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account" : " make-up fees on your account"}</DcLink> : null}</section></div></div>{" "}
-              <section aria-label="Shift calendar" className="card" style={{ marginTop: "24px" }}>
+                    ))}</section></div> : null}
+                {show === "calendar" ? <section aria-label="Shift calendar" className="card">
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
                   <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{T(monthLabel)}</h2>{" "}
                   <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
@@ -277,8 +290,9 @@ export default class Volunteering extends Component {
                         <span className="muted" style={{ fontSize: "14px" }}>{"Sign up:"}</span>
                         <button className="btn btn-primary" onClick={picked?.forA} style={{ minHeight: "38px" }}>{parentA}</button>
                         {parentB ? <button className="btn btn-primary" onClick={picked?.forB} style={{ minHeight: "38px" }}>{parentB}</button> : null}</span></>) : null}{" "}
-                    <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "38px" }}><Icon d={ICONS.close} size={18} /></button></div></>) : null}</section></main></div></div></div>
+                    <button className="btn" onClick={closePick} aria-label="Close" style={{ minHeight: "38px" }}><Icon d={ICONS.close} size={18} /></button></div></>) : null}</section> : null}</div></main></div></div></div>
       </div>
     );
   }
 }
+export default withQuery(Volunteering);

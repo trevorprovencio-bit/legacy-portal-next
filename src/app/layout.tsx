@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import './boards.css';
+import FormErrors from '@/components/shell/FormErrors';
 import Keys from '@/components/shell/Keys';
 import Notice from '@/components/shell/Notice';
 import ScreensMenu from '@/components/shell/ScreensMenu';
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Keys />
+        <FormErrors />
         {children}
         <Notice />
         <ScreensMenu />

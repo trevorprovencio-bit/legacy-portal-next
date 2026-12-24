@@ -9,7 +9,7 @@ import { DEMO_KEY, inDemo } from './demo';
 // The guided demo keeps its own copy, so it never touches what is saved here (see demo.ts).
 const KEY = inDemo ? DEMO_KEY : 'cedar-grove-demo';
 const box = () => (inDemo ? sessionStorage : localStorage);
-const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching'];
+const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching', 'assigned', 'joinDraft'];
 let data = {};
 let view = data;
 let loaded = false;

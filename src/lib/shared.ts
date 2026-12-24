@@ -1,4 +1,5 @@
 // The shape of what store.js keeps. Every field is optional: a missing one means "still the sample data".
+import type { JoinForm } from './data/types';
 import type { CoopDate } from './co-op-dates';
 import type { SpringClass, RegSetup, Registration } from './spring-catalog';
 import type { Family, Invoice } from './families';
@@ -32,6 +33,13 @@ export type Shared = {
   saved?: Record<string, unknown>;
   added?: { src: string; who: string }[];
   sentMessages?: Record<string, string[]>;
+  readMessages?: boolean;
+  /** Things typed but not sent yet, by where they were typed. */
+  drafts?: Record<string, string>;
+  /** The join form, kept as it is filled in. */
+  joinDraft?: { step: number; form: JoinForm };
+  /** Open volunteer shifts the office gave to a parent, by shift id. */
+  assigned?: Record<string, string>;
   /** Where a new family stands with the office. Missing when nobody has to approve them (see approval.ts). */
   approval?: Approval;
   /** What the office decided about the other families that joined, by id. */
@@ -45,6 +53,13 @@ export type Shared = {
 
 /** An id for something added in the portal. */
 export const newId = (kind: string) => kind + '-' + Date.now();
+
+/** Keeps something typed but not sent. Nothing typed clears it. */
+export const keepDraft = (id: string, text: string) => (d: Shared): Partial<Shared> => {
+  const drafts = { ...d.drafts };
+  if (text) drafts[id] = text; else delete drafts[id];
+  return { drafts };
+};
 
 /** Adds a line to the parent portal's notification bell. */
 export const notice = (d: Shared, n: Notice): Partial<Shared> => ({ notices: [n, ...(d.notices ?? [])].slice(0, 5), seenNotes: false });

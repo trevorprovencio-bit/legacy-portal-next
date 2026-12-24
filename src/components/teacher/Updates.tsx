@@ -6,7 +6,7 @@ import { Button, ButtonLink, Card, Icon, ICONS } from '@/components/ui';
 import { TODAY, shortDay } from '@/lib/co-op-dates';
 import { PHOTO_TYPES, accept, problemWith, putFile, removeFile } from '@/lib/file-store';
 import { classPath } from '@/lib/routes';
-import { newId, notice, type Shared } from '@/lib/shared';
+import { keepDraft, newId, notice, type Shared } from '@/lib/shared';
 import { share } from '@/lib/store';
 import { classNow, postsOf, savePosts, teacherNow, type Photo, type Post } from '@/lib/teaching';
 import StoredPhoto, { PostPhotos } from './StoredPhoto';
@@ -26,7 +26,13 @@ const BLANK: Draft = { title: '', body: '', photos: [] };
 
 function Board() {
   const d = useShared(), flash = useFlash(), cls = classNow(d), posts = postsOf(d, cls.name);
-  const [draft, setDraft] = useState<Draft>(BLANK);
+  // A new update is kept as it's typed. Photos and edits to a posted update last until the page closes.
+  const kept = 'update-' + cls.name, [own, setOwn] = useState<Draft>(BLANK);
+  const draft: Draft = own.id ? own : { ...own, title: d.drafts?.[kept + '-title'] ?? '', body: d.drafts?.[kept + '-body'] ?? '' };
+  const setDraft = (next: Draft) => {
+    setOwn(next);
+    if (!next.id) share((s: Shared) => keepDraft(kept + '-body', next.body)({ ...s, ...keepDraft(kept + '-title', next.title)(s) }));
+  };
   const [removing, setRemoving] = useState(''), [missing, setMissing] = useState('');
   const form = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
   const old = posts.find((p) => p.id === draft.id);
@@ -41,11 +47,11 @@ function Board() {
       const id = newId('photo') + '-' + i;
       try { await putFile(id, file); added.push({ id, name: file.name }); } catch { problem = file.name + ' couldn’t be saved in this browser.'; }
     }
-    setDraft((x) => ({ ...x, photos: [...x.photos, ...added] }));
+    setOwn((x) => ({ ...x, photos: [...x.photos, ...added] }));
     if (problem) flash(problem, true);
   };
   const dropPhoto = (p: Photo) => { if (!isOld(p)) removeFile(p.id); setDraft({ ...draft, photos: draft.photos.filter((x) => x.id !== p.id) }); };
-  const cancel = () => { draft.photos.filter((p) => !isOld(p)).forEach((p) => removeFile(p.id)); setDraft(BLANK); };
+  const cancel = () => { draft.photos.filter((p) => !isOld(p)).forEach((p) => removeFile(p.id)); setOwn(BLANK); };
 
   const post = (e: FormEvent) => {
     e.preventDefault();
@@ -59,14 +65,14 @@ function Board() {
       const fresh: Post = { id: newId('post'), date: TODAY, at: Date.now(), title, body, photos };
       return { ...savePosts(s, cls.name, [fresh, ...list]), ...notice(s, { title: teacherNow(s) + ' posted an update', sub: cls.name + ' · ' + title, href: classPath(cls.name) }) };
     });
-    setDraft(BLANK);
+    if (draft.id) setOwn(BLANK); else setDraft(BLANK);
     flash(draft.id ? 'Update saved' : 'Posted. Families can see it now');
   };
   const edit = (p: Post) => { cancel(); setDraft({ id: p.id, title: p.title, body: p.body, photos: p.photos ?? [] }); form.current?.scrollIntoView({ block: 'center' }); form.current?.querySelector('input')?.focus({ preventScroll: true }); };
   const remove = (p: Post) => {
     p.photos?.forEach((x) => removeFile(x.id));
     share((s: Shared) => savePosts(s, cls.name, postsOf(s, cls.name).filter((x) => x.id !== p.id)));
-    if (draft.id === p.id) setDraft(BLANK);
+    if (draft.id === p.id) setOwn(BLANK);
     setRemoving(''); flash('Update deleted');
   };
 
@@ -92,6 +98,7 @@ function Board() {
             <Button type="submit" variant="primary">{draft.id ? 'Save changes' : 'Post update'}</Button>
             <Button onClick={() => files.current?.click()} disabled={draft.photos.length >= MAX_PHOTOS}><Icon d={ICONS.plus} size={16} strokeWidth={2} />Add photos</Button>
             {draft.id && <Button variant="ghost" onClick={cancel}>Cancel</Button>}
+            {!draft.id && (draft.title || draft.body) && <span className="text-sm text-ink-muted">Not posted yet. Your draft is saved.</span>}
           </div>
         </form>
       </Card>

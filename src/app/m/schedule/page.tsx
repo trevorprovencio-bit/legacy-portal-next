@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import MobileSchedule from '@/components/boards/MobileSchedule';
-
-export const metadata: Metadata = { title: "Schedule" };
+// The phone screens used to have their own addresses. Every page now works on a phone, so old links go there.
+import Moved from '@/components/shell/Moved';
 
 export default function Page() {
-  return <MobileSchedule />;
+  return <Moved to="/schedule" />;
 }

@@ -16,10 +16,10 @@ import { Field, Title, type Flash } from './ui';
 
 const BLANK: Family = { id: '', name: '', parents: [{ name: '', email: '', phone: '' }], address: '', students: [{ name: '', grade: '1st grade' }], hours: 0, spring: false, note: '' };
 
-export default function FamilyRecords({ flash }: { flash: Flash }) {
+export default function FamilyRecords({ flash, find: start = '' }: { flash: Flash; find?: string }) {
   const d = useShared(), requests = requestsOf(d), families = familiesOf(d).filter((f) => !requests.some((r) => r.id === f.id));
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState(start);
+  const [open, setOpen] = useState<string | null>(() => (start && families.find((f) => f.name === start)?.id) || null);
   const [draft, setDraft] = useState<Family | null>(null);
   const waiting = (d.newKids ?? []).filter((k) => !k.approved), find = q.trim().toLowerCase();
   const shown = families.filter((f) => !find || [f.name, ...f.parents.flatMap((p) => [p.name, p.email]), ...f.students.map((s) => s.name)].join(' ').toLowerCase().includes(find));

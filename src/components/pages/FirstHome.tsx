@@ -2,7 +2,6 @@
 // Home for a family that just joined: what to do before the first day, then what the first day looks like.
 import DcLink from '@/components/DcLink';
 import { useShared } from '@/components/Saved';
-import PhoneTabs from '@/components/shell/PhoneTabs';
 import Sidebar from '@/components/shell/Sidebar';
 import TopBar from '@/components/boards/TopBar';
 import { ButtonLink, Card, Icon, ICONS } from '@/components/ui';
@@ -13,7 +12,7 @@ import { heldBack } from '@/lib/approval';
 import { inDemo } from '@/lib/demo';
 import { firstDays, firstSteps, type Step } from '@/lib/new-family';
 import { kidsOf } from '@/lib/timetable';
-import { initials, listNames, parentNames } from '@/lib/who';
+import { listNames, parentNames } from '@/lib/who';
 
 const H2 = 'm-0 text-[18px] font-medium';
 const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink no-underline';
@@ -35,9 +34,9 @@ function StepRow({ step, next }: { step: Step; next: boolean }) {
   );
 }
 
-export default function FirstHome({ phone = false }: { phone?: boolean }) {
+export default function FirstHome() {
   const d = useShared(), kids = kidsOf(d), names = listNames(kids.map((k) => k.name));
-  const steps = firstSteps(d, phone), needed = steps.filter((s) => !s.optional), count = needed.filter((s) => s.done).length, ready = count === needed.length;
+  const steps = firstSteps(d), needed = steps.filter((s) => !s.optional), count = needed.filter((s) => s.done).length, ready = count === needed.length;
   const next = needed.find((s) => !s.done && !s.wait)?.id, held = heldBack(d), first = firstDays(d), due = bill(d).due;
   const start = first.map((f) => f.date).sort()[0] ?? dateById(d, 'spring')?.date;
   const coming = coopDates(d).filter((x) => x.type === 'event' && x.date > TODAY && x.id !== 'spring').slice(0, 3);
@@ -77,7 +76,7 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
           {due > 0 && (
             <Card className="flex flex-wrap items-center gap-4 max-sm:p-5">
               <div className="min-w-0 flex-[1_1_200px]"><h2 className={H2}>{money(due)} due Jan 15</h2><p className="mt-1 mb-0 text-sm text-ink-muted">For what you’ve added since you joined</p></div>
-              <ButtonLink href={phone ? '/m/pay' : '/payments'}>See and pay</ButtonLink>
+              <ButtonLink href="/payments">See and pay</ButtonLink>
             </Card>
           )}
         </div>
@@ -96,23 +95,13 @@ export default function FirstHome({ phone = false }: { phone?: boolean }) {
           <Card className="max-sm:p-5">
             <h2 className={H2}>Questions?</h2>
             <p className="mt-2 mb-4 text-sm text-ink-muted">The office helps new families every day.</p>
-            <ButtonLink href="/messages">Message the office</ButtonLink>
+            <div className="flex flex-wrap gap-2"><ButtonLink href="/messages">Message the office</ButtonLink><ButtonLink href="/help" variant="ghost">See common answers</ButtonLink></div>
           </Card>
         </div>
       </div>
     </>
   );
 
-  if (phone) return (
-    <div className="flex min-h-screen flex-col bg-surface text-ink sm:min-h-[844px]">
-      <header className="flex h-16 items-center justify-between border-0 border-b border-solid border-line bg-panel px-5">
-        <span className="flex items-center gap-2.5 text-[15px] font-bold"><span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs text-white">CG</span>Cedar Grove Co-op</span>
-        <DcLink href="/m/more" aria-label={initials(d) + ', your account'} className="flex h-10 w-10 items-center justify-center rounded-full bg-hover text-sm font-semibold text-ink no-underline">{initials(d)}</DcLink>
-      </header>
-      <div className="px-5 pt-6 pb-8 [&_h1]:text-[28px]">{body}</div>
-      <PhoneTabs active="home" />
-    </div>
-  );
   return (
     <div className="flex min-h-screen flex-wrap items-stretch bg-surface">
       <Sidebar active="home" />

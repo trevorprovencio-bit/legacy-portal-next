@@ -8,7 +8,7 @@ import { Button, Card, Icon, ICONS } from '@/components/ui';
 import { BLANK_JOIN, BLANK_KID, BLANK_PERSON, SAMPLE_JOIN, toFamily, type JoinForm, type Person } from '@/lib/new-family';
 import { money } from '@/lib/family-bill';
 import { regSetup } from '@/lib/spring-catalog';
-import { join, loadStore } from '@/lib/store';
+import { join, loadStore, share } from '@/lib/store';
 import { GRADES } from '@/lib/timetable';
 import { FIELD } from './Shell';
 
@@ -24,8 +24,10 @@ function Field({ label, note, className = '', children }: { label: string; note?
   return <label className={LABEL + ' ' + className}>{label}{note && <span className="font-normal text-ink-muted"> {note}</span>}{children}</label>;
 }
 
+const PHONE = '(\\D*\\d){10,}\\D*';
+const NEED = { first: 'Enter a first name.', last: 'Enter a last name.', email: 'Enter an email address.', phone: 'Enter a phone number with 10 digits.' };
 function PersonFields({ value, set, who }: { value: Person; set: (p: Person) => void; who: '' | 'off' }) {
-  const on = (k: keyof Person) => ({ value: value[k], onChange: (e: { target: { value: string } }) => set({ ...value, [k]: e.target.value }), required: true, className: FIELD });
+  const on = (k: keyof Person) => ({ value: value[k], onChange: (e: { target: { value: string } }) => set({ ...value, [k]: e.target.value }), required: true, 'data-need': NEED[k], className: FIELD });
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap gap-x-4 gap-y-5">
@@ -33,14 +35,19 @@ function PersonFields({ value, set, who }: { value: Person; set: (p: Person) => 
         <Field label="Last name" className="flex-[1_1_180px]"><input {...on('last')} pattern=".*\S.*" autoComplete={who || 'family-name'} /></Field>
       </div>
       <Field label="Email"><input {...on('email')} type="email" autoComplete={who || 'email'} /></Field>
-      <Field label="Mobile phone" note="for shift reminders and pickup"><input {...on('phone')} type="tel" autoComplete={who || 'tel'} /></Field>
+      <Field label="Mobile phone" note="for shift reminders and pickup"><input {...on('phone')} type="tel" pattern={PHONE} autoComplete={who || 'tel'} /></Field>
     </div>
   );
 }
 
 export default function Join() {
   const router = useRouter(), setup = regSetup(useShared()), fee = setup.membership;
-  const [step, setStep] = useState(0), [form, setForm] = useState<JoinForm>(BLANK_JOIN), [error, setError] = useState('');
+  const { joinDraft } = useShared(), step = joinDraft?.step ?? 0, form = joinDraft?.form ?? BLANK_JOIN, [error, setError] = useState('');
+  // Kept as it's typed, so a closed tab or a reload loses nothing.
+  const setForm = (next: JoinForm) => share({ joinDraft: { step, form: next } });
+  const setStep = (n: number) => share({ joinDraft: { step: n, form } });
+  const joined = useRef(false);
+  useEffect(() => () => { if (joined.current) share({ joinDraft: undefined }); }, []);
   const heading = useRef<HTMLHeadingElement>(null), moved = useRef(false);
   useEffect(loadStore, []); // the fee and the approval setting are Admin's
   // On each new step, start at the top and let screen readers hear its title.
@@ -53,6 +60,7 @@ export default function Join() {
     const names = form.kids.map((k) => k.name.trim().toLowerCase());
     if (step === 1 && new Set(names).size < names.length) return setError('Two kids have the same first name. Add a middle initial so teachers can tell them apart.');
     if (step < 2) return go(step + 1);
+    joined.current = true;
     join(toFamily(form, setup.approval ? 'waiting' : undefined));
     router.push('/');
   };
@@ -83,8 +91,8 @@ export default function Join() {
               <Card key={i} className={'max-sm:p-5 ' + (i ? 'mt-4' : '')}>
                 {form.kids.length > 1 && <div className="mb-3 flex items-center justify-between"><h2 className="m-0 text-[18px] font-medium">{k.name.trim() || 'Child ' + (i + 1)}</h2><button type="button" aria-label={'Remove ' + (k.name.trim() || 'child ' + (i + 1))} className={TEXT_BUTTON} onClick={() => { setError(''); setForm({ ...form, kids: form.kids.filter((_, j) => j !== i) }); }}>Remove</button></div>}
                 <div className="flex flex-wrap gap-x-4 gap-y-5">
-                  <Field label="First name" className="flex-[1_1_180px]"><input value={k.name} onChange={(e) => kid(i, { name: e.target.value })} required pattern=".*\S.*" autoComplete="off" className={FIELD} /></Field>
-                  <Field label="Grade" className="flex-[1_1_180px]"><select value={k.grade} onChange={(e) => kid(i, { grade: e.target.value })} required className={FIELD}><option value="" disabled>Choose a grade</option>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></Field>
+                  <Field label="First name" className="flex-[1_1_180px]"><input value={k.name} onChange={(e) => kid(i, { name: e.target.value })} required data-need="Enter a first name." pattern=".*\S.*" autoComplete="off" className={FIELD} /></Field>
+                  <Field label="Grade" className="flex-[1_1_180px]"><select value={k.grade} onChange={(e) => kid(i, { grade: e.target.value })} required data-need="Choose a grade." className={FIELD}><option value="" disabled>Choose a grade</option>{GRADES.map((g) => <option key={g}>{g}</option>)}</select></Field>
                   <Field label="Allergies or medical notes" note="(optional)" className="flex-[1_1_100%]"><input value={k.notes} onChange={(e) => kid(i, { notes: e.target.value })} autoComplete="off" className={FIELD} /></Field>
                 </div>
               </Card>
@@ -93,9 +101,9 @@ export default function Join() {
           </>}
           {step === 2 && (
             <Card className="flex flex-col gap-5 max-sm:p-5">
-              <Field label="Home address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required pattern=".*\S.*" autoComplete="street-address" className={FIELD} /></Field>
-              <Field label="Emergency contact" note="someone besides a parent"><input value={form.contact.name} onChange={(e) => setForm({ ...form, contact: { ...form.contact, name: e.target.value } })} required pattern=".*\S.*" autoComplete="off" placeholder="Name" className={FIELD} /></Field>
-              <Field label="Their phone"><input value={form.contact.phone} onChange={(e) => setForm({ ...form, contact: { ...form.contact, phone: e.target.value } })} required type="tel" autoComplete="off" className={FIELD} /></Field>
+              <Field label="Home address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required data-need="Enter your home address." pattern=".*\S.*" autoComplete="street-address" className={FIELD} /></Field>
+              <Field label="Emergency contact" note="someone besides a parent"><input value={form.contact.name} onChange={(e) => setForm({ ...form, contact: { ...form.contact, name: e.target.value } })} required data-need="Enter a name." pattern=".*\S.*" autoComplete="off" placeholder="Name" className={FIELD} /></Field>
+              <Field label="Their phone"><input value={form.contact.phone} onChange={(e) => setForm({ ...form, contact: { ...form.contact, phone: e.target.value } })} required data-need={NEED.phone} pattern={PHONE} type="tel" autoComplete="off" className={FIELD} /></Field>
             </Card>
           )}
           {error && <p role="alert" className="mt-4 mb-0 text-sm text-[#a8322a]">{error}</p>}
@@ -106,8 +114,9 @@ export default function Join() {
           {step === 2 && <p className="mt-4 mb-0 text-center text-sm text-ink-muted">{setup.approval && 'The office approves new families before they register for classes. '}Nothing to pay now. The {money(fee).replace('.00', '')} membership is paid when you register.</p>}
         </form>
         <p className="mt-10 mb-0 text-center text-sm text-ink-muted">
-          This is a demo, so please use made-up details. They stay in this browser.
+          This is a demo, so please use made-up details. They stay in this browser{joinDraft && ', and what you type is kept if you leave'}.
           {step === 0 && <><br /><button type="button" className={TEXT_BUTTON} onClick={() => setForm(SAMPLE_JOIN)}>Fill in a sample family</button></>}
+          {joinDraft && <><br /><button type="button" className={TEXT_BUTTON} onClick={() => { moved.current = true; setError(''); share({ joinDraft: undefined }); }}>Clear the form</button></>}
         </p>
       </main>
     </div>

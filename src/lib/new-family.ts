@@ -45,7 +45,7 @@ export function firstDays(d: Shared): FirstDay[] {
 }
 
 export type Step = { id: string; title: string; sub: string; done: boolean; optional?: boolean; /** Nothing for the family to do yet. */ wait?: boolean; href?: string; cta?: string };
-export function firstSteps(d: Shared, phone = false): Step[] {
+export function firstSteps(d: Shared): Step[] {
   const held = heldBack(d), reg = regOf(d), open = regIsOpen(d), picked = pickedClasses(d), shift = myShifts(d)[0];
   const buyout = reg.done && reg.track === 2, meals = Object.values(d.lunch ?? {}).some(Boolean), count = picked.length + (picked.length === 1 ? ' class' : ' classes');
   return [
@@ -60,15 +60,15 @@ export function firstSteps(d: Shared, phone = false): Step[] {
     held
       ? { id: 'register', title: 'Register for spring', sub: 'Opens as soon as the office approves your family.', done: false, wait: true }
       : reg.done
-      ? { id: 'register', title: 'Register for spring', sub: count + ' booked and paid', done: true, href: phone ? '/m/schedule' : '/schedule?term=spring', cta: 'See schedule' }
+      ? { id: 'register', title: 'Register for spring', sub: count + ' booked and paid', done: true, href: '/schedule?term=spring', cta: 'See schedule' }
       : open
         ? { id: 'register', title: 'Register for spring', sub: picked.length ? count + ' picked so far. Finish and pay to save your places.' : 'Choose classes for each child, then pay. You can stop and come back.', done: false, href: '/registration', cta: d.reg ? 'Continue' : 'Start' }
         : { id: 'register', title: 'Register for spring', sub: 'Registration is closed. The office can tell you if places are left.', done: false, href: '/messages', cta: 'Ask the office' },
     buyout
       ? { id: 'shift', title: 'Volunteer shifts', sub: 'You bought out of shifts this spring', done: true, href: '/volunteering', cta: 'See shifts' }
       : shift
-        ? { id: 'shift', title: 'Pick your first volunteer shift', sub: shift.who + ' · ' + shift.role + ', ' + shift.mon[0] + shift.mon.slice(1).toLowerCase() + ' ' + shift.day + ' · ' + hoursOf(myShifts(d)) + ' hours signed up', done: true, href: phone ? '/m/shift' : '/volunteering', cta: 'See shifts' }
-        : { id: 'shift', title: 'Pick your first volunteer shift', sub: 'Every family helps out. Some shifts are only an hour.', done: false, href: phone ? '/m/shift' : '/volunteering', cta: 'Find a shift' },
+        ? { id: 'shift', title: 'Pick your first volunteer shift', sub: shift.who + ' · ' + shift.role + ', ' + shift.mon[0] + shift.mon.slice(1).toLowerCase() + ' ' + shift.day + ' · ' + hoursOf(myShifts(d)) + ' hours signed up', done: true, href: '/volunteering?show=mine', cta: 'See shifts' }
+        : { id: 'shift', title: 'Pick your first volunteer shift', sub: 'Every family helps out. Some shifts are only an hour.', done: false, href: '/volunteering', cta: 'Find a shift' },
     { id: 'lunch', title: 'Order lunch', sub: meals ? 'Ordered for the week of ' + LUNCH_WEEK : 'Or pack one from home. Orders close Friday at noon.', done: meals, optional: true, href: '/lunch', cta: meals ? 'Change' : 'See the menu' },
   ];
 }

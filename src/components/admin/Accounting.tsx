@@ -14,10 +14,10 @@ import { Chips, Field, Tiles, Title, type Flash } from './ui';
 const TONE = { Paid: 'success', Due: 'warning', 'Past due': 'danger' } as const;
 type Filter = 'All' | InvoiceRow['status'];
 
-export default function Accounting({ flash }: { flash: Flash }) {
+export default function Accounting({ flash, find: start = '' }: { flash: Flash; find?: string }) {
   const d = useShared(), books = accounts(d), families = familiesOf(d);
   const [filter, setFilter] = useState<Filter>('All');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(start);
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
   const [asking, setAsking] = useState(false);
   const [draft, setDraft] = useState<{ family: string; what: string; amt: string; due: string } | null>(null);

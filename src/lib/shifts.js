@@ -25,7 +25,7 @@ export function myShifts(d) {
   return (d.isNew ? [] : SPRING).concat(added, swap, craft).sort((a, b) => isoOf(a.mon, a.day).localeCompare(isoOf(b.mon, b.day)));
 }
 export const fallShifts = (d) => (d.isNew ? [] : FALL);
-export const openShifts = (d) => POOL.filter((o) => !(d.added || []).some((a) => a.src === o.id));
+export const openShifts = (d) => POOL.filter((o) => !(d.added || []).some((a) => a.src === o.id) && !(d.assigned || {})[o.id]);
 export const hoursOf = (list) => Math.round(list.reduce((a, m) => a + m.hrs, 0) * 100) / 100;
 export const undoSignUp = (d, src) => ({ added: (d.added || []).filter((a) => a.src !== src), offered: { ...(d.offered || {}), ['a' + src]: false } });
 export const undoSwap = (d) => ({ took: false, offered: { ...(d.offered || {}), sw: false } });

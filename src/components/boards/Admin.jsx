@@ -4,8 +4,10 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { coop } from '@/lib/data';
-import { isoOf } from '@/lib/shifts';
+import { isoOf, signUp } from '@/lib/shifts';
 import DcLink from '@/components/DcLink';
+import AdminSearch from '@/components/admin/AdminSearch';
+import AssignShift from '@/components/admin/AssignShift';
 import Accounting from '@/components/admin/Accounting';
 import Catalog from '@/components/admin/Catalog';
 import FamilyRecords from '@/components/admin/FamilyRecords';
@@ -16,7 +18,7 @@ import { accounts, familyCount } from '@/lib/families';
 import { waitingOf } from '@/lib/approval';
 import { listNames } from '@/lib/who';
 import { money } from '@/lib/family-bill';
-import { newId, notice } from '@/lib/shared';
+import { keepDraft, newId, notice } from '@/lib/shared';
 import { NEXT_PAYOUT, TEACHERS, classesOf, payoutsOf, teach } from '@/lib/teaching';
 import { regSetup } from '@/lib/spring-catalog';
 import { Icon, ICONS } from '@/components/ui';
@@ -28,22 +30,36 @@ const iniOf = (name) => name.trim().split(/\s+/).map(w => w[0]).join('').slice(0
 const TONES = { good: '#1d8a4a', info: '#5266eb', teacher: '#7c4dcc', lunch: '#c28a1f' };
 /** Each section's ?view= address, in the order of `view`. */
 const VIEWS = ['home', 'announcements', 'payouts', 'shifts', 'team', 'calendar', 'classes', 'registration', 'accounting', 'website', 'families'];
+const NAMES = ['Home', 'Announcements', 'Teacher payouts', 'Shift coverage', 'Team and roles', 'Calendar', 'Classes and catalog', 'Registration setup', 'Accounting and invoices', 'Website and pages', 'Family records'];
 const ROLE_COLORS = { Owner: '#3a47b8', 'Volunteer coordinator': '#0b6b52', Treasurer: '#7a5310', Registrar: '#5e34a8' };
 
+const W0 = office.coverage;
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: '', asking: false, sent: false, sched: null, used: office.texts.used, nudged: false }; }
+/** The shift parents see under Volunteering for this place in the week. */
+srcOf(at, role) { const iso = new Date(Date.parse(office.coverageWeek) + at * 864e5).toISOString().slice(0, 10); return (coop.openShifts.find(o => o.role === role && isoOf(o.mon, o.day) === iso) || {}).id; }
+assign(at, role, who, family) {
+const src = this.srcOf(at, role), name = who.split(' '), day = W0[at][0], own = family === 'carter', short = name[0] + ' ' + name[name.length - 1][0] + '.';
+this.share(d => own ? { ...signUp(d, src, name[0]), ...notice(d, { title: 'The office signed ' + name[0] + ' up for a shift', sub: role + ' · ' + shortDay(isoOf(...(({ mon, day }) => [mon, day])(coop.openShifts.find(o => o.id === src)))), href: '/volunteering?show=mine' }) } : { assigned: { ...d.assigned, [src]: short } });
+this.setState({ assigning: null });
+this.flash(name[0] + ' has ' + day + ' ' + role + ' · they were told');
+}
+unassign(src, role) { this.share(d => { const assigned = { ...d.assigned }; delete assigned[src]; return { assigned, added: (d.added || []).filter(a => a.src !== src) }; }); this.flash(role + ' is open again'); }
+constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: '', asking: false, sent: false, sched: null, used: office.texts.used, nudged: false, find: '', findDay: 1, finds: 0, assigning: null }; }
 // The section is in the address, so refresh, bookmarks and the Back button all work.
 readView = () => { const view = VIEWS.indexOf(new URLSearchParams(window.location.search).get('view')); this.setState({ view: view < 0 ? 0 : view, role: 'owner', menu: false }); };
-open(view, patch) { if (view !== this.state.view) window.history.pushState(null, '', view ? '?view=' + VIEWS[view] : window.location.pathname); this.setState({ view, menu: false, ...patch }); window.scrollTo(0, 0); }
+open(view, patch) { patch = { find: '', findDay: 1, assigning: null, ...patch }; if (view !== this.state.view) window.history.pushState(null, '', view ? '?view=' + VIEWS[view] : window.location.pathname); this.setState({ view, menu: false, ...patch }); window.scrollTo(0, 0); }
 componentDidMount() {
 super.componentDidMount();
 this.readView();
+this.setState({ text: (this.shared.drafts || {}).announcement || '' });
 window.addEventListener('popstate', this.readView);
 const Q = office.live;
 let i = 0;
 this.liveTimer = setInterval(() => {
 if (i >= Q.length) { clearInterval(this.liveTimer); return; }
 const e = Q[i++], s = this.state, fills = { ...s.fills };
+// The office is giving this one to somebody, so nobody else takes it meanwhile.
+if (e.fill && (s.assigning === e.fill.day + '|' + e.fill.role || (this.shared.assigned || {})[this.srcOf(W0.findIndex(([day]) => day === e.fill.day), e.fill.role)])) return;
 if (e.fill) fills[e.fill.day + '|' + e.fill.role] = e.fill.who;
 this.setState({ feed: [{ what: e.what, dot: TONES[e.tone], at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
 }, 4000);
@@ -120,13 +136,15 @@ const unset = T.filter(t => !t.connected), joined = T.filter(t => t.connected), 
 const W = office.coverage, shifts = W.reduce((n, [, list]) => n + list.length, 0), week = 'week of ' + shortDay(office.coverageWeek);
 // A shift the Carters pick up under Volunteering fills the same gap here.
 const mondayOf = Date.parse(office.coverageWeek), taken = Object.fromEntries((this.shared.added || []).flatMap(({ src, who }) => { const o = coop.openShifts.find(x => x.id === src), at = (Date.parse(isoOf(o.mon, o.day)) - mondayOf) / 864e5; return W[at] ? [[W[at][0] + '|' + o.role, who + ' ' + coop.family.name[0] + '.']] : []; }));
-const fills = { ...s.fills, ...taken };
+const given = Object.fromEntries(W.flatMap(([day, list], at) => list.flatMap(([role]) => { const who = (this.shared.assigned || {})[this.srcOf(at, role)]; return who ? [[day + '|' + role, who]] : []; })));
+const fills = { ...s.fills, ...taken, ...given };
 const openList = [].concat(...W.map(([day, list]) => list.filter(x => !x[2] && !fills[day + '|' + x[0]]).map(x => day + ' ' + x[0].toLowerCase()))), open = openList.length;
 const waiting = unset.every(t => t.invited);
 const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]), blocked = !s.text.trim() || !WHERE.length;
 const entry = (when) => ({ msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when });
 return {
-nav: (owner ? [['Home', 'home', 0], ['Announcements', 'msg', 1], ['Calendar', 'cal', 5], ['Teacher payouts', 'pay', 2], ['Shift coverage', 'vol', 3], ['Team and roles', 'team', 4], ['Classes and catalog', 'book', 6], ['Registration setup', 'reg', 7], ['Accounting and invoices', 'pay', 8], ['Website and pages', 'web', 9], ['Family records', 'fam', 10]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i]) => ({ label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids + joining.length > 0), badge: String(i === 10 ? waitingKids + joining.length : open), pick: go(i) })),
+nav: (owner ? [['Home', 'home', 0], ['Family records', 'fam', 10, 'Families'], ['Registration setup', 'reg', 7], ['Announcements', 'msg', 1], ['Shift coverage', 'vol', 3, 'Classes and campus'], ['Classes and catalog', 'book', 6], ['Calendar', 'cal', 5], ['Accounting and invoices', 'pay', 8, 'Money'], ['Teacher payouts', 'pay', 2], ['Website and pages', 'web', 9, 'Setup'], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i, head]) => ({ head, label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids + joining.length > 0), badge: String(i === 10 ? waitingKids + joining.length : open), pick: go(i) })),
+sections: (owner ? VIEWS.map((v, i) => [NAMES[i], v]) : [[NAMES[3], VIEWS[3]], ['Shift reminders', VIEWS[1]]]), find: s.find, findDay: s.findDay, finds: s.finds, jump: (v, find = '', findDay = 1) => this.open(VIEWS.indexOf(v), { find, findDay, finds: s.finds + 1 }),
 menu: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), feeding: s.feed.length < 10,
 view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
 ...this.calVals(),
@@ -144,19 +162,19 @@ activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Mat
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i, asking: false }) })).filter(a => owner || a.i === 4 || a.i === 0),
 channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ asking: false, ch: { ...s.ch, [i]: !s.ch[i] } }) })),
-text: s.text, onText: (e) => this.setState({ text: e.target.value, sched: null, asking: false }),
+text: s.text, onText: (e) => { const v = e.target.value; this.share(keepDraft('announcement', v)); this.setState({ text: v, sched: null, asking: false }); },
 chars: String(len), segments: segs === 1 ? '1 text' : segs + ' texts each', recipients: String(n), cost: String(s.ch[0] ? n * segs : 0),
 preview: s.text || 'Your message shows here.', used: String(s.used),
 blocked, blockedWhy: !s.text.trim() ? 'Write a message first.' : !WHERE.length ? 'Pick at least one way to send it.' : '',
 asking: s.asking, ask: () => this.setState({ asking: true }), dontSend: () => this.setState({ asking: false }), sendWhat: 'Send to ' + AUD[s.aud][0].toLowerCase() + ' (' + n + ') by ' + listNames(WHERE.map(x => x.toLowerCase())) + '? Messages can’t be unsent.',
-send: () => this.setState({ asking: false, sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }), again: () => this.setState({ sent: false, text: '' }),
+send: () => { this.share(keepDraft('announcement', '')); this.setState({ asking: false, sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }); }, again: () => this.setState({ sent: false, text: '' }),
 schedLabel: s.sched ? 'Scheduled for 7:00 AM · Cancel' : 'Schedule for tomorrow 7 AM', schedule: () => { if (s.sched) { this.setState({ log: s.log.filter(x => x !== s.sched), sched: null }); return; } const x = entry('Tomorrow 7 AM'); this.setState({ sched: x, log: [x].concat(s.log) }); },
 sentWhere: WHERE.join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
 history: s.log.concat(office.announcements),
 connected: String(joined.length), paidTotal: sum(T, 'paid'), nextPayout: sum(joined, 'next'), held: unset.length ? sum(unset, 'next') : '',
 teachers: T.map(t => ({ name: t.name, classes: t.classes, paid: money(t.paid).replace('.00', ''), next: t.connected ? money(t.next).replace('.00', '') : 'On hold', needs: !t.connected, status: t.connected ? 'Connected' : t.invited ? 'Invite sent' : 'Not set up', color: t.connected ? '#1d6b3a' : '#9a5b00', inviteLabel: t.invited ? 'Resend' : 'Send invite', invite: () => { this.share(d => teach(d, { invited: [...new Set([...((d.teaching || {}).invited || []), t.name])] })); this.flash('Invite sent to ' + t.name); } })),
 filled: String(shifts - open), shiftCount: shifts, openCount: String(open),
-days: W.map(([day, list]) => ({ day, shifts: list.map(([role, time, who0]) => { const live = !who0 && fills[day + '|' + role]; const who = who0 || live; return { role, time, who: who ? (live ? who + ' · just signed up' : who) : 'Open', whoColor: who ? '#1d6b3a' : '#9a5b00', cls: live ? 'fresh' : '' }; }) })),
+days: W.map(([day, list], at) => ({ day, shifts: list.map(([role, time, who0]) => { const key = day + '|' + role, src = this.srcOf(at, role), byOffice = !who0 && (given[key] || taken[key]); const live = !who0 && fills[day + '|' + role]; const who = who0 || live; return { role, time, shift: day + ' ' + role, assigning: !who && s.assigning === key, start: who ? null : () => this.setState({ assigning: key }), stop: () => this.setState({ assigning: null }), assign: (name, family) => this.assign(at, role, name, family), undo: byOffice ? () => this.unassign(src, role) : null, who: who ? (byOffice ? who : live ? who + ' · just signed up' : who) : 'Open', whoColor: who ? '#1d6b3a' : '#9a5b00', cls: live ? 'fresh' : '' }; }) })),
 nudge: () => this.open(1, { aud: 4, sent: false, asking: false, text: 'Shifts are still open the week of ' + shortDay(office.coverageWeek) + '. Grab one in the portal under Volunteering. Thank you!' }),
 };
 }
@@ -166,7 +184,7 @@ export default class Admin extends Component {
   focusSent = (el) => { if (el) el.focus(); };
   render() {
     const vals = this.renderVals() || {};
-    const { menu, toggleMenu, feeding, calDay, calDayTitle, calDayItems, calDayAdd, edOff, edEnd, edAbout, view, flash, regs, roles, me, nav, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, paidTotal, held, nextPayout, teachers, shiftCount, v3, covEyebrow, filled, days, openCount, nudge, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv, asking, ask, dontSend, sendWhat } = vals;
+    const { sections, jump, find, findDay, finds, menu, toggleMenu, feeding, calDay, calDayTitle, calDayItems, calDayAdd, edOff, edEnd, edAbout, view, flash, regs, roles, me, nav, isCoord, v0, kpis, alerts, activity, v1, msgTitle, composing, audiences, channels, text, onText, chars, segments, recipients, cost, send, schedule, schedLabel, preview, used, sent, sentWhere, again, history, v2, connected, paidTotal, held, nextPayout, teachers, shiftCount, v3, covEyebrow, filled, days, openCount, nudge, v5, addNew, hasToast, toast, calLabel, calPrev, calNext, calDow, calCells, editing, editTitle, ed, edTitle, typeOpts, edDate, edTime, notifyOn, toggleNotify, notifyBox, notifyBorder, notifyTick, saveEd, canDelete, deleteEd, cancelEd, calUpcoming, calLog, v4, invite, inviteLabel, team, roleCards, toastBad, blocked, blockedWhy, inv, setInv, sendInv, asking, ask, dontSend, sendWhat } = vals;
     return (
       <div className="b-Admin" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7", display: "flex", flexWrap: "wrap", alignItems: "stretch" }}>
@@ -190,6 +208,7 @@ export default class Admin extends Component {
           <nav aria-label="Admin" style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
             {L(nav).map((n, $index) => (
               <React.Fragment key={$index}>
+                {n.head ? <p style={{ margin: "14px 10px 4px", fontSize: "12px", color: "#b7bbd0" }}>{n.head}</p> : null}
                 <button onClick={n?.pick} aria-current={A(n?.cur)} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "42px", padding: "0 10px", border: "none", borderRadius: "10px", background: `${T(n?.bg)}`, color: "#ffffff", font: `${T(n?.weight)} 14px Inter, sans-serif`, textAlign: "left", cursor: "pointer" }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9cce0" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={A(n?.icon)} /></svg>
@@ -203,7 +222,8 @@ export default class Admin extends Component {
           <DcLink href={"/"} style={{ display: "block", margin: "22px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Parent view"}</DcLink><DcLink href={"/teacher"} style={{ display: "block", margin: "2px 10px 0", padding: "6px 0", fontSize: "13px", color: "#c9cce0" }}><Icon d={ICONS.left} size={16} className="ic-back" />{"Teacher view"}</DcLink></div></aside>{" "}
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px", margin: "0 auto" }}>
           <div role="status">{hasToast ? <p style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}</div>
-          {view === 6 ? <Catalog flash={flash} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting flash={flash} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords flash={flash} /> : null}
+          <AdminSearch sections={sections} go={jump} />
+          {view === 6 ? <Catalog key={"c" + finds} flash={flash} find={find} day={findDay} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting key={"a" + finds} flash={flash} find={find} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords key={"f" + finds} flash={flash} find={find} /> : null}
           {v0 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good afternoon, " + first(office.owner)}</h1>{" "}
             <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p>{" "}
@@ -346,13 +366,16 @@ export default class Admin extends Component {
                         <div className={A(s?.cls)} style={{ padding: "12px 0", borderTop: "1px solid #eef0f3" }}>
                           <p style={{ fontSize: "14px", fontWeight: "600" }}>{T(s?.role)}</p>
                           <p style={{ marginTop: "2px", fontSize: "12px", color: "#4d5564" }}>{T(s?.time)}</p>
-                          <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: s.who === "Open" ? "600" : "400", color: `${T(s?.whoColor)}` }}>{T(s?.who)}</p></div></React.Fragment>
+                          <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: s.who === "Open" ? "600" : "400", color: `${T(s?.whoColor)}` }}>{T(s?.who)}</p>
+                          {s.assigning ? <AssignShift shift={s.shift} assign={s.assign} cancel={s.stop} />
+                            : s.start ? <button className="btn" onClick={s.start} aria-label={"Assign " + s.shift} style={{ minHeight: "36px", marginTop: "8px", padding: "0 14px", fontSize: "13px" }}>{"Assign"}</button>
+                            : s.undo ? <button className="btn" onClick={s.undo} aria-label={"Undo " + s.shift} style={{ minHeight: "32px", marginTop: "6px", padding: "0 12px", fontSize: "13px" }}>{"Undo"}</button> : null}</div></React.Fragment>
                     ))}</section></React.Fragment>
               ))}</div>{" "}
             <section className="card" style={{ marginTop: "24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px" }}>
               <span style={{ flex: "1 1 320px" }}>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "600" }}>{T(openCount)}{openCount === "1" ? " shift still open" : " shifts still open"}</span>
-                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{"Message families who still need spring hours. You can check it before it goes out."}</span></span>{" "}
+                <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{"Assign one above, or message families who still need spring hours. You can check it before it goes out."}</span></span>{" "}
               <button className="btn btn-primary" onClick={nudge}>{"Write to families short on hours"}</button></section></>) : null}{" "}
           {v5 ? (<>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: "16px" }}>

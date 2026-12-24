@@ -20,9 +20,9 @@ export function regSetup(d: Shared): RegSetup {
 export const regIsOpen = (d: Shared) => regSetup(d).open && regSetup(d).closes >= TODAY;
 
 export type Booked = SpringClass & { kid: string; when: string };
-export type Registration = { step: number; track: number; picks: Record<string, string[]>; read: boolean; contacts: boolean; charter: boolean; done: boolean; booked?: Booked[] };
+export type Registration = { step: number; track: number; picks: Record<string, string[]>; read: boolean; contacts: boolean; /** The classes each student's charter school pays for, by id. */ charter: Record<string, string[]>; done: boolean; booked?: Booked[] };
 /** Each student starts with a sample week of picks. */
-const REG_START: Registration = { step: 0, track: 1, picks: coop.family.springPicks, read: false, contacts: false, charter: false, done: false };
+const REG_START: Registration = { step: 0, track: 1, picks: coop.family.springPicks, read: false, contacts: false, charter: {}, done: false };
 /** A new family starts with nothing picked. They gave an emergency contact when they joined. */
 const NEW_START: Registration = { ...REG_START, picks: {}, contacts: true };
 export const regOf = (d: Shared): Registration => ({ ...(d.isNew ? NEW_START : REG_START), ...d.reg });
@@ -50,10 +50,20 @@ export function periodsOn(d: Shared, day: number) {
 }
 export const springSlots = (d: Shared, kid: string): Slot[] => (regOf(d).done ? pickedClasses(d, kid).map((x) => ({ name: x.name, day: x.day, periods: x.periods, teacher: x.teacher, room: '' })) : []);
 
-/** What registration costs today. Charter-funded classes go to the school instead. */
+/** The charter school that can be billed for a student, or '' if there isn't one. New families type it in as they register. */
+export const schoolOf = (d: Shared, kid: string) => String(d.saved?.['school-' + kid] ?? (d.isNew ? '' : coop.family.students.find((s) => s.name === kid)?.charterSchool) ?? '').trim();
+/** The school paying for a picked class, or '' when the family pays. */
+export const paidBySchool = (d: Shared, p: { id: string; kid: string }) => (regSetup(d).charter && regOf(d).charter?.[p.kid]?.includes(p.id) ? schoolOf(d, p.kid) : '');
+/** Moves classes to the student's charter school, or back to the family. */
+export function billSchool(d: Shared, kid: string, ids: string[], on: boolean): Partial<Shared> {
+  const reg = regOf(d), rest = (reg.charter?.[kid] ?? []).filter((id) => !ids.includes(id));
+  return { reg: { ...reg, charter: { ...reg.charter, [kid]: on ? [...rest, ...ids] : rest } } };
+}
+
+/** What registration costs today. Classes a charter school pays for go to the school instead. */
 export function regBill(d: Shared) {
   const reg = regOf(d), setup = regSetup(d), track = tracksOf(d)[reg.track][2];
-  const classes = pickedClasses(d).reduce((a, p) => a + p.price, 0);
-  const toCharter = reg.charter && setup.charter ? classes : 0;
+  const picked = pickedClasses(d), sum = (list: Booked[]) => list.reduce((a, p) => a + p.price, 0);
+  const classes = sum(picked), toCharter = sum(picked.filter((p) => paidBySchool(d, p)));
   return { classes, track, membership: setup.membership, toCharter, extras: setup.membership + track, total: classes - toCharter + setup.membership + track };
 }

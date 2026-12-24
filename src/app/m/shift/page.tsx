@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import MobileShift from '@/components/boards/MobileShift';
-
-export const metadata: Metadata = { title: "Volunteer shift" };
+// The phone screens used to have their own addresses. Every page now works on a phone, so old links go there.
+import Moved from '@/components/shell/Moved';
 
 export default function Page() {
-  return <MobileShift />;
+  return <Moved to="/volunteering" />;
 }

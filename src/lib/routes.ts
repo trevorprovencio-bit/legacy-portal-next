@@ -2,7 +2,7 @@
 // Prototype file names (e.g. "Main.dc.html") still appear inside screen data,
 // so `toRoute` translates them to real routes.
 
-export type Screen = { name: string; path: string; title: string; group: 'Demo' | 'Parent' | 'Teacher' | 'Admin' | 'Phone' | 'Design' };
+export type Screen = { name: string; path: string; title: string; group: 'Demo' | 'Parent' | 'Teacher' | 'Admin' | 'Design' };
 
 export const SCREENS: Screen[] = [
   { name: 'Demo', path: '/demo', title: 'Guided demo', group: 'Demo' },
@@ -25,6 +25,8 @@ export const SCREENS: Screen[] = [
   { name: 'Social', path: '/social', title: 'Social and videos', group: 'Parent' },
   { name: 'Forms', path: '/forms', title: 'Forms', group: 'Parent' },
   { name: 'Account', path: '/account', title: 'Account', group: 'Parent' },
+  { name: 'Help', path: '/help', title: 'Help', group: 'Parent' },
+  { name: 'More', path: '/more', title: 'More (phone menu)', group: 'Parent' },
   { name: 'SignIn', path: '/sign-in', title: 'Sign in', group: 'Parent' },
   { name: 'Join', path: '/join', title: 'Join as a new family', group: 'Parent' },
   { name: 'TeacherHome', path: '/teacher', title: 'Teacher home', group: 'Teacher' },
@@ -33,11 +35,6 @@ export const SCREENS: Screen[] = [
   { name: 'TeacherFiles', path: '/teacher/files', title: 'Files', group: 'Teacher' },
   { name: 'TeacherPayouts', path: '/teacher/payouts', title: 'Payouts', group: 'Teacher' },
   { name: 'Admin', path: '/admin', title: 'Admin', group: 'Admin' },
-  { name: 'MobileHome', path: '/m', title: 'Phone: Home', group: 'Phone' },
-  { name: 'MobileSchedule', path: '/m/schedule', title: 'Phone: Schedule', group: 'Phone' },
-  { name: 'MobileShift', path: '/m/shift', title: 'Phone: Shift', group: 'Phone' },
-  { name: 'MobilePay', path: '/m/pay', title: 'Phone: Pay', group: 'Phone' },
-  { name: 'MobileMore', path: '/m/more', title: 'Phone: More', group: 'Phone' },
   { name: 'Promos', path: '/promos', title: 'Promo banners', group: 'Design' },
 ];
 
