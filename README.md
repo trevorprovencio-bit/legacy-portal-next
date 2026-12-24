@@ -21,6 +21,7 @@ To host at the root of a domain (for example on Vercel), set `NEXT_PUBLIC_BASE_P
 | Area | Routes |
 | --- | --- |
 | Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/account`, `/sign-in` |
+| Teacher | `/teacher`, `/teacher/attendance`, `/teacher/updates`, `/teacher/files`, `/teacher/payouts` |
 | Admin | `/admin` (owner and volunteer coordinator views, calendar editor, teacher payouts, shift coverage, team and roles) |
 | Phone | `/m`, `/m/schedule`, `/m/shift`, `/m/pay`, `/m/more` |
 | Design | `/promos` |
@@ -35,10 +36,13 @@ src/
   components/
     ui/                   shared kit: Button, ButtonLink, Card, Badge, Eyebrow, SegmentedToggle, Icon
     shell/                Sidebar (Tailwind + kit), All screens menu
+    teacher/              the teacher screens
     boards/               the screens, ported from the clickable prototype
   lib/
     store.js            what the visitor has done so far, kept in this browser tab only
     family-bill.js, shifts.js, spring-catalog.js, class-data.js   sample data shared by several screens
+    teaching.ts           updates, files, attendance and payouts: teachers change them, parent and admin screens read them
+    file-store.ts         files teachers upload, kept in this browser only
     documents.js, files.js   sample documents, and the PDF, ZIP and calendar files
     routes.ts             every screen and its URL
     dc.js                 small base class the ported screens use for state

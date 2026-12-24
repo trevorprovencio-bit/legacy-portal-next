@@ -6,7 +6,21 @@ import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { pdf, saveBlob, zip } from '@/lib/files';
 import Sidebar from '@/components/shell/Sidebar';
+import { originals } from '@/lib/class-files';
+import { TODAY, shortDay } from '@/lib/co-op-dates';
+import { CLASS_DATA } from '@/lib/class-data';
+import { wrap } from '@/lib/files';
+import { filesFor, fullName, isNew, postsOf, recordOf } from '@/lib/teaching';
 import TopBar from './TopBar';
+
+// First and last day of each time period.
+const SPAN = { new: ['2026-11-14', TODAY], month: ['2026-12-01', TODAY], sem: ['2026-09-08', TODAY], nov: ['2026-09-08', '2026-11-13'], oct: ['2026-09-08', '2026-10-09'] };
+// Long sections run on to another page.
+const paginate = (lines) => {
+const pages = [[]]; let room = 660;
+lines.forEach(l => { const h = l[0] + (l[0] > 14 ? 14 : 8); if (h > room) { pages.push([]); room = 660; } pages[pages.length - 1].push(l); room -= h; });
+return pages;
+};
 import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
@@ -21,32 +35,52 @@ const CT = { Lucy: { name: 'Ms. Hart', ini: 'H', role: 'Charter teacher, Anytown
 const w = P[s.period][2], inc = s.inc;
 const list = s.kid === 'Lucy' ? L : O;
 const per = { syl: 2, work: w, upd: w, photos: w * 2 };
-const each = Object.keys(per).reduce((n, k) => n + (inc[k] ? per[k] : 0), 0);
-const classes = list.map(([name, teacher, slug, hrs]) => ({ name, teacher, slug, hrs: hrs || 1, n: each }));
-const hours = classes.reduce((n, c) => n + c.hrs, 0) * w;
-const files = classes.length * each + (inc.hours ? 1 : 0);
-return { P, CT, w, classes, hours, files, pages: classes.length + (inc.hours ? 1 : 0) + 1 };
+const [from, to] = SPAN[s.period], within = x => x.date >= from && x.date <= to;
+// The sample counts, plus what teachers added on the teacher side: files, updates and photos for this student.
+const classes = list.map(([name, teacher, slug, hrs]) => {
+const posts = postsOf(this.shared, name).filter(within), files = filesFor(this.shared, name, fullName(s.kid)).filter(within);
+const more = { syl: files.filter(f => f.kind === 'Syllabus').length, work: files.filter(f => f.kind !== 'Syllabus').length, upd: posts.filter(isNew).length, photos: posts.reduce((n, p) => n + (p.photos || []).length, 0) };
+return { name, teacher, slug, hrs: hrs || 1, posts, files, more, record: recordOf(this.shared, name, fullName(s.kid), from, to), n: Object.keys(per).reduce((n, k) => n + (inc[k] ? per[k] + more[k] : 0), 0) };
+});
+const sum = k => classes.reduce((n, c) => n + per[k] + c.more[k], 0);
+const hours = classes.reduce((n, c) => n + c.record.hours, 0);
+const files = classes.reduce((n, c) => n + c.n, 0) + (inc.hours ? 1 : 0);
+return { P, CT, w, classes, hours, files, counts: { syl: sum('syl'), work: sum('work'), upd: sum('upd'), photos: sum('photos') }, attached: classes.reduce((n, c) => n + this.attached(c, inc).length, 0) };
 }
+pageCount(s) { const p = this.pages(s); return p.cover.length + p.classes.flat().length + p.hours.length; }
 fileName(s = this.state) { return s.kid + '-Carter-' + { new: 'Nov14-Dec15', month: 'December-2026', sem: 'Fall-2026', nov: 'Sep8-Nov13', oct: 'Sep8-Oct9' }[s.period] + '-charter-packet.' + s.fmt; }
-blob(s, fmt = s.fmt) {
+// The teacher's own files that go in a ZIP: uploads, and photos when they are turned on.
+attached(c, inc) {
+return c.files.filter(f => inc[f.kind === 'Syllabus' ? 'syl' : 'work']).concat(inc.photos ? c.posts.flatMap(p => (p.photos || []).map(x => ({ id: x.id, file: x.name }))) : []);
+}
+pages(s) {
 const d = this.data(s), ct = d.CT[s.kid], per = d.P[s.period];
 const grade = s.kid === 'Lucy' ? '2nd grade' : '6th grade';
 const inc = s.inc;
 const cover = [[26, 'Charter packet', 1], [14, s.kid + ' Carter - ' + grade], [12, 'Cedar Grove Co-op'], [12, per[0] + ': ' + per[1] + ', 2026'], [12, 'Prepared for ' + ct.name + ' (' + ct.role + ')'], [12, ' '], [14, 'Contents', 1]].concat(d.classes.map(c => [11, c.name + ' - ' + c.teacher + ' - ' + c.n + ' items'])).concat(inc.hours ? [[11, 'Attendance and hours log - ' + d.hours + ' class hours']] : []);
+const fileLines = (c, syllabus) => c.files.filter(f => (f.kind === 'Syllabus') === syllabus).flatMap(f => wrap(11, shortDay(f.date) + ': ' + f.name + ' (' + f.kind.toLowerCase() + ', ' + f.file + ')'));
 const classPage = c => [[20, c.name, 1], [12, 'Teacher: ' + c.teacher + '  -  ' + c.hrs + ' class hour' + (c.hrs > 1 ? 's' : '') + ' per week'], [12, ' ']]
-.concat(inc.syl ? [[13, 'Syllabus and curriculum outline', 1], [11, 'Course goals, unit list and weekly topics for fall 2026.'], [11, 'Unit 1: Getting started   Unit 2: Core skills   Unit 3: Projects   Unit 4: Review']] : [])
-.concat(inc.work ? [[13, 'Assignments and work samples (' + d.w + ')', 1]].concat(Array.from({ length: Math.min(d.w, 6) }, (_, i) => [11, 'Week ' + (i + 1) + ': assignment and scanned work sample'])) : [])
-.concat(inc.upd ? [[13, 'Teacher updates (' + d.w + ')', 1], [11, 'Weekly recaps of what the class covered, as posted by ' + c.teacher + '.']] : [])
-.concat(inc.photos ? [[13, 'Class photos (' + d.w * 2 + ')', 1], [11, 'Photos of your student only.']] : []);
-const hoursPage = [[20, 'Attendance and hours log', 1], [12, per[1] + ', 2026 - ' + d.w + ' weeks'], [12, ' ']].concat(d.classes.map(c => [11, c.name + ': ' + c.hrs * d.w + ' hours attended'])).concat([[12, ' '], [13, 'Total: ' + d.hours + ' class hours', 1]]);
-const pages = [cover].concat(d.classes.map(classPage)).concat(inc.hours ? [hoursPage] : []);
-if (fmt === 'pdf') return new Blob([pdf(pages)], { type: 'application/pdf' });
+.concat(inc.syl ? [[13, 'Syllabus and curriculum outline', 1], ...wrap(11, CLASS_DATA[c.name].about), [11, 'Course goals, unit list and weekly topics for fall 2026.'], [11, 'Unit 1: Getting started   Unit 2: Core skills   Unit 3: Projects   Unit 4: Review'], ...fileLines(c, true)] : [])
+.concat(inc.work ? [[13, 'Assignments and work samples (' + (d.w + c.more.work) + ')', 1], ...fileLines(c, false)].concat(Array.from({ length: Math.min(d.w, 6) }, (_, i) => [11, 'Week ' + (i + 1) + ': assignment and scanned work sample'])) : [])
+.concat(inc.upd ? [[13, 'Teacher updates (' + (d.w + c.more.upd) + ')', 1], [11, 'Weekly recaps of what the class covered, as posted by ' + c.teacher + '.'], ...c.posts.flatMap(p => [...wrap(11, shortDay(p.date) + ': ' + p.title, 1), ...p.body.split('\n').flatMap(x => wrap(11, x))])] : [])
+.concat(inc.photos ? [[13, 'Class photos (' + (d.w * 2 + c.more.photos) + ')', 1], [11, 'Photos of your student only.']] : []);
+const hoursPage = [[20, 'Attendance and hours log', 1], [12, per[1] + ', 2026 - ' + d.w + ' weeks'], [12, ' ']].concat(d.classes.map(c => [11, c.name + ': ' + c.record.attended + ' of ' + c.record.held + ' days, ' + c.record.hours + (c.record.hours === 1 ? ' hour' : ' hours')])).concat([[12, ' '], [13, 'Total: ' + d.hours + ' class hours', 1]]);
+return { d, inc, cover: paginate(cover), classes: d.classes.map(c => paginate(classPage(c))), hours: inc.hours ? paginate(hoursPage) : [] };
+}
+async blob(s, fmt = s.fmt) {
+const { d, inc, cover, classes, hours } = this.pages(s);
+if (fmt === 'pdf') return new Blob([pdf([...cover, ...classes.flat(), ...hours])], { type: 'application/pdf' });
 const folder = s.kid + '-Carter-charter-packet/';
-const entries = [[folder + '00 Contents.pdf', pdf([cover])]].concat(d.classes.map((c, i) => [folder + String(i + 1).padStart(2, '0') + ' ' + c.name.replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim() + '.pdf', pdf([classPage(c)])])).concat(inc.hours ? [[folder + 'Attendance and hours.pdf', pdf([hoursPage])]] : []);
+const entries = [[folder + '00 Contents.pdf', pdf(cover)]];
+for (const [i, c] of d.classes.entries()) {
+const name = folder + String(i + 1).padStart(2, '0') + ' ' + c.name.replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim();
+entries.push([name + '.pdf', pdf(classes[i])], ...(await originals(this.attached(c, inc))).map(x => [name + ' files/' + x.name, x.data]));
+}
+if (hours.length) entries.push([folder + 'Attendance and hours.pdf', pdf(hours)]);
 return new Blob(zip(entries), { type: 'application/zip' });
 }
-download(s = this.state) { saveBlob(this.blob(s), this.fileName(s)); }
-preview() { window.open(URL.createObjectURL(this.blob(this.state, 'pdf')), '_blank'); }
+async download(s = this.state) { saveBlob(await this.blob(s), this.fileName(s)); }
+async preview() { window.open(URL.createObjectURL(await this.blob(this.state, 'pdf')), '_blank'); }
 build() {
 clearInterval(this.timer);
 this.setState({ step: 'building', pct: 0 });
@@ -61,13 +95,13 @@ const s = this.state, d = this.data(), ct = d.CT[s.kid], per = d.P[s.period];
 const radio = on => ({ on: on ? 'true' : 'false', border: on ? '#5266eb' : '#e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', ring: on ? '6px solid #5266eb' : '2px solid #b8bdc8' });
 const box = on => ({ on: on ? 'true' : 'false', boxBg: on ? '#5266eb' : '#ffffff', boxBorder: on ? '1px solid #5266eb' : '2px solid #b8bdc8', tick: on ? 1 : 0 });
 const n = d.classes.length;
-const PARTS = [['syl', 'Syllabi and curriculum outlines', 'Course plans and unit lists from each teacher', 2 * n], ['work', 'Assignments and work samples', 'Everything assigned, plus scans of turned-in work', d.w * n], ['upd', 'Teacher updates and weekly recaps', 'What each class covered, as teachers posted it', d.w * n], ['photos', 'Class photos', 'Off by default, since group photos show other kids', d.w * 2 * n], ['hours', 'Attendance and hours log', 'Days attended and class hours per class', 1]];
+const PARTS = [['syl', 'Syllabi and curriculum outlines', 'Course plans and unit lists from each teacher', d.counts.syl], ['work', 'Assignments and work samples', 'Everything assigned, plus scans of turned-in work', d.counts.work], ['upd', 'Teacher updates and weekly recaps', 'What each class covered, as teachers posted it', d.counts.upd], ['photos', 'Class photos', 'Off by default, since group photos show other kids', d.counts.photos], ['hours', 'Attendance and hours log', 'Days attended and class hours per class', 1]];
 const pct = s.pct, stepText = pct < 35 ? 'Collecting files from ' + n + ' classes' : pct < 70 ? 'Adding the attendance and hours log' : s.fmt === 'pdf' ? 'Putting everything into one PDF' : 'Sorting files into a folder per class';
 const made = this.shared.packets || [], all = { syl: true, work: true, upd: true, photos: false, hours: true };
 const histBase = [{ title: s.kid + ' · Sep 8 – Nov 13', sub: 'PDF · sent to ' + ct.name + ' on Nov 14', cfg: { kid: s.kid, period: 'nov', fmt: 'pdf', inc: all } }, { title: s.kid + ' · Sep 8 – Oct 9', sub: 'PDF · sent to ' + ct.name + ' on Oct 10', cfg: { kid: s.kid, period: 'oct', fmt: 'pdf', inc: all } }];
 const histNew = made.filter(m => m.kid === s.kid).map(m => ({ cfg: m, title: s.kid + ' · ' + d.P[m.period][1], sub: (m.fmt === 'pdf' ? 'PDF' : 'ZIP') + ' · ' + (m.email ? 'sent to ' + ct.name + ' today' : 'made today') }));
 return {
-kid: s.kid, ct, total: { files: d.files, pages: d.pages }, hours: d.hours, hoursOn: s.inc.hours, classCount: n,
+kid: s.kid, ct, total: { files: d.files }, hours: d.hours, hoursOn: s.inc.hours, classCount: n,
 kidLine: s.kid === 'Lucy' ? 'Lucy · 2nd grade' : 'Owen · 6th grade', periodRange: per[1], periodLabel: per[0] + ', ' + per[1],
 showForm: s.step === 'form', building: s.step === 'building', done: s.step === 'done', pct, stepText,
 kids: [['Lucy', 'L', '#5266eb'], ['Owen', 'O', '#0b6b52']].map(([k, ini, dot]) => ({ label: k, ini, dot, on: s.kid === k ? 'true' : 'false', bg: s.kid === k ? '#ffffff' : 'transparent', shadow: s.kid === k ? '0 1px 2px rgba(23,26,51,0.1)' : 'none', weight: s.kid === k ? 600 : 500, pick: () => { clearInterval(this.timer); this.setState({ kid: k, step: 'form', pct: 0 }); } })),
@@ -78,7 +112,7 @@ emailOn: s.email ? 'true' : 'false', emailBox: s.email ? '#5266eb' : '#ffffff', 
 toggleEmail: () => this.setState({ email: !s.email }),
 build: () => this.build(), download: () => this.download(), reset: () => this.setState({ step: 'form', pct: 0 }),
 sent: s.email, nothing: d.files === 0, preview: () => this.preview(), fileName: this.fileName(), fileExt: s.fmt.toUpperCase(), fileBg: s.fmt === 'pdf' ? '#d8473b' : '#5b6472',
-fileMeta: s.fmt === 'pdf' ? d.pages + ' pages · one section per class' : d.pages + ' PDFs · one per class',
+fileMeta: s.step !== 'done' ? '' : s.fmt === 'pdf' ? this.pageCount(s) + ' pages · one section per class' : (n + 1 + (s.inc.hours ? 1 : 0)) + ' PDFs · one per class' + (d.attached ? ', plus ' + d.attached + (d.attached === 1 ? ' original file' : ' original files') : ''),
 rows: d.classes.map(c => ({ name: c.name, teacher: c.teacher, n: c.n, href: c.slug === 'MarineBiology' ? 'ClassPage.dc.html' : 'Class-' + c.slug + '.dc.html' })),
 history: histNew.concat(histBase).map(h => ({ ...h, download: () => this.download(h.cfg) }))
 };
