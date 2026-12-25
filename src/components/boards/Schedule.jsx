@@ -5,8 +5,8 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import DcLink from '@/components/DcLink';
 import { saveIcs } from '@/lib/files';
-import { classPath } from '@/lib/routes';
-import { springSlots } from '@/lib/spring-catalog';
+import { OFFICE, classPath } from '@/lib/routes';
+import { regOf, springSlots } from '@/lib/spring-catalog';
 import { CLASS_DATA } from '@/lib/class-data';
 import { TERMS, TODAY, daysOf, daysOff } from '@/lib/co-op-dates';
 import { heldBack } from '@/lib/approval';
@@ -44,7 +44,7 @@ const day = s.day ?? (spring ? 0 : 1);
 return { rows, day, dayTabs: DAYS.map((name, i) => ({ name, on: i === day, pick: () => this.setState({ day: i }) })), kid: kid.name, hasGrid: slots.length > 0, eyebrow: spring ? 'Spring 2027 · Jan 6 – May 20' : 'Fall 2026 · Sep 8 – Dec 17', today: !spring,
 shiftNote: !nextShift ? 'No volunteer shifts this week' : 'No volunteer shifts this week · next is ' + nextShift.role + ', ' + nextShift.when.slice(0, 3) + ' ' + nextShift.mon[0] + nextShift.mon.slice(1).toLowerCase() + ' ' + nextShift.day,
 terms: ['Fall 2026', 'Spring 2027'].map((label, i) => ({ label, on: s.term === i ? 'true' : 'false', bg: s.term === i ? '#ffffff' : 'transparent', shadow: s.term === i ? '0 1px 2px rgba(23,26,51,0.08)' : 'none', pick: () => this.setState({ term: i, cal: false, day: null }) })),
-isNew, held: heldBack(this.shared), noClasses: !slots.length, isSpring: spring,
+isNew, held: heldBack(this.shared), left: spring && regOf(this.shared).done, noClasses: !slots.length, isSpring: spring,
 calLabel: s.cal ? 'Calendar file saved' : 'Add to my calendar', addCal,
 print: () => window.print()
 };
@@ -54,7 +54,7 @@ print: () => window.print()
 class Schedule extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { isNew, held, terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows, day, dayTabs } = vals;
+    const { isNew, held, left, terms, print, addCal, calLabel, isSpring, noClasses, kid, hasGrid, eyebrow, today, shiftNote, rows, day, dayTabs } = vals;
     return (
       <div className="b-Schedule" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -75,9 +75,9 @@ class Schedule extends Component {
                   <button className="btn" onClick={addCal}>{T(calLabel)}</button></> : null}</div></div>{" "}
               {noClasses ? (<>
                 <section className="card" style={{ marginTop: "28px", padding: "40px", textAlign: "center" }}>
-                  <h2 style={{ fontSize: "18px" }}>{isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{held ? "You can choose " + kid + "'s classes once the office approves your family." : isSpring ? isNew ? "Register to fill " + kid + "'s week." : "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
-                  <DcLink href={held ? "/" : "/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{held ? "See what’s next" : "Choose spring classes"}</DcLink></section></>) : null}{" "}
+                  <h2 style={{ fontSize: "18px" }}>{left ? "No spring classes" : isSpring ? "Spring classes aren't picked yet" : "No fall classes"}</h2>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "15px" }}>{held ? "You can choose " + kid + "'s classes once the office approves your family." : left ? kid + " isn't in any spring classes. Your registration is paid, so ask the office if you'd like to add one." : isSpring ? isNew ? "Register to fill " + kid + "'s week." : "Renew your membership, then choose " + kid + "'s classes." : kid + " joined after fall classes were picked. Choose spring classes to fill this week."}</p>{" "}
+                  <DcLink href={held ? "/" : left ? OFFICE : "/registration"} className="btn btn-primary" style={{ marginTop: "20px" }}>{held ? "See what’s next" : left ? "Message the office" : "Choose spring classes"}</DcLink></section></>) : null}{" "}
               {hasGrid ? (<>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 12px", margin: "24px 0 16px" }}>
                   {today ? <><span style={{ display: "inline-flex", alignItems: "center", gap: "8px", height: "32px", padding: "0 12px", borderRadius: "999px", background: "#eef0fd", color: "#3a47b8", fontSize: "13px", fontWeight: "600" }}>{"Today is Tuesday"}</span>{" "}

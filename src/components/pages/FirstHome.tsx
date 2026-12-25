@@ -11,6 +11,7 @@ import { bill, money } from '@/lib/family-bill';
 import { heldBack } from '@/lib/approval';
 import { inDemo } from '@/lib/demo';
 import { firstDays, firstSteps, type Step } from '@/lib/new-family';
+import { OFFICE } from '@/lib/routes';
 import { kidsOf } from '@/lib/timetable';
 import { listNames, parentNames } from '@/lib/who';
 
@@ -95,7 +96,7 @@ export default function FirstHome() {
           <Card className="max-sm:p-5">
             <h2 className={H2}>Questions?</h2>
             <p className="mt-2 mb-4 text-sm text-ink-muted">The office helps new families every day.</p>
-            <div className="flex flex-wrap gap-2"><ButtonLink href="/messages">Message the office</ButtonLink><ButtonLink href="/help" variant="ghost">See common answers</ButtonLink></div>
+            <div className="flex flex-wrap gap-2"><ButtonLink href={OFFICE}>Message the office</ButtonLink><ButtonLink href="/help" variant="ghost">See common answers</ButtonLink></div>
           </Card>
         </div>
       </div>

@@ -11,7 +11,9 @@ import { approvalNeeded } from './approval';
 import { familyName } from './who';
 
 export type { Family, Invoice, Parent } from './data/types';
-export type InvoiceRow = Invoice & { status: 'Paid' | 'Due' | 'Past due' };
+/** `covers` is what a payment for a balance line pays off, and `order` the charge behind an invoice on a family's own balance. */
+export type InvoiceRow = Invoice & { status: 'Paid' | 'Due' | 'Past due'; covers?: Record<string, number>; order?: string };
+type BillItem = { id: string; label: string; left: number; dueOn?: string; no?: string; reminded?: boolean };
 /** Member families: the co-op's own number, plus any added since. A new family counts once it is approved. */
 export const familyCount = (d: Shared) => coop.familyCount + Math.max(0, storedFamilies(d).length - coop.families.length - 1) + (d.newcomer && !approvalNeeded(d.newcomer) ? 1 : 0);
 
@@ -28,17 +30,44 @@ export function familiesOf(d: Shared): Family[] {
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Changes what one family's own portal shows, from the office. The Carters' data is the store itself, and the family
+ *  that joined online has its own part of it. */
+export const inPortal = (id: string) => id === 'carter' || id === 'new-family';
+export function changeFamily(d: Shared, id: string, change: (f: Shared) => Partial<Shared>): Partial<Shared> {
+  if (id === 'carter') return change(d);
+  const n = newcomerOf(d);
+  return n ? { newcomer: { ...d.newcomer, ...change(n) } } : {};
+}
+/** The birthday and scholarship forms a family sent in. */
+export const formsOf = (d: Shared, id: string) => (id === 'carter' ? d.forms : id === 'new-family' ? d.newcomer?.forms : undefined) ?? [];
+
+/** The next free invoice number, counting invoices that sit on a family's own balance. */
+export function nextInvoiceNo(d: Shared) {
+  const used = new Set([...storedInvoices(d).map((x) => x.id), ...[...(d.orders ?? []), ...(d.newcomer?.orders ?? [])].map((o) => o.no)]);
+  let n = 1002;
+  while (used.has('CG-' + n)) n++;
+  return 'CG-' + n;
+}
+/** A family's balance as invoices: one line for everything added in the portal, and one for each invoice from the office. */
+function balanceRows(f: Shared, family: string, id: string): InvoiceRow[] {
+  const b = bill(f), items = b.items as BillItem[], main = items.filter((x) => !x.dueOn);
+  const row = (list: BillItem[]) => ({ family, amt: Math.round(list.reduce((a, x) => a + x.left, 0) * 100) / 100, covers: Object.fromEntries(list.map((x) => [x.id, x.left])) });
+  return [
+    ...(main.length ? [{ ...row(main), id, what: 'Portal balance: ' + main.length + (main.length === 1 ? ' charge' : ' charges'), due: b.since ? '2026-10-05' : '2027-01-15', status: b.since ? 'Past due' as const : 'Due' as const, reminded: !!f.saved?.officeReminded }] : []),
+    ...items.filter((x) => x.dueOn).map((x) => ({ ...row([x]), id: x.no ?? x.id, order: x.id, what: x.label, due: x.dueOn!, status: x.dueOn! < TODAY ? 'Past due' as const : 'Due' as const, reminded: !!x.reminded })),
+  ];
+}
+
 export const storedInvoices = (d: Shared) => d.invoices ?? coop.invoices;
 
 /** Every invoice, with the Carters' portal balance as one line at the top. */
 export function invoicesOf(d: Shared): InvoiceRow[] {
-  const b = bill(d);
-  const carter: InvoiceRow[] = b.due > 0 ? [{ id: 'CG-1001', family: 'carter', what: 'Portal balance: ' + b.items.length + (b.items.length === 1 ? ' charge' : ' charges'), amt: b.due, due: b.since ? '2026-10-05' : '2027-01-15', status: b.since ? 'Past due' : 'Due', reminded: !!d.saved?.carterReminded }] : [];
+  const carter = balanceRows(d, 'carter', 'CG-1001');
   const paid: InvoiceRow[] = (d.payments ?? []).map((p, i) => ({ id: receiptNo(d, i), family: 'carter', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
   const gifts: InvoiceRow[] = (d.donations ?? []).map((g, i) => ({ id: 'CG-D' + (101 + i), family: 'carter', what: 'Donation: ' + g.fund.toLowerCase(), amt: g.amt, due: TODAY, paid: TODAY, status: 'Paid' }));
-  const n = newcomerOf(d), nb = n && bill(n);
-  const joined: InvoiceRow[] = n && nb ? [
-    ...(nb.due > 0 ? [{ id: 'CG-1101', family: 'new-family', what: 'Portal balance: ' + nb.items.length + (nb.items.length === 1 ? ' charge' : ' charges'), amt: nb.due, due: '2027-01-15', status: 'Due' as const }] : []),
+  const n = newcomerOf(d);
+  const joined: InvoiceRow[] = n ? [
+    ...balanceRows(n, 'new-family', 'CG-1101'),
     ...(n.payments ?? []).map((p, i) => ({ id: receiptNo(n, i), family: 'new-family', what: p.label, amt: p.amt, due: TODAY, paid: TODAY, status: 'Paid' as const })),
   ] : [];
   return [...carter, ...joined, ...storedInvoices(d).filter((x) => x.family !== 'carter').map((x): InvoiceRow => ({ ...x, status: x.paid ? 'Paid' : x.due < TODAY ? 'Past due' : 'Due' })), ...paid, ...gifts];

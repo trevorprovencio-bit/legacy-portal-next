@@ -7,8 +7,9 @@ import { coop } from '@/lib/data';
 import { TODAY, shortDay } from '@/lib/co-op-dates';
 import DcLink from '@/components/DcLink';
 import { SavedCheck } from '@/components/Saved';
-import { allocate, bill, feeText, money, receiptNo } from '@/lib/family-bill';
-import { paidBySchool, pickedClasses, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
+import { allocate, bill, coversOf, feeText, money, receiptNo } from '@/lib/family-bill';
+import { newId } from '@/lib/shared';
+import { paidBySchool, pickedClasses, readyToPay, regBill, regIsOpen, regOf } from '@/lib/spring-catalog';
 import { heldBack } from '@/lib/approval';
 import { kidsOf } from '@/lib/timetable';
 import { listNames } from '@/lib/who';
@@ -45,7 +46,9 @@ return bad;
 renderVals() {
 const s = this.state, forReg = this.props.query.for === 'registration';
 const reg = regOf(this.shared), b = bill(this.shared), rb = regBill(this.shared), booked = pickedClasses(this.shared);
-const due = forReg ? (reg.done || heldBack(this.shared) || !regIsOpen(this.shared) ? 0 : rb.total) : b.due;
+// Someone who opens this address before finishing the steps goes back to Registration, and pays nothing yet.
+const canReg = forReg && !reg.done && !heldBack(this.shared) && regIsOpen(this.shared), unfinished = canReg && !readyToPay(this.shared);
+const due = forReg ? (canReg && !unfinished ? rb.total : 0) : b.due;
 const minus = /-/.test(s.other), typed = minus ? 0 : Math.round((parseFloat(String(s.other).replace(/[^0-9.]/g, '')) || 0) * 100) / 100, otherN = typed > due ? 0 : typed;
 const amounts = forReg ? [['full', 'Registration total', 'Classes, membership and volunteer hours', due]] : [['full', 'Full balance', 'Everything due today', due]]
 .concat(b.fees > 0 && b.fees < due ? [['fees', 'Make-up fees only', 'For ' + b.feeCount + (b.feeCount === 1 ? ' volunteer shift' : ' volunteer shifts'), b.fees]] : [], [['part', 'Other amount', 'Pay part now, the rest later', otherN || null]]);
@@ -53,14 +56,15 @@ const amounts = forReg ? [['full', 'Registration total', 'Classes, membership an
 const M = this.shared.isNew ? [['Sample card ending 4242', 'For trying the demo'], ['New card', 'Debit or credit']] : [[coop.family.card.label, coop.family.card.note], ['New card', 'Debit or credit'], ['Bank account', coop.family.bank.note]];
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
 const chosen = amounts.find(x => x[0] === s.amt) || amounts[0], pay = chosen[3] || 0;
-let split, items;
+let split, items, covers;
 if (forReg) {
 const classes = booked.filter(c => !paidBySchool(this.shared, c));
 const fees = [['Family membership', rb.membership]].concat(rb.track ? [['Shift buy-out', rb.track]] : []);
 split = classes.map(c => ({ ini: c.teacher.split(' ').pop()[0], who: c.teacher, what: c.kid + ' · ' + c.name, n: c.price })).concat({ ini: 'CG', who: 'Cedar Grove Co-op', what: fees.map(x => x[0]).join(' and '), n: rb.extras });
 items = classes.map(c => [c.kid + ' · ' + c.name, c.price]).concat(fees);
 } else {
-const parts = allocate(b, pay), own = parts.filter(x => x.group !== 'classes'), fees = own.filter(x => x.group === 'fees').length;
+const parts = allocate(b, pay); covers = coversOf(parts);
+const own = parts.filter(x => x.group !== 'classes'), fees = own.filter(x => x.group === 'fees').length;
 split = parts.filter(x => x.group === 'classes').map(x => ({ ini: x.ini, who: x.who, what: x.label, n: x.n }));
 if (own.length) split.push({ ini: 'CG', who: 'Cedar Grove Co-op', what: (fees ? [feeText(fees)] : []).concat(own.filter(x => x.group === 'extras').map(x => x.label)).join(', '), n: own.reduce((t, x) => t + x.n, 0) });
 items = b.items.map(x => [x.label, x.left]);
@@ -72,7 +76,7 @@ const bySchool = forReg ? booked.filter(c => paidBySchool(this.shared, c)) : [];
 return {
 schoolNote: bySchool.length ? [...new Set(bySchool.map(c => paidBySchool(this.shared, c)))].join(' and ') + ' will be billed ' + money(rb.toCharter) + ' for ' + listNames([...new Set(bySchool.map(c => c.kid + '’s ' + c.name))]) + '.' : '',
 registered: inClass.join(' and ') + (inClass.length === 1 ? ' is' : ' are') + ' registered for spring 2027.', forReg, back: forReg ? '/registration' : '/payments', backLabel: forReg ? 'Registration' : 'Payments',
-paying: !s.paid && due > 0, nothing: !s.paid && due === 0, paid: s.paid,
+paying: !s.paid && due > 0, nothing: !s.paid && due === 0, unfinished, paid: s.paid,
 amounts: amounts.map(([k, label, note, n]) => ({ label, note, amt: n == null ? '' : money(n), ...sel(k === chosen[0]), pick: () => this.setState({ amt: k }) })),
 methods: M.map(([label, note], i) => ({ label, note, ...sel(i === s.method), pick: () => this.setState({ method: i, bad: {} }) })),
 isOther: chosen[0] === 'part', isNewCard: s.method === 1,
@@ -87,7 +91,7 @@ if (wrong) { this.setState({ bad }); this.form.current?.querySelector('[name="' 
 const digits = s.card.num.replace(/\D/g, '');
 const method = s.method === 1 ? 'the card ending ' + digits.slice(-4) : s.method === 2 ? coop.family.bank.label : this.shared.isNew ? 'the sample card' : M[0][0];
 this.setState({ paid: { amt: money(pay), method, goesTo, remaining: money(due - pay), receipt: receiptNo(this.shared, (this.shared.payments || []).length) } });
-this.share(d => ({ payments: (d.payments || []).concat({ amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg }), ...(forReg ? { reg: { ...reg, done: true, booked } } : {}) }));
+this.share(d => ({ payments: (d.payments || []).concat({ id: newId('payment'), amt: pay, label: forReg ? 'Spring registration' : 'Payment', reg: forReg, covers }), ...(forReg ? { reg: { ...reg, done: true, booked } } : {}) }));
 window.scrollTo(0, 0);
 requestAnimationFrame(() => document.querySelector('main h1')?.focus());
 }
@@ -98,7 +102,7 @@ requestAnimationFrame(() => document.querySelector('main h1')?.focus());
 class Checkout extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, card, setCard, items, total, cantPay, schoolNote, otherNote, otherBad, bad } = vals;
+    const { registered, paying, amounts, isOther, other, setOther, methods, isNewCard, split, payAmt, pay, payLabel, paid, forReg, back, backLabel, nothing, unfinished, card, setCard, items, total, cantPay, schoolNote, otherNote, otherBad, bad } = vals;
     return (
       <div className="b-Checkout" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -187,9 +191,9 @@ class Checkout extends Component {
                     <p className="muted" style={{ marginTop: "12px", fontSize: "13px", lineHeight: "1.5" }}>{"You'll get an emailed receipt."}</p></aside></div></>) : null}{" "}
               {nothing ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
-                  <h1 style={{ fontSize: "26px", fontWeight: "500" }}>{"Nothing to pay"}</h1>{" "}
-                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{heldBack(this.shared) && forReg ? "You can register once the office approves your family." : forReg && !regOf(this.shared).done ? "Spring registration is closed right now." : forReg ? "Spring registration is already paid." : "Your balance is $0.00."}</p>{" "}
-                  <DcLink href={"/payments"} className="btn btn-primary" style={{ marginTop: "28px" }}>{"View payments"}</DcLink></section></>) : null}{" "}
+                  <h1 style={{ fontSize: "26px", fontWeight: "500" }}>{unfinished ? "Finish registering first" : "Nothing to pay"}</h1>{" "}
+                  <p className="muted" style={{ marginTop: "8px", fontSize: "16px" }}>{unfinished ? "Confirm the handbook and emergency contacts, and pick at least one class. Then you can pay." : heldBack(this.shared) && forReg ? "You can register once the office approves your family." : forReg && !regOf(this.shared).done ? "Spring registration is closed right now." : forReg ? "Spring registration is already paid." : "Your balance is $0.00."}</p>{" "}
+                  <DcLink href={unfinished ? "/registration" : "/payments"} className="btn btn-primary" style={{ marginTop: "28px" }}>{unfinished ? "Go to Registration" : "View payments"}</DcLink></section></>) : null}{" "}
               {paid ? (<>
                 <section className="card" style={{ maxWidth: "560px", margin: "40px auto 0", padding: "48px 40px", textAlign: "center" }}>
                   <span style={{ width: "56px", height: "56px", margin: "0 auto", borderRadius: "50%", background: "#e7f6ec", display: "flex", alignItems: "center", justifyContent: "center" }}>

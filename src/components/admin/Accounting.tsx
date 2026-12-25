@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useShared } from '@/components/Saved';
 import { Badge } from '@/components/ui';
 import { YEAR, TODAY, shortDay } from '@/lib/co-op-dates';
-import { accounts, familiesOf, storedInvoices, type InvoiceRow } from '@/lib/families';
+import { accounts, changeFamily, familiesOf, inPortal, nextInvoiceNo, storedInvoices, type InvoiceRow } from '@/lib/families';
 import { money } from '@/lib/family-bill';
 import { saveBlob } from '@/lib/files';
 import { newId, notice, type Shared } from '@/lib/shared';
@@ -26,35 +26,34 @@ export default function Accounting({ flash, find: start = '' }: { flash: Flash; 
   const rows = books.rows.filter((x) => (filter === 'All' || x.status === filter) && (!find || (nameOf(x.family) + ' ' + x.what + ' ' + x.id).toLowerCase().includes(find)));
 
   const markPaid = (x: InvoiceRow) => {
-    const payment = { amt: x.amt, label: 'Payment recorded by the office' };
-    share((s: Shared) => x.family === 'carter'
-      ? { payments: [...(s.payments ?? []), payment] }
+    const payment = { id: newId('payment'), amt: x.amt, label: 'Payment recorded by the office', covers: x.covers };
+    share((s: Shared) => x.covers
+      ? changeFamily(s, x.family, (f) => ({ payments: [...(f.payments ?? []), payment] }))
       : { invoices: storedInvoices(s).map((o) => (o.id === x.id ? { ...o, paid: TODAY } : o)) });
     setUndo({
       text: nameOf(x.family) + ', ' + money(x.amt) + ', is marked as paid.',
       run: () => {
-        share((s: Shared) => x.family === 'carter'
-          ? { payments: (s.payments ?? []).filter((p) => p !== payment) }
+        share((s: Shared) => x.covers
+          ? changeFamily(s, x.family, (f) => ({ payments: (f.payments ?? []).filter((p) => p.id !== payment.id) }))
           : { invoices: storedInvoices(s).map((o) => (o.id === x.id ? { ...o, paid: undefined } : o)) });
         setUndo(null);
       },
     });
   };
+  // `covers` means the line is on a family's own balance, so they get the reminder in their portal.
+  const reminded = (s: Shared, x: InvoiceRow): Partial<Shared> => (x.covers
+    ? changeFamily(s, x.family, (f) => ({
+      ...(x.order ? { orders: (f.orders ?? []).map((o) => (o.id === x.order ? { ...o, reminded: true } : o)) } : { saved: { ...f.saved, officeReminded: true } }),
+      ...notice(f, { title: 'Reminder: ' + money(x.amt) + (x.status === 'Past due' ? ' is past due' : ' is due ' + shortDay(x.due)), sub: 'From the co-op office', href: '/payments' }),
+    }))
+    : { invoices: storedInvoices(s).map((o) => (o.id === x.id ? { ...o, reminded: true } : o)) });
   const remind = (x: InvoiceRow) => {
-    share((s: Shared) => x.family === 'carter'
-      ? { saved: { ...s.saved, carterReminded: true }, ...notice(s, { title: 'Reminder: ' + money(x.amt) + ' is due', sub: 'From the co-op office', href: '/payments' }) }
-      : { invoices: storedInvoices(s).map((o) => (o.id === x.id ? { ...o, reminded: true } : o)) });
+    share((s: Shared) => reminded(s, x));
     flash('Reminder sent to the ' + nameOf(x.family));
   };
   const late = books.rows.filter((x) => x.status === 'Past due' && !x.reminded);
   const remindAll = () => {
-    share((s: Shared) => {
-      const carter = late.find((x) => x.family === 'carter');
-      return {
-        invoices: storedInvoices(s).map((o) => (late.some((x) => x.id === o.id && x.family !== 'carter') ? { ...o, reminded: true } : o)),
-        ...(carter && { saved: { ...s.saved, carterReminded: true }, ...notice(s, { title: 'Reminder: ' + money(carter.amt) + ' is due', sub: 'From the co-op office', href: '/payments' }) }),
-      };
-    });
+    share((s: Shared) => late.reduce<Shared>((now, x) => ({ ...now, ...reminded(now, x) }), s));
     setAsking(false);
     flash('Reminders sent for ' + late.length + (late.length === 1 ? ' invoice' : ' invoices'));
   };
@@ -63,9 +62,9 @@ export default function Accounting({ flash, find: start = '' }: { flash: Flash; 
     if (!draft) return;
     const amt = Math.round(Number(draft.amt) * 100) / 100, what = draft.what.trim();
     if (!(amt > 0)) return flash('Enter an amount above zero', true);
-    share((s: Shared) => draft.family === 'carter'
-      ? { orders: [...(s.orders ?? []), { id: newId('invoice'), label: what, amt }], ...notice(s, { title: 'New charge: ' + what, sub: money(amt) + ' · due ' + shortDay(draft.due), href: '/payments' }) }
-      : { invoices: [{ id: 'CG-' + (1002 + storedInvoices(s).length), family: draft.family, what, amt, due: draft.due }, ...storedInvoices(s)] });
+    share((s: Shared) => inPortal(draft.family)
+      ? changeFamily(s, draft.family, (f) => ({ orders: [...(f.orders ?? []), { id: newId('invoice'), label: what, amt, dueOn: draft.due, no: nextInvoiceNo(s) }], ...notice(f, { title: 'New charge: ' + what, sub: money(amt) + ' · due ' + shortDay(draft.due), href: '/payments' }) }))
+      : { invoices: [{ id: nextInvoiceNo(s), family: draft.family, what, amt, due: draft.due }, ...storedInvoices(s)] });
     setDraft(null); setFilter('All'); setQ('');
     flash('Invoice sent to the ' + nameOf(draft.family) + ' · ' + money(amt));
   };

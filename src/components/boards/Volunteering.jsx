@@ -53,7 +53,7 @@ const chips = [...(hasHere ? [['here', 'Your class days']] : []), ['all', 'All d
 const months = isFall ? [[2026, 8], [2026, 9], [2026, 10], [2026, 11]] : [[2027, 0], [2027, 1], [2027, 2], [2027, 3]];
 const mi = s.calMonth == null ? (mine.length ? 0 : 2) : Math.max(0, Math.min(3, s.calMonth));
 const [cy, cm] = months[mi];
-const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: m.when.split('·')[1].trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
+const evs = mine.map(m => ({ key: 'm' + m.id, iso: isoOf(m.mon, m.day), role: m.role, time: (m.when.split('·')[1] || 'All day').trim(), mine: true, who: m.who })).concat(isFall ? [] : pool.map(o => ({ key: 'o' + o.id, iso: isoOf(o.mon, o.day), role: o.role, time: o.time, mine: false, o })));
 const first = new Date(cy, cm, 1), last = new Date(cy, cm + 1, 0).getDate();
 const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const cells = [];

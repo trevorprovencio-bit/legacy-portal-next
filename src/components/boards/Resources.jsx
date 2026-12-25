@@ -16,7 +16,7 @@ renderVals() {
 const q = this.state.q.trim().toLowerCase();
 const site = siteOf(this.shared), links = site.links;
 const open = (x) => x.href || (x.doc ? docHref(x.doc) : links[x.link]);
-const hidden = Object.keys(site.docs).filter(id => site.docs[id].hidden).map(docHref);
+const hidden = Object.keys(site.docs).filter(id => site.docs[id].hidden).map(id => docHref(id));
 const shown = coop.resources.map(g => ({ ...g, items: g.items.filter(x => !hidden.includes(open(x)) && (!q || (x.label + ' ' + g.title).toLowerCase().includes(q))).map(x => ({ ...x, href: open(x) })) })).filter(g => g.items.length);
 return { groups: shown, none: shown.length === 0, q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }) };
 }

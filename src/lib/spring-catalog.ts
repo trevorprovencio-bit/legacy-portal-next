@@ -39,19 +39,26 @@ export function fallAgain(d: Shared, kid: string) {
   return { again, gone: fall.filter((f) => !again.some((x) => x.name === f.name && x.day === f.day)).map((f) => f.name) };
 }
 
-/** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed. */
+/** Seats in a class that the other family using this portal has paid for. */
+const bookedElsewhere = (d: Shared, id: string) => ((d.isNew ? d.neighbor : d.newcomer)?.reg?.booked ?? []).filter((b) => b.id === id).length;
+/** Classes picked so far, for one student or the whole family, in week order. Once paid, the list is fixed.
+ *  Until then a pick is dropped when the office hides the class or another family pays for its last seat. */
 export function pickedClasses(d: Shared, kid?: string): Booked[] {
-  const reg = regOf(d);
-  const all = reg.done && reg.booked ? reg.booked : kidsOf(d).flatMap((k) => catalogOf(d).filter((x) => !x.hidden && (reg.picks[k.name] ?? []).includes(x.id)).map((x) => ({ ...x, kid: k.name, when: DAYS[x.day].slice(0, 3) + ' · ' + periodTime(x.periods).split(' ')[0] })));
+  const reg = regOf(d), used: Record<string, number> = {};
+  const seat = (x: SpringClass) => (used[x.id] = (used[x.id] ?? bookedElsewhere(d, x.id)) + 1) <= x.spots;
+  const all = reg.done && reg.booked ? reg.booked : kidsOf(d).flatMap((k) => catalogOf(d).filter((x) => !x.hidden && (reg.picks[k.name] ?? []).includes(x.id) && seat(x)).map((x) => ({ ...x, kid: k.name, when: DAYS[x.day].slice(0, 3) + ' · ' + periodTime(x.periods).split(' ')[0] })));
   return all.filter((x) => !kid || x.kid === kid).sort((a, b) => a.day - b.day || a.periods[0] - b.periods[0]);
 }
 /** Seats still open to a student, after what brothers and sisters have picked. */
-export const seatsLeft = (d: Shared, x: SpringClass, kid?: string) => x.spots - pickedClasses(d).filter((b) => b.id === x.id && b.kid !== kid).length;
-/** Picks a class for a student, or takes it back. A class at the same time is swapped out. */
+export const seatsLeft = (d: Shared, x: SpringClass, kid?: string) => x.spots - bookedElsewhere(d, x.id) - pickedClasses(d).filter((b) => b.id === x.id && b.kid !== kid).length;
+/** What a family has to finish before it can pay for registration. */
+export const readyToPay = (d: Shared) => regOf(d).read && regOf(d).contacts && pickedClasses(d).length > 0;
+/** Picks a class for a student, or takes it back. A class at the same time is swapped out.
+ *  A class that is dropped also loses its "the school pays" mark, so picking it again starts fresh. */
 export function togglePick(d: Shared, kid: string, x: SpringClass): Partial<Shared> {
   const reg = regOf(d), mine = reg.picks[kid] ?? [], list = catalogOf(d);
   const next = mine.includes(x.id) ? mine.filter((id) => id !== x.id) : [...mine.filter((id) => { const o = list.find((y) => y.id === id); return !!o && !overlaps(o, x); }), x.id];
-  return { reg: { ...reg, picks: { ...reg.picks, [kid]: next } } };
+  return { reg: { ...reg, picks: { ...reg.picks, [kid]: next }, charter: { ...reg.charter, [kid]: (reg.charter[kid] ?? []).filter((id) => next.includes(id)) } } };
 }
 /** The classes of one weekday, grouped by period. */
 export function periodsOn(d: Shared, day: number) {

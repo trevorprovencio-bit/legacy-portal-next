@@ -6,11 +6,12 @@ import { Badge, Icon, ICONS } from '@/components/ui';
 import { coop } from '@/lib/data';
 import { decide as decideFamily, requestsOf, type Request } from '@/lib/approval';
 import { shortDay } from '@/lib/co-op-dates';
-import { familiesOf, familyCount, invoicesOf, storedFamilies, type Family } from '@/lib/families';
+import { familiesOf, familyCount, formsOf, invoicesOf, storedFamilies, type Family } from '@/lib/families';
 import { money } from '@/lib/family-bill';
 import { newId, notice, type NewKid, type Shared } from '@/lib/shared';
 import { GOAL } from '@/lib/shifts';
 import { share } from '@/lib/store';
+import { OFFICE } from '@/lib/routes';
 import { GRADES } from '@/lib/timetable';
 import { Field, Title, type Flash } from './ui';
 
@@ -33,7 +34,7 @@ export default function FamilyRecords({ flash, find: start = '' }: { flash: Flas
     if (yes && taken) return flash('The ' + coop.family.name + 's already have a student called ' + kid.name, true);
     share((s: Shared) => ({
       newKids: (s.newKids ?? []).flatMap((k) => (k !== kid ? [k] : yes ? [{ ...k, approved: true }] : [])),
-      ...notice(s, yes ? { title: kid.name + ' was approved', sub: 'Pick spring classes now', href: '/registration' } : { title: kid.name + ' was not added', sub: 'Message the office with questions', href: '/messages' }),
+      ...notice(s, yes ? { title: kid.name + ' was approved', ...(s.reg?.done ? { sub: 'Message the office to add spring classes', href: OFFICE } : { sub: 'Pick spring classes now', href: '/registration' }) } : { title: kid.name + ' was not added', sub: 'Message the office with questions', href: OFFICE }),
     }));
     flash(yes ? kid.name + ' is now a student in the ' + coop.family.name + ' family' : 'Declined · the family was told');
   };
@@ -117,7 +118,7 @@ export default function FamilyRecords({ flash, find: start = '' }: { flash: Flas
                   <div><p className="font-semibold">Volunteer hours, spring</p><p className="muted">{f.hours} of {GOAL} signed up</p></div>
                   <div><p className="font-semibold">Office note</p><p className="muted">{f.note || 'None'}</p></div>
                 </div>
-                {f.id === 'carter' && (d.forms ?? []).length > 0 && <div className="mt-5 text-sm"><p className="font-semibold">Forms sent in</p>{(d.forms ?? []).map((x, i) => <p key={i} className="muted" style={{ marginTop: 4 }}>{x.form} · {x.about}</p>)}</div>}
+                {formsOf(d, f.id).length > 0 && <div className="mt-5 text-sm"><p className="font-semibold">Forms sent in</p>{formsOf(d, f.id).map((x, i) => <div key={i} className="muted" style={{ marginTop: 4 }}>{x.form} · {x.about}{x.note && <p className="max-w-[640px] whitespace-pre-line [overflow-wrap:anywhere]" style={{ marginTop: 2 }}>“{x.note}”</p>}</div>)}</div>}
                 {f.id === 'new-family' ? <p className="muted mt-5 text-sm">This family keeps its own details up to date under Account.</p> : <button type="button" className="btn mt-5" onClick={() => setDraft(f)}>Edit record</button>}
               </>}</div>}
             </div>

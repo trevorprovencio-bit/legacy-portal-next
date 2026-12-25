@@ -5,7 +5,8 @@ import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { coop } from '@/lib/data';
 import { shortDay } from '@/lib/co-op-dates';
-import { classPath } from '@/lib/routes';
+import { OFFICE, classPath } from '@/lib/routes';
+import { regOf } from '@/lib/spring-catalog';
 import DcLink from '@/components/DcLink';
 import { CARTERS, CARTER_ADDRESS } from '@/lib/families';
 import { GRADES, kidsOf } from '@/lib/timetable';
@@ -18,13 +19,27 @@ const INPUT = { width: '100%', boxSizing: 'border-box', minHeight: '44px', margi
 
 const RECORDS = coop.family.students;
 const recordOf = (k) => RECORDS.find((x) => x.name === k.name);
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Takes a student the family added off the account, with everything picked for them. */
+const withoutKid = (d, name) => {
+const newKids = (d.newKids || []).filter(k => k.name !== name);
+if (kidsOf({ ...d, newKids }).some(k => k.name === name)) return { newKids }; // another student has this name
+const drop = (x) => x && Object.fromEntries(Object.entries(x).filter(([k]) => k !== name)), reg = regOf(d);
+return { newKids, lunch: drop(d.lunch), lunchDraft: drop(d.lunchDraft), ...(d.reg ? { reg: { ...reg, picks: drop(reg.picks), charter: drop(reg.charter) } } : {}),
+going: d.going && Object.fromEntries(Object.entries(d.going).map(([k, list]) => [k, k === 'valentine' ? list : list.filter(x => x !== name)])),
+saved: d.saved && Object.fromEntries(Object.entries(d.saved).filter(([k]) => !['allergies', 'pickup', 'photo', 'charter', 'lunchPref', 'school'].includes(k.slice(0, -name.length - 1)) || !k.endsWith('-' + name))) };
+};
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { fam: null, adding: false, sent: false, tab: 0, kid: '', grade: GRADES[0], pw: null, pwNote: '' }; }
+constructor(p) { super(p); this.state = { fam: null, adding: false, sent: false, tab: 0, kid: '', grade: GRADES[0], pw: null, pwNote: '', removing: '' }; }
 renderVals() {
 const s = this.state, family = this.shared.family || CARTERS, saved = this.shared.saved || {};
-const isNew = !!this.shared.isNew;
+const isNew = !!this.shared.isNew, all = kidsOf(this.shared), added = this.shared.newKids || [], reg = regOf(this.shared);
+const twin = s.adding && s.kid.trim() ? all.concat(added).find(k => sameName(k.name, s.kid)) : null;
 return {
+regDone: reg.done, twin, removing: s.removing, askRemove: (name) => this.setState({ removing: name }), remove: (name) => { this.share(d => withoutKid(d, name)); this.setState({ removing: '', sent: false }); },
+// A student with paid classes stays, and so does the last one in the family.
+canRemove: (name) => all.length > 1 && added.some(k => k.approved && k.name === name) && !(reg.done && (reg.booked || []).some(b => b.kid === name)),
 isNew, pickup: listNames(parentNames(this.shared).concat(isNew ? [] : coop.family.alsoPicksUp)).replace(' and ', ', '), myPhone: (family[0] || {}).phone,
 tabs: ['Family', 'Students', 'Notifications', 'Privacy', 'Sign-in and security'].map((label, i) => ({ label, cur: s.tab === i ? 'true' : 'false', bg: s.tab === i ? '#eef0fd' : 'transparent', color: s.tab === i ? '#4555d9' : '#374151', weight: s.tab === i ? 600 : 500, pick: () => this.setState({ tab: i }) })),
 t0: s.tab === 0, t1: s.tab === 1, t2: s.tab === 2, t3: s.tab === 3, t4: s.tab === 4,
@@ -32,7 +47,7 @@ family, fam: s.fam, famBtn: s.fam ? 'Save' : 'Edit', famBad: !!s.fam && s.fam.so
 toggleFam: () => { if (s.fam) this.share({ family: s.fam }); this.setState({ fam: s.fam ? null : family }); }, cancelFam: () => this.setState({ fam: null }),
 setFam: (i, k) => (e) => this.setState({ fam: s.fam.map((p, j) => (j === i ? { ...p, [k]: e.target.value } : p)) }),
 adding: s.adding, sentKid: s.sent, addKid: () => this.setState({ adding: true, sent: false }), kid: s.kid, grade: s.grade, setKid: (e) => this.setState({ kid: e.target.value }), setGrade: (e) => this.setState({ grade: e.target.value }),
-kids: kidsOf(this.shared), newKids: (this.shared.newKids || []).filter(k => !k.approved), sendKid: () => { this.share(d => ({ newKids: (d.newKids || []).concat({ name: s.kid.trim(), grade: s.grade, approved: isNew }) })); this.setState({ adding: false, sent: true, kid: '', grade: GRADES[0] }); },
+kids: kidsOf(this.shared), newKids: (this.shared.newKids || []).filter(k => !k.approved), sendKid: () => { if (twin) return; this.share(d => ({ newKids: (d.newKids || []).concat({ name: s.kid.trim(), grade: s.grade, approved: isNew }) })); this.setState({ adding: false, sent: true, kid: '', grade: GRADES[0] }); },
 pw: s.pw, pwNote: s.pwNote, pwChanged: !!this.shared.pwChanged, startPw: () => this.setState({ pw: s.pw ? null : { now: '', next: '', again: '' }, pwNote: '' }), setPw: (k) => (e) => this.setState({ pw: { ...s.pw, [k]: e.target.value }, pwNote: '' }),
 savePw: (e) => { e.preventDefault(); const p = s.pw; const bad = !p.now ? 'Enter your current password.' : p.next.length < 8 ? 'Use at least 8 characters.' : p.next !== p.again ? 'The new passwords do not match.' : ''; if (bad) { this.setState({ pwNote: bad }); return; } this.share({ pwChanged: true }); this.setState({ pw: null }); },
 twoStep: !!saved.twoStep, toggleTwoStep: () => this.share(d => ({ saved: { ...d.saved, twoStep: !(d.saved || {}).twoStep } }))
@@ -43,7 +58,10 @@ twoStep: !!saved.twoStep, toggleTwoStep: () => this.share(d => ({ saved: { ...d.
 export default class Account extends Component {
   render() {
     const vals = this.renderVals() || {};
-    const { isNew, pickup, myPhone, tabs, t0, family, fam, famBtn, famBad, toggleFam, cancelFam, setFam, t1, addKid, adding, sendKid, sentKid, kid, grade, setKid, setGrade, newKids, kids, t2, t3, t4, pw, pwNote, pwChanged, startPw, setPw, savePw, twoStep, toggleTwoStep } = vals;
+    const { isNew, pickup, myPhone, tabs, t0, family, fam, famBtn, famBad, toggleFam, cancelFam, setFam, t1, addKid, adding, sendKid, sentKid, kid, grade, setKid, setGrade, newKids, kids, t2, t3, t4, pw, pwNote, pwChanged, startPw, setPw, savePw, twoStep, toggleTwoStep, regDone, twin, removing, askRemove, remove, canRemove } = vals;
+const removeButton = (name) => removing === name
+  ? <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", fontSize: "14px" }}>{"Remove " + name + "?"}<button className="btn" autoFocus onClick={() => remove(name)}>{"Remove"}</button><button className="btn" onClick={() => askRemove("")}>{"Keep"}</button></span>
+  : <button className="btn" aria-label={"Remove " + name} onClick={() => askRemove(name)}>{"Remove"}</button>;
     return (
       <div className="b-Account" style={{ display: 'contents' }}>
       <div style={{ minHeight: "100vh", background: "#f3f4f7" }}>
@@ -78,8 +96,8 @@ export default class Account extends Component {
                         ))}</div>{" "}
                       {famBad ? <p style={{ marginTop: "10px", fontSize: "14px", color: "#b3261e" }}>{"Each parent needs a name and an email."}</p> : null}{" "}
                       <h3 style={{ margin: "28px 0 12px", fontSize: "15px", fontWeight: "600" }}>{"Home and emergency contacts"}</h3>{" "}
-                      <EditRow id="address" label="Home address" value={CARTER_ADDRESS} />
-                      <EditRow id="em1" label="Emergency contact" value={coop.family.contacts[0]} />
+                      <EditRow id="address" label="Home address" value={CARTER_ADDRESS} required />
+                      <EditRow id="em1" label="Emergency contact" value={coop.family.contacts[0]} required />
                       <EditRow id="em2" label="Second emergency contact" value={isNew ? "None yet" : coop.family.contacts[1]} cta={isNew ? "Add" : "Edit"} /></section></>) : null}{" "}
                   {t1 ? (<>
                     <section id="students" className="card">
@@ -87,29 +105,33 @@ export default class Account extends Component {
                         <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Students"}</h2>
                         <button className="btn" onClick={addKid}>{"Add a student"}</button></div>{" "}
                       {kids.map((k, i) => (
-                        <div key={k.name} style={{ display: "flex", alignItems: "center", gap: "14px", marginTop: i ? "10px" : "20px", padding: "16px", borderRadius: "12px", border: "1px solid #e3e5eb" }}>
+                        <div key={k.name} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", marginTop: i ? "10px" : "20px", padding: "16px", borderRadius: "12px", border: "1px solid #e3e5eb" }}>
                           <span style={{ width: "44px", height: "44px", borderRadius: "50%", background: k.soft, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", color: k.ink }}>{k.ini}</span>{" "}
-                          <div style={{ flex: "1" }}>
+                          <div style={{ flex: "1 1 150px" }}>
                             <p style={{ fontSize: "15px", fontWeight: "600" }}>{k.name}</p>
                             <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{k.grade}{i < RECORDS.length && !isNew ? " · Fall 2026" : " · joins in spring"}</p></div>{" "}
-                          <DcLink href={isNew ? "/classes" : recordOf(k) ? classPath(recordOf(k).firstClass) : "/registration"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{i < RECORDS.length || isNew ? "Classes" : "Register"}</DcLink></div>
+                          <DcLink href={isNew ? "/classes" : recordOf(k) ? classPath(recordOf(k).firstClass) : regDone ? OFFICE : "/registration"} style={{ fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>{i < RECORDS.length || isNew ? "Classes" : regDone ? "Ask about classes" : "Register"}</DcLink>
+                          {canRemove(k.name) ? removeButton(k.name) : null}</div>
                       ))}{" "}
                       {newKids.map((k, i) => (
-                        <div key={i} style={{ marginTop: "10px", padding: "16px", borderRadius: "12px", border: "1px dashed #c9cff5" }}>
-                          <p style={{ fontSize: "15px", fontWeight: "600" }}>{k.name}</p>
-                          <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{k.grade}{" · waiting for approval"}</p></div>
+                        <div key={i} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", marginTop: "10px", padding: "16px", borderRadius: "12px", border: "1px dashed #c9cff5" }}>
+                          <div style={{ flex: "1 1 150px" }}>
+                            <p style={{ fontSize: "15px", fontWeight: "600" }}>{k.name}</p>
+                            <p className="muted" style={{ marginTop: "2px", fontSize: "14px" }}>{k.grade}{" · waiting for approval"}</p></div>
+                          {removeButton(k.name)}</div>
                       ))}{" "}
                       {adding ? (<>
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "12px", marginTop: "12px", padding: "16px", borderRadius: "12px", border: "1px dashed #c9cff5", fontSize: "13px", color: "#5b6472" }}>
                           <label style={{ flex: "1 1 200px" }}>{"First name"}
-                            <input placeholder="e.g. Theo" value={kid} onChange={setKid} style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", marginTop: "6px", padding: "0 12px", borderRadius: "10px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }} /></label>{" "}
+                            <input placeholder="e.g. Theo" value={kid} onChange={setKid} aria-invalid={twin ? true : undefined} aria-describedby={twin ? "twin" : undefined} style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", marginTop: "6px", padding: "0 12px", borderRadius: "10px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }} /></label>{" "}
                           <label style={{ flex: "1 1 140px" }}>{"Grade"}
                             <span style={{ position: "relative", display: "block", marginTop: "6px" }}>
                               <select value={grade} onChange={setGrade} style={{ width: "100%", boxSizing: "border-box", minHeight: "44px", padding: "0 40px 0 12px", appearance: "none", WebkitAppearance: "none", background: "#ffffff", borderRadius: "10px", border: "1px solid #d5d9e0", font: "15px Inter, sans-serif" }}>
                                 {GRADES.map((g) => <option key={g}>{g}</option>)}</select></span></label>{" "}
-                          <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim()}>{isNew ? "Add" : "Send for approval"}</button></div></>) : null}{" "}
+                          <button className="btn btn-primary" onClick={sendKid} disabled={!kid.trim() || !!twin}>{isNew ? "Add" : "Send for approval"}</button>
+                          {twin ? <p id="twin" role="alert" style={{ flex: "1 1 100%", fontSize: "14px", color: "#a8322a" }}>{"You already have a student called " + twin.name + ". Add a middle initial so teachers can tell them apart."}</p> : null}</div></>) : null}{" "}
                       {sentKid ? (<>
-                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{isNew ? "Added. They’ll be in Registration when you choose classes." : "Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
+                        <p style={{ marginTop: "12px", fontSize: "14px", color: "#1d6b3a" }}>{isNew ? regDone ? "Added. Your registration is already paid, so message the office to add their classes." : "Added. They’ll be in Registration when you choose classes." : "Sent. An admin will approve the new student and email you."}</p></>) : null}{" "}
                       <p className="muted" style={{ marginTop: "12px", fontSize: "13px" }}>{isNew ? "One membership covers every student in the family." : "New students are approved by an admin. You'll get an email when they're added."}</p>{" "}
                       {kids.map((k) => { const id = (x) => (k.name === RECORDS[0].name && !isNew ? x : x + "-" + k.name); return (
                         <React.Fragment key={k.name}>

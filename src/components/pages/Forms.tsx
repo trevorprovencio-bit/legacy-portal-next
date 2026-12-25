@@ -21,7 +21,7 @@ function Forms({ query }: { query: Record<string, string> }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (k: string) => String(f.get(k) ?? '').trim();
     const about = birthday ? [v('kid'), v('package'), dayText(v('date')), v('guests') + ' guests'].join(' · ') : [v('kid'), v('help')].join(' · ');
-    share((d: Shared) => ({ forms: [...(d.forms ?? []), { form: birthday ? 'Birthday package' : 'Scholarship application', about }] }));
+    share((d: Shared) => ({ forms: [...(d.forms ?? []), { form: birthday ? 'Birthday package' : 'Scholarship application', about, note: v(birthday ? 'note' : 'why') || undefined }] }));
     if (!birthday) share(keepDraft('scholarship', ''));
     setSent(about); window.scrollTo(0, 0);
   };

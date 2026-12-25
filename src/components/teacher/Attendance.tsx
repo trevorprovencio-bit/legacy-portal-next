@@ -27,12 +27,14 @@ function Sheet() {
   const days = sessionsOf(d, cls), date = days.includes(picked) ? picked : days[days.length - 1];
   const key = cls.name + '|' + date, saved = marksOf(d, cls, date), draft = d.marksDraft?.[key];
   // Absences families reported are already filled in.
-  const told = toldAbsent(d, cls.name, date, fullName), marks = draft ?? saved ?? Object.fromEntries(Object.entries(told).filter(([name]) => rosterOf(d, cls).some((s) => s.name === name)));
+  const told = toldAbsent(d, cls.name, date, fullName), marked = draft ?? saved ?? {};
+  // One reported after marking started fills in too, unless the teacher already marked that student.
+  const marks: Marks = { ...Object.fromEntries(Object.entries(told).filter(([name]) => rosterOf(d, cls).some((s) => s.name === name))), ...marked };
   const roster = rosterOf(d, cls), left = roster.filter((s) => !marks[s.name]).length, next = nextSession(d, cls);
   // Kept as it's marked, so another screen or a reload loses nothing.
   const setDraft = (m?: Marks) => share((s: Shared) => { const rest = { ...s.marksDraft }; if (m) rest[key] = m; else delete rest[key]; return { marksDraft: rest }; });
-  const mark = (name: string, entry: Entry) => setDraft({ ...marks, [name]: entry });
-  const markRest = () => setDraft({ ...Object.fromEntries(roster.map((s) => [s.name, { mark: 'here' as Mark }])), ...marks });
+  const mark = (name: string, entry: Entry) => setDraft({ ...marked, [name]: entry });
+  const markRest = () => setDraft({ ...Object.fromEntries(roster.filter((s) => !marks[s.name]).map((s) => [s.name, { mark: 'here' as Mark }])), ...marked });
 
   const save = () => {
     // The parent portal shows one family. They hear about a late or absent mark that is new.

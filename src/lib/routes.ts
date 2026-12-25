@@ -57,6 +57,9 @@ export const classPath = (cls: string) => {
   return c ? `/classes/${c.slug}` : '/classes';
 };
 
+/** The conversation with the office, for every "Message the office" link. */
+export const OFFICE = '/messages?to=' + encodeURIComponent('Cedar Grove Co-op');
+
 /** Turn a prototype link ("Volunteering.dc.html", "Class-PE.dc.html#x") into an app route. */
 export function toRoute(href: unknown): string | undefined {
   if (href == null || href === false) return undefined;

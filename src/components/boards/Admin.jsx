@@ -4,7 +4,7 @@
 import React from 'react';
 import { DCLogic, T, A, B, L, R, P } from '@/lib/dc';
 import { coop } from '@/lib/data';
-import { isoOf, signUp } from '@/lib/shifts';
+import { goalOf, hoursOf, isoOf, myShifts, signUp } from '@/lib/shifts';
 import DcLink from '@/components/DcLink';
 import AdminSearch from '@/components/admin/AdminSearch';
 import AssignShift from '@/components/admin/AssignShift';
@@ -14,9 +14,10 @@ import FamilyRecords from '@/components/admin/FamilyRecords';
 import RegistrationSetup from '@/components/admin/RegistrationSetup';
 import WebsitePages from '@/components/admin/WebsitePages';
 import { TODAY, YEAR, coopDates, dayText, daysOf, rangeText, shortDay, weekday } from '@/lib/co-op-dates';
-import { accounts, familyCount } from '@/lib/families';
+import { accounts, changeFamily, familyCount, inPortal } from '@/lib/families';
+import { OFFICE } from '@/lib/routes';
 import { waitingOf } from '@/lib/approval';
-import { listNames } from '@/lib/who';
+import { familyName, listNames } from '@/lib/who';
 import { money } from '@/lib/family-bill';
 import { keepDraft, newId, notice } from '@/lib/shared';
 import { NEXT_PAYOUT, TEACHERS, classesOf, payoutsOf, teach } from '@/lib/teaching';
@@ -33,21 +34,29 @@ const VIEWS = ['home', 'announcements', 'payouts', 'shifts', 'team', 'calendar',
 const NAMES = ['Home', 'Announcements', 'Teacher payouts', 'Shift coverage', 'Team and roles', 'Calendar', 'Classes and catalog', 'Registration setup', 'Accounting and invoices', 'Website and pages', 'Family records'];
 const ROLE_COLORS = { Owner: '#3a47b8', 'Volunteer coordinator': '#0b6b52', Treasurer: '#7a5310', Registrar: '#5e34a8' };
 
+/** The coordinator works with shifts and shift reminders only. */
+const allowed = (role, view) => (role === 'owner' || view === 1 || view === 3 ? view : 3);
+/** Puts an announcement in the bell of each family with a portal here that is in the group it went to. */
+const tellFamilies = (d, aud, msg) => ['carter', 'new-family'].reduce((now, id) => ({ ...now, ...changeFamily(now, id, f => {
+const gets = aud === 0 || (aud === 4 ? hoursOf(myShifts(f)) < goalOf(f) : aud === 5 ? accounts(now).rows.some(x => x.family === id && x.status === 'Past due') : id === 'carter' && aud !== 2);
+return gets ? notice(f, { title: msg.length > 120 ? msg.slice(0, 117).trimEnd() + '…' : msg, sub: 'From the co-op office', href: OFFICE }) : {};
+}) }), d);
+
 const W0 = office.coverage;
 class Component extends DCLogic {
 /** The shift parents see under Volunteering for this place in the week. */
 srcOf(at, role) { const iso = new Date(Date.parse(office.coverageWeek) + at * 864e5).toISOString().slice(0, 10); return (coop.openShifts.find(o => o.role === role && isoOf(o.mon, o.day) === iso) || {}).id; }
 assign(at, role, who, family) {
-const src = this.srcOf(at, role), name = who.split(' '), day = W0[at][0], own = family === 'carter', short = name[0] + ' ' + name[name.length - 1][0] + '.';
-this.share(d => own ? { ...signUp(d, src, name[0]), ...notice(d, { title: 'The office signed ' + name[0] + ' up for a shift', sub: role + ' · ' + shortDay(isoOf(...(({ mon, day }) => [mon, day])(coop.openShifts.find(o => o.id === src)))), href: '/volunteering?show=mine' }) } : { assigned: { ...d.assigned, [src]: short } });
+const src = this.srcOf(at, role), name = who.split(' '), day = W0[at][0], short = name[0] + ' ' + name[name.length - 1][0] + '.';
+this.share(d => inPortal(family) ? changeFamily(d, family, f => ({ ...signUp(f, src, name[0]), ...notice(f, { title: 'The office signed ' + name[0] + ' up for a shift', sub: role + ' · ' + shortDay(isoOf(...(({ mon, day }) => [mon, day])(coop.openShifts.find(o => o.id === src)))), href: '/volunteering?show=mine' }) })) : { assigned: { ...d.assigned, [src]: short } });
 this.setState({ assigning: null });
 this.flash(name[0] + ' has ' + day + ' ' + role + ' · they were told');
 }
-unassign(src, role) { this.share(d => { const assigned = { ...d.assigned }; delete assigned[src]; return { assigned, added: (d.added || []).filter(a => a.src !== src) }; }); this.flash(role + ' is open again'); }
-constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invites: [], invite: null, log: [], toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: '', asking: false, sent: false, sched: null, used: office.texts.used, nudged: false, find: '', findDay: 1, finds: 0, assigning: null }; }
+unassign(src, role) { this.share(d => { const assigned = { ...d.assigned }; delete assigned[src]; const without = (f) => ({ added: (f.added || []).filter(a => a.src !== src) }); return { assigned, ...without(d), ...(d.newcomer ? { newcomer: { ...d.newcomer, ...without(d.newcomer) } } : {}) }; }); this.flash(role + ' is open again'); }
+constructor(p) { super(p); this.state = { cal: [2026, 11], day: null, menu: false, edit: null, toast: '', role: 'owner', feed: [], tick: 0, fills: {}, regs: office.registrations, invite: null, toastBad: false, view: 0, aud: 0, ch: { 0: true, 1: true, 2: true }, text: '', asking: false, sent: false, find: '', findDay: 1, finds: 0, assigning: null }; }
 // The section is in the address, so refresh, bookmarks and the Back button all work.
-readView = () => { const view = VIEWS.indexOf(new URLSearchParams(window.location.search).get('view')); this.setState({ view: view < 0 ? 0 : view, role: 'owner', menu: false }); };
-open(view, patch) { patch = { find: '', findDay: 1, assigning: null, ...patch }; if (view !== this.state.view) window.history.pushState(null, '', view ? '?view=' + VIEWS[view] : window.location.pathname); this.setState({ view, menu: false, ...patch }); window.scrollTo(0, 0); }
+readView = () => { const view = VIEWS.indexOf(new URLSearchParams(window.location.search).get('view')); this.setState({ view: allowed(this.state.role, view < 0 ? 0 : view), menu: false }); };
+open(view, patch) { view = allowed((patch && patch.role) || this.state.role, view); patch = { find: '', findDay: 1, assigning: null, ...patch }; if (view !== this.state.view) window.history.pushState(null, '', view ? '?view=' + VIEWS[view] : window.location.pathname); this.setState({ view, menu: false, ...patch }); window.scrollTo(0, 0); }
 componentDidMount() {
 super.componentDidMount();
 this.readView();
@@ -59,7 +68,7 @@ this.liveTimer = setInterval(() => {
 if (i >= Q.length) { clearInterval(this.liveTimer); return; }
 const e = Q[i++], s = this.state, fills = { ...s.fills };
 // The office is giving this one to somebody, so nobody else takes it meanwhile.
-if (e.fill && (s.assigning === e.fill.day + '|' + e.fill.role || (this.shared.assigned || {})[this.srcOf(W0.findIndex(([day]) => day === e.fill.day), e.fill.role)])) return;
+if (e.fill && (s.assigning === e.fill.day + '|' + e.fill.role || (this.shared.assigned || {})[this.srcOf(W0.findIndex(([day]) => day === e.fill.day), e.fill.role)] || [this.shared, this.shared.newcomer || {}].some(f => (f.added || []).some(a => a.src === this.srcOf(W0.findIndex(([day]) => day === e.fill.day), e.fill.role))))) return;
 if (e.fill) fills[e.fill.day + '|' + e.fill.role] = e.fill.who;
 this.setState({ feed: [{ what: e.what, dot: TONES[e.tone], at: Date.now() }].concat(s.feed), tick: s.tick + 1, fills, regs: s.regs + (e.reg || 0) });
 }, 4000);
@@ -134,14 +143,16 @@ const len = s.text.length, segs = Math.max(1, Math.ceil(len / 160));
 const T = TEACHERS.map(name => ({ ...payoutsOf(this.shared, name), name, classes: classesOf(name).map(c => c.name).join(', ') }));
 const unset = T.filter(t => !t.connected), joined = T.filter(t => t.connected), sum = (list, k) => money(list.reduce((n, t) => n + t[k], 0)).replace('.00', '');
 const W = office.coverage, shifts = W.reduce((n, [, list]) => n + list.length, 0), week = 'week of ' + shortDay(office.coverageWeek);
-// A shift the Carters pick up under Volunteering fills the same gap here.
-const mondayOf = Date.parse(office.coverageWeek), taken = Object.fromEntries((this.shared.added || []).flatMap(({ src, who }) => { const o = coop.openShifts.find(x => x.id === src), at = (Date.parse(isoOf(o.mon, o.day)) - mondayOf) / 864e5; return W[at] ? [[W[at][0] + '|' + o.role, who + ' ' + coop.family.name[0] + '.']] : []; }));
+// A shift either family picks up under Volunteering fills the same gap here.
+const mondayOf = Date.parse(office.coverageWeek), taken = Object.fromEntries((this.shared.added || []).map(a => ({ ...a, name: coop.family.name })).concat(((newcomer && newcomer.added) || []).map(a => ({ ...a, name: familyName({ ...newcomer, isNew: true }) }))).flatMap(({ src, who, name }) => { const o = coop.openShifts.find(x => x.id === src), at = (Date.parse(isoOf(o.mon, o.day)) - mondayOf) / 864e5; return W[at] ? [[W[at][0] + '|' + o.role, who + ' ' + name[0] + '.']] : []; }));
 const given = Object.fromEntries(W.flatMap(([day, list], at) => list.flatMap(([role]) => { const who = (this.shared.assigned || {})[this.srcOf(at, role)]; return who ? [[day + '|' + role, who]] : []; })));
 const fills = { ...s.fills, ...taken, ...given };
 const openList = [].concat(...W.map(([day, list]) => list.filter(x => !x[2] && !fills[day + '|' + x[0]]).map(x => day + ' ' + x[0].toLowerCase()))), open = openList.length;
 const waiting = unset.every(t => t.invited);
 const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.ch[i]), blocked = !s.text.trim() || !WHERE.length;
-const entry = (when) => ({ msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when });
+// What was sent or scheduled is kept in the store, so it's still here after leaving Admin.
+const log = this.shared.announcements || [], invites = this.shared.invites || [], used = office.texts.used + log.reduce((a, x) => a + (x.scheduled ? 0 : x.texts || 0), 0);
+const entry = (when, more) => ({ id: newId('announcement'), msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when, ...more });
 return {
 nav: (owner ? [['Home', 'home', 0], ['Family records', 'fam', 10, 'Families'], ['Registration setup', 'reg', 7], ['Announcements', 'msg', 1], ['Shift coverage', 'vol', 3, 'Classes and campus'], ['Classes and catalog', 'book', 6], ['Calendar', 'cal', 5], ['Accounting and invoices', 'pay', 8, 'Money'], ['Teacher payouts', 'pay', 2], ['Website and pages', 'web', 9, 'Setup'], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i, head]) => ({ head, label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids + joining.length > 0), badge: String(i === 10 ? waitingKids + joining.length : open), pick: go(i) })),
 sections: (owner ? VIEWS.map((v, i) => [NAMES[i], v]) : [[NAMES[3], VIEWS[3]], ['Shift reminders', VIEWS[1]]]), find: s.find, findDay: s.findDay, finds: s.finds, jump: (v, find = '', findDay = 1) => this.open(VIEWS.indexOf(v), { find, findDay, finds: s.finds + 1 }),
@@ -149,12 +160,12 @@ menu: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), feeding: s.fee
 view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
 ...this.calVals(),
 isCoord: !owner, msgTitle: owner ? 'Announcements' : 'Shift reminders',
-roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.open(k === 'owner' ? 0 : 3, k === 'owner' ? { role: k, aud: 0, asking: false, text: '' } : { role: k, aud: 4, asking: false, sent: false, text: 'Shifts are still open the week of ' + shortDay(office.coverageWeek) + '. Grab one in the portal under Volunteering. Thank you!' }) })),
+roles: [['owner', 'Owner'], ['coord', 'Coordinator']].map(([k, label]) => ({ label, on: s.role === k ? 'true' : 'false', bg: s.role === k ? '#ffffff' : 'transparent', color: s.role === k ? '#171a33' : '#c9cce0', pick: () => this.open(k === 'owner' ? 0 : 3, k === 'owner' ? { role: k, aud: 0, asking: false, sent: false, text: (this.shared.drafts || {}).announcement || '' } : { role: k, aud: 4, asking: false, sent: false, text: 'Shifts are still open the week of ' + shortDay(office.coverageWeek) + '. Grab one in the portal under Volunteering. Thank you!' }) })),
 me: owner ? { ini: iniOf(office.owner), name: office.owner, title: 'Owner · full access', color: '#3a47b8' } : { ini: iniOf(office.coordinator), name: office.coordinator, title: 'Volunteer coordinator', color: '#0b6b52' },
 covEyebrow: owner ? 'W' + week.slice(1) : 'Hi ' + first(office.coordinator) + ' · W' + week.slice(1),
 invite: () => this.setState({ invite: s.invite ? null : { name: '', email: '', role: 'Volunteer coordinator' } }), inviteLabel: s.invite ? 'Cancel' : 'Invite someone', inv: s.invite,
-setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value } }), sendInv: (e) => { e.preventDefault(); this.setState({ invites: s.invites.concat(s.invite), invite: null }); },
-team: office.team.map(p => [iniOf(p.name), p.name, p.role, ROLE_COLORS[p.role], p.access, p.seen]).concat(s.invites.map(p => [iniOf(p.name), p.name, p.role, '#5f6474', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#5f6474' ? '#4d5564' : color })),
+setInv: (k) => (e) => this.setState({ invite: { ...s.invite, [k]: e.target.value } }), sendInv: (e) => { e.preventDefault(); this.share(d => ({ invites: (d.invites || []).concat(s.invite) })); this.setState({ invite: null }); },
+team: office.team.map(p => [iniOf(p.name), p.name, p.role, ROLE_COLORS[p.role], p.access, p.seen]).concat(invites.map(p => [iniOf(p.name), p.name, p.role, '#5f6474', ['Waiting to accept'], 'Invite sent to ' + p.email])).map(([ini, name, role, color, access, seen], i) => ({ ini, name, role, color, access, seen, line: i ? '1px solid #eef0f3' : 'none', badgeBg: color + '1f', badgeColor: color === '#5f6474' ? '#4d5564' : color })),
 roleCards: office.roles,
 kpis: [{ label: 'Member families', value: String(members), note: '+' + (office.newFamilies + members - coop.familyCount) + ' since fall', color: '#1d6b3a' }, { label: 'Spring registrations', value: String(regs), note: (members - regs) + ' families to go', color: '#4d5564' }, { label: 'Past-due balances', value: money(books.pastDue).replace('.00', ''), note: books.lateFamilies + ' families', color: books.pastDue ? '#b3261e' : '#1d6b3a' }, { label: 'Shifts filled, ' + week, value: (shifts - open) + ' / ' + shifts, note: open + ' open', color: open ? '#9a5b00' : '#1d6b3a' }],
 alerts: (joining.length ? [{ title: joining.length + (joining.length === 1 ? ' new family' : ' new families') + ' to approve', sub: listNames(joining.map(r => r.family.name)) + (joining.length === 1 ? ' is' : ' are') + ' waiting to register', cta: 'Review', go: go(10) }] : []).concat(open ? [{ title: open + (open === 1 ? ' volunteer shift' : ' volunteer shifts') + ' open', sub: 'W' + week.slice(1) + ': ' + openList.join(', '), cta: 'See shifts', go: go(3) }] : []).concat(waitingKids ? [{ title: waitingKids + (waitingKids === 1 ? ' new student' : ' new students') + ' to approve', sub: 'Added by the ' + coop.family.name + ' family', cta: 'Review', go: go(10) }] : []).concat(unset.length ? [{ title: unset.length + (unset.length === 1 ? ' teacher' : ' teachers') + ' not set up for payouts', sub: listNames(unset.map(t => t.name)) + (unset.length === 1 ? ' has ' : ' have ') + (waiting ? 'been invited, not connected yet' : 'not connected an account'), cta: 'See payouts', go: go(2) }] : []).concat([{ title: books.lateFamilies + ' families past due', sub: 'Oldest balance is ' + books.oldestDays + ' days', cta: 'See invoices', go: go(8) }, { title: 'Registration closes ' + closes, sub: (members - regs) + ' families have not registered for spring', cta: 'Announce', go: () => this.open(1, { aud: 0, sent: false, asking: false, text: 'Spring registration closes ' + closes + '. Renew your membership and pick classes in the portal.' }) }]),
@@ -162,15 +173,16 @@ activity: s.feed.map((e, i) => ({ what: e.what, when: i === 0 ? 'Just now' : Mat
 composing: !s.sent, sent: s.sent,
 audiences: AUD.map(([label], i) => ({ i, label, on: s.aud === i ? 'true' : 'false', bg: s.aud === i ? '#171a33' : '#ffffff', line: s.aud === i ? '#171a33' : '#d5d9e0', color: s.aud === i ? '#ffffff' : '#171a33', pick: () => this.setState({ aud: i, asking: false }) })).filter(a => owner || a.i === 4 || a.i === 0),
 channels: ['Text message', 'Email', 'App notification'].map((label, i) => ({ label, on: !!s.ch[i], toggle: () => this.setState({ asking: false, ch: { ...s.ch, [i]: !s.ch[i] } }) })),
-text: s.text, onText: (e) => { const v = e.target.value; this.share(keepDraft('announcement', v)); this.setState({ text: v, sched: null, asking: false }); },
+text: s.text, onText: (e) => { const v = e.target.value; this.share(keepDraft('announcement', v)); this.setState({ text: v, asking: false }); },
 chars: String(len), segments: segs === 1 ? '1 text' : segs + ' texts each', recipients: String(n), cost: String(s.ch[0] ? n * segs : 0),
-preview: s.text || 'Your message shows here.', used: String(s.used),
+preview: s.text || 'Your message shows here.', used: String(used),
 blocked, blockedWhy: !s.text.trim() ? 'Write a message first.' : !WHERE.length ? 'Pick at least one way to send it.' : '',
 asking: s.asking, ask: () => this.setState({ asking: true }), dontSend: () => this.setState({ asking: false }), sendWhat: 'Send to ' + AUD[s.aud][0].toLowerCase() + ' (' + n + ') by ' + listNames(WHERE.map(x => x.toLowerCase())) + '? Messages can’t be unsent.',
-send: () => { this.share(keepDraft('announcement', '')); this.setState({ asking: false, sent: true, sched: null, used: s.used + (s.ch[0] ? n * segs : 0), log: [entry('Just now')].concat(s.log) }); }, again: () => this.setState({ sent: false, text: '' }),
-schedLabel: s.sched ? 'Scheduled for 7:00 AM · Cancel' : 'Schedule for tomorrow 7 AM', schedule: () => { if (s.sched) { this.setState({ log: s.log.filter(x => x !== s.sched), sched: null }); return; } const x = entry('Tomorrow 7 AM'); this.setState({ sched: x, log: [x].concat(s.log) }); },
+send: () => { const x = entry('Today', { texts: s.ch[0] ? n * segs : 0 }); this.share(d => ({ ...(s.ch[2] ? tellFamilies(d, s.aud, x.msg) : {}), ...keepDraft('announcement', '')(d), announcements: [x].concat(d.announcements || []) })); this.setState({ asking: false, sent: true }); }, again: () => this.setState({ sent: false, text: '' }),
+// A scheduled message leaves the form and waits in the list below, so writing the next one can't change it.
+schedLabel: 'Schedule for tomorrow 7 AM', schedule: () => { const x = entry('Tomorrow 7 AM', { scheduled: true, texts: s.ch[0] ? n * segs : 0 }); this.share(d => ({ ...keepDraft('announcement', '')(d), announcements: [x].concat(d.announcements || []) })); this.setState({ text: '', asking: false }); this.flash('Scheduled for tomorrow at 7:00 AM'); },
 sentWhere: WHERE.join(', ') + ' to ' + AUD[s.aud][0].toLowerCase(),
-history: s.log.concat(office.announcements),
+history: log.map(x => (!x.scheduled ? x : { ...x, cancel: () => { const back = !s.text.trim(); this.share(d => ({ ...(back ? keepDraft('announcement', x.msg)(d) : {}), announcements: (d.announcements || []).filter(o => o.id !== x.id) })); if (back) this.setState({ text: x.msg, sent: false }); this.flash('Cancelled. It won’t be sent'); } })).concat(office.announcements),
 connected: String(joined.length), paidTotal: sum(T, 'paid'), nextPayout: sum(joined, 'next'), held: unset.length ? sum(unset, 'next') : '',
 teachers: T.map(t => ({ name: t.name, classes: t.classes, paid: money(t.paid).replace('.00', ''), next: t.connected ? money(t.next).replace('.00', '') : 'On hold', needs: !t.connected, status: t.connected ? 'Connected' : t.invited ? 'Invite sent' : 'Not set up', color: t.connected ? '#1d6b3a' : '#9a5b00', inviteLabel: t.invited ? 'Resend' : 'Send invite', invite: () => { this.share(d => teach(d, { invited: [...new Set([...((d.teaching || {}).invited || []), t.name])] })); this.flash('Invite sent to ' + t.name); } })),
 filled: String(shifts - open), shiftCount: shifts, openCount: String(open),
@@ -298,14 +310,15 @@ export default class Admin extends Component {
                 <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{T(sentWhere)}{". Delivery reports update over the next few minutes."}</p>
                 <button className="btn" onClick={again} style={{ marginTop: "16px" }}>{"Write another"}</button></section></>) : null}{" "}
             <section className="card" style={{ marginTop: "24px" }}>
-              <h2 style={{ fontSize: "18px" }}>{"Recently sent"}</h2>{" "}
+              <h2 style={{ fontSize: "18px" }}>{"Sent and scheduled"}</h2>{" "}
               {L(history).map((h, $index) => (
                 <React.Fragment key={$index}>
                   <div className="line" style={{ fontSize: "14px" }}>
                     <span style={{ flex: "1", minWidth: "0" }}>
                       <span style={{ display: "block", fontWeight: "500" }}>{T(h?.msg)}</span>
                       <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(h?.meta)}</span></span>
-                    <span className="muted" style={{ flex: "none" }}>{T(h?.when)}</span></div></React.Fragment>
+                    <span className="muted" style={{ flex: "none" }}>{T(h?.when)}</span>
+                    {h?.cancel ? <button className="btn" onClick={h.cancel} aria-label={"Cancel “" + h.msg + "”"}>{"Cancel"}</button> : null}</div></React.Fragment>
               ))}</section></>) : null}{" "}
           {v2 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Teacher payouts"}</h1>{" "}

@@ -20,12 +20,13 @@ let lastStep: number | null = null;
 const load = <T,>(key: string, empty: T): T => { try { return JSON.parse(sessionStorage.getItem(key) ?? '') as T; } catch { return empty; } };
 const save = (key: string, value: unknown) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is off: each screen starts from the sample data */ } };
 
-/** Going forward keeps what the visitor did. Going back, or opening a step again, puts it as it was on arrival. */
+/** Going forward keeps what the visitor did. Going back, or opening a step again, puts it as it was on arrival.
+ *  A step they never arrived at starts from the sample data, not from what a later step did. */
 function prepare(step: number) {
   const arrivals = load<Record<number, Shared>>(ARRIVALS, {}), forward = lastStep !== null && step > lastStep;
   let d = arrivals[step];
   if (forward || !d) {
-    d = STEPS.slice(0, step - 1).reduce((x, s) => s.skip?.(x) ?? x, load<Shared>(DEMO_KEY, {}));
+    d = STEPS.slice(0, step - 1).reduce((x, s) => s.skip?.(x) ?? x, forward ? load<Shared>(DEMO_KEY, {}) : {});
     d = STEPS[step - 1].start?.(d) ?? d;
     save(ARRIVALS, { ...arrivals, [step]: d });
   }

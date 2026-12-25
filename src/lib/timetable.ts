@@ -14,7 +14,7 @@ const COLORS = [['#5266eb', '#e4e7fc', '#3a47b8'], ['#0b6b52', '#dff3ec', '#0f6b
 /** Lucy, Owen, and any student an admin has approved since. */
 export function kidsOf(d: Shared): Kid[] {
   const list = [...(d.isNew ? [] : coop.family.students), ...(d.newKids ?? []).filter((k) => k.approved)];
-  return list.map(({ name, grade }, i) => { const [dot, soft, ink] = COLORS[i % COLORS.length]; return { name, grade, level: levelOf(grade), ini: name[0].toUpperCase(), dot, soft, ink }; });
+  return list.map(({ name, grade }, i) => { const [dot, soft, ink] = COLORS[i % COLORS.length]; return { name, grade, level: levelOf(grade), ini: (name[0] ?? '?').toUpperCase(), dot, soft, ink }; });
 }
 /** The student picked in the "Lucy / Owen" switch. The choice carries from screen to screen. */
 export const kidOf = (d: Shared) => kidsOf(d).find((k) => k.name === d.kid) ?? kidsOf(d)[0];

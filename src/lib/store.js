@@ -9,7 +9,7 @@ import { DEMO_KEY, inDemo } from './demo';
 // The guided demo keeps its own copy, so it never touches what is saved here (see demo.ts).
 const KEY = inDemo ? DEMO_KEY : 'cedar-grove-demo';
 const box = () => (inDemo ? sessionStorage : localStorage);
-const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching', 'assigned', 'absences', 'marksDraft', 'joinDraft'];
+const CO_OP = ['dates', 'dateLog', 'catalog', 'regSetup', 'site', 'families', 'invoices', 'teaching', 'assigned', 'marksDraft', 'joinDraft'];
 let data = {};
 let view = data;
 let loaded = false;
@@ -18,7 +18,9 @@ const subs = new Set();
 const emit = () => {
   view = office || data.viewer !== 'new' || !data.newcomer
     ? data
-    : { ...Object.fromEntries(CO_OP.filter((k) => k in data).map((k) => [k, data[k]])), ...data.newcomer, isNew: true };
+    : { ...Object.fromEntries(CO_OP.filter((k) => k in data).map((k) => [k, data[k]])), ...data.newcomer, isNew: true,
+      // Only what's needed so two families can't take the same shift or seat.
+      neighbor: { added: data.added, reg: data.reg } };
   subs.forEach((f) => f());
 };
 const read = () => { try { return JSON.parse(box().getItem(KEY) || '{}'); } catch { return {}; /* storage is off: start fresh */ } };

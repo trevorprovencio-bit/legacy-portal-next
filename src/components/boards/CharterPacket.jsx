@@ -19,6 +19,13 @@ import TopBar from './TopBar';
 // The packet is for the sample family's own students.
 const STUDENTS = coop.family.students.map((x, i) => ({ ...x, ...kidsOf({})[i] }));
 const studentOf = (kid) => STUDENTS.find((x) => x.name === kid);
+/** The charter teacher on file: what the family saved under Account, as "Name · email", or the one we started with. */
+const teacherFor = (d, kid) => {
+const start = studentOf(kid).charterTeacher, saved = (d.saved || {})[kid === STUDENTS[0].name ? 'charter' : 'charter-' + kid];
+if (saved == null || saved === start.name + ' · ' + start.email) return start;
+const email = (/[^\s·]+@[^\s·]+/.exec(saved) || [''])[0], name = saved.replace(email, '').replace(/[\s·]+$/, '').replace(/^[\s·]+/, '');
+return { name: name || email, ini: (name.split(' ').pop()[0] || '?').toUpperCase(), role: name === start.name ? start.role : 'Charter teacher', email };
+};
 // Long sections run on to another page.
 const paginate = (lines) => {
 const pages = [[]]; let room = 660;
@@ -56,10 +63,10 @@ attached(c, inc) {
 return c.files.filter(f => inc[f.kind === 'Syllabus' ? 'syl' : 'work']).concat(inc.photos ? c.posts.flatMap(p => (p.photos || []).map(x => ({ id: x.id, file: x.name }))) : []);
 }
 pages(s) {
-const d = this.data(s), ct = studentOf(s.kid).charterTeacher, per = d.P[s.period];
+const d = this.data(s), ct = s.to || teacherFor(this.shared, s.kid), per = d.P[s.period];
 const grade = studentOf(s.kid).grade;
 const inc = s.inc;
-const cover = [[26, 'Charter packet', 1], [14, fullName(s.kid) + ' - ' + grade], [12, 'Cedar Grove Co-op'], [12, per.label + ': ' + per.range + ', 2026'], [12, 'Prepared for ' + ct.name + ' (' + ct.role + ')'], [12, ' '], [14, 'Contents', 1]].concat(d.classes.map(c => [11, c.name + ' - ' + c.teacher + ' - ' + c.n + ' items'])).concat(inc.hours ? [[11, 'Attendance and hours log - ' + d.hours + ' class hours']] : []);
+const cover = [[26, 'Charter packet', 1], [14, fullName(s.kid) + ' - ' + grade], [12, 'Cedar Grove Co-op'], [12, per.label + ': ' + per.range + ', 2026'], ...(ct.name ? [[12, 'Prepared for ' + ct.name + ' (' + ct.role + ')']] : []), [12, ' '], [14, 'Contents', 1]].concat(d.classes.map(c => [11, c.name + ' - ' + c.teacher + ' - ' + c.n + ' items'])).concat(inc.hours ? [[11, 'Attendance and hours log - ' + d.hours + ' class hours']] : []);
 const fileLines = (c, syllabus) => c.files.filter(f => (f.kind === 'Syllabus') === syllabus).flatMap(f => wrap(11, shortDay(f.date) + ': ' + f.name + ' (' + f.kind.toLowerCase() + ', ' + f.file + ')'));
 const classPage = c => [[20, c.name, 1], [12, 'Teacher: ' + c.teacher + '  -  ' + c.hrs + ' class hour' + (c.hrs > 1 ? 's' : '') + ' per week'], [12, ' ']]
 .concat(inc.syl ? [[13, 'Syllabus and curriculum outline', 1], ...wrap(11, CLASS_DATA[c.name].about), [11, 'Course goals, unit list and weekly topics for fall 2026.'], [11, 'Unit 1: Getting started   Unit 2: Core skills   Unit 3: Projects   Unit 4: Review'], ...fileLines(c, true)] : [])
@@ -88,20 +95,20 @@ clearInterval(this.timer);
 this.setState({ step: 'building', pct: 0 });
 this.timer = setInterval(() => {
 const pct = Math.min(100, this.state.pct + 7);
-if (pct >= 100) { clearInterval(this.timer); const s = this.state; this.setState({ step: 'done', pct: 100 }); this.share(d => ({ packets: [{ kid: s.kid, period: s.period, fmt: s.fmt, email: s.email, inc: s.inc }].concat(d.packets || []) })); }
+if (pct >= 100) { clearInterval(this.timer); const s = this.state; this.setState({ step: 'done', pct: 100 }); this.share(d => ({ packets: [{ kid: s.kid, period: s.period, fmt: s.fmt, email: s.email && !!teacherFor(d, s.kid).email, inc: s.inc, to: teacherFor(d, s.kid) }].concat(d.packets || []) })); }
 else this.setState({ pct });
 }, 110);
 }
 renderVals() {
-const s = this.state, d = this.data(), ct = studentOf(s.kid).charterTeacher, per = d.P[s.period];
+const s = this.state, d = this.data(), ct = teacherFor(this.shared, s.kid), first = studentOf(s.kid).charterTeacher, per = d.P[s.period];
 const radio = on => ({ on: on ? 'true' : 'false', border: on ? '#5266eb' : '#e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', ring: on ? '6px solid #5266eb' : '2px solid #b8bdc8' });
 const box = on => ({ on: on ? 'true' : 'false', boxBg: on ? '#5266eb' : '#ffffff', boxBorder: on ? '1px solid #5266eb' : '2px solid #b8bdc8', tick: on ? 1 : 0 });
 const n = d.classes.length;
 const PARTS = [['syl', 'Syllabi and curriculum outlines', 'Course plans and unit lists from each teacher', d.counts.syl], ['work', 'Assignments and work samples', 'Everything assigned, plus scans of turned-in work', d.counts.work], ['upd', 'Teacher updates and weekly recaps', 'What each class covered, as teachers posted it', d.counts.upd], ['photos', 'Class photos', 'Off by default, since group photos show other kids', d.counts.photos], ['hours', 'Attendance and hours log', 'Days attended and class hours per class', 1]];
 const pct = s.pct, stepText = pct < 35 ? 'Collecting files from ' + n + ' classes' : pct < 70 ? 'Adding the attendance and hours log' : s.fmt === 'pdf' ? 'Putting everything into one PDF' : 'Sorting files into a folder per class';
 const made = this.shared.packets || [], all = { syl: true, work: true, upd: true, photos: false, hours: true };
-const histBase = coop.pastPackets.map(x => ({ title: s.kid + ' · ' + d.P[x.period].range, sub: 'PDF · sent to ' + ct.name + ' on ' + x.sent, cfg: { kid: s.kid, period: x.period, fmt: 'pdf', inc: all } }));
-const histNew = made.filter(m => m.kid === s.kid).map(m => ({ cfg: m, title: s.kid + ' · ' + d.P[m.period].range, sub: (m.fmt === 'pdf' ? 'PDF' : 'ZIP') + ' · ' + (m.email ? 'sent to ' + ct.name + ' today' : 'made today') }));
+const histBase = coop.pastPackets.map(x => ({ title: s.kid + ' · ' + d.P[x.period].range, sub: 'PDF · sent to ' + first.name + ' on ' + x.sent, cfg: { kid: s.kid, period: x.period, fmt: 'pdf', inc: all, to: first } }));
+const histNew = made.filter(m => m.kid === s.kid).map(m => ({ cfg: m, title: s.kid + ' · ' + d.P[m.period].range, sub: (m.fmt === 'pdf' ? 'PDF' : 'ZIP') + ' · ' + (m.email ? 'sent to ' + (m.to || first).name + ' today' : 'made today') }));
 return {
 kid: s.kid, ct, total: { files: d.files }, hours: d.hours, hoursOn: s.inc.hours, classCount: n,
 kidLine: s.kid + ' · ' + studentOf(s.kid).grade, periodRange: per.range, periodLabel: per.label + ', ' + per.range,
@@ -113,7 +120,7 @@ formats: [['pdf', 'One PDF', 'Easiest to send or print'], ['zip', 'ZIP folder', 
 emailOn: s.email ? 'true' : 'false', emailBox: s.email ? '#5266eb' : '#ffffff', emailBorder: s.email ? '1px solid #5266eb' : '2px solid #b8bdc8', emailTick: s.email ? 1 : 0,
 toggleEmail: () => this.setState({ email: !s.email }),
 build: () => this.build(), download: () => this.download(), reset: () => this.setState({ step: 'form', pct: 0 }),
-sent: s.email, nothing: d.files === 0, preview: () => this.preview(), fileName: this.fileName(), fileExt: s.fmt.toUpperCase(), fileBg: s.fmt === 'pdf' ? '#d8473b' : '#5b6472',
+sent: s.email && !!ct.email, nothing: d.files === 0, preview: () => this.preview(), fileName: this.fileName(), fileExt: s.fmt.toUpperCase(), fileBg: s.fmt === 'pdf' ? '#d8473b' : '#5b6472',
 fileMeta: s.step !== 'done' ? '' : s.fmt === 'pdf' ? this.pageCount(s) + ' pages · one section per class' : (n + 1 + (s.inc.hours ? 1 : 0)) + ' PDFs · one per class' + (d.attached ? ', plus ' + d.attached + (d.attached === 1 ? ' original file' : ' original files') : ''),
 rows: d.classes.map(c => ({ name: c.name, teacher: c.teacher, n: c.n, href: classPath(c.name) })),
 history: histNew.concat(histBase).map(h => ({ ...h, download: () => this.download(h.cfg) }))
@@ -186,14 +193,14 @@ export default class CharterPacket extends Component {
                                 <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{T(o?.label)}</span>
                                 <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(o?.sub)}</span></span></button></React.Fragment>
                         ))}</div>{" "}
-                      <button role="checkbox" aria-checked={A(emailOn)} onClick={toggleEmail} className="opt" style={{ marginTop: "16px", border: "1px solid #e3e5eb", background: "#f7f8fa" }}>
+                      {!ct.email ? <p style={{ marginTop: "16px", fontSize: "15px" }}>{"There's no email on file for " + kid + "'s charter teacher, so download the packet and send it yourself."}</p> : <button role="checkbox" aria-checked={A(emailOn)} onClick={toggleEmail} className="opt" style={{ marginTop: "16px", border: "1px solid #e3e5eb", background: "#f7f8fa" }}>
                         <span className="box" style={{ background: `${T(emailBox)}`, border: `${T(emailBorder)}` }}>
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: `${T(emailTick)}` }}>
                             <path d="m5 12 5 5 9-10" /></svg></span>
                         <span aria-hidden="true" style={{ width: "36px", height: "36px", flex: "none", borderRadius: "50%", background: "#fdeee4", color: "#a4501c", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "14px", fontWeight: "600" }}>{T(ct?.ini)}</span>
                         <span style={{ flex: "1" }}>
                           <span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{"Also email it to "}{T(ct?.name)}</span>
-                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(ct?.role)}{" · "}{T(ct?.email)}</span></span></button>{" "}
+                          <span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "13px" }}>{T(ct?.role)}{" · "}{T(ct?.email)}</span></span></button>}{" "}
                       <p className="muted" style={{ marginTop: "8px", fontSize: "13px" }}>{"Charter teachers are saved on each student in "}
                         <DcLink href={"/account"}>{"Account"}</DcLink>{"."}</p>{" "}
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px", marginTop: "24px" }}>

@@ -25,8 +25,8 @@ export default function Lunch() {
   // The last button that filled in several days, so it can be taken back.
   const [filled, setFilled] = useState<{ text: string; before: [string, Pick][] } | null>(null);
   const ordered = d.lunch ?? {}, hasOrder = kids.some((k) => meals(ordered[k.name]));
-  // Choices are kept as they're made, so leaving the page doesn't lose them.
-  const of = (name: string): Pick => d.lunchDraft?.[name] ?? ordered[name] ?? {};
+  // Choices are kept as they're made, so leaving the page doesn't lose them. The order page shows only what was ordered.
+  const viewing = hasOrder && !editing, of = (name: string): Pick => (viewing ? undefined : d.lunchDraft?.[name]) ?? ordered[name] ?? {};
   const put = (name: string, pick: Pick) => share((now: Shared) => ({ lunchDraft: { ...now.lunchDraft, [name]: pick } }));
   const set = (name: string, pick: Pick) => { setFilled(null); put(name, pick); };
   const fill = (name: string, pick: Pick, text: string) => { setFilled({ text, before: [[name, of(name)]] }); put(name, pick); };
@@ -55,7 +55,7 @@ export default function Lunch() {
     </div>
   ));
 
-  if (hasOrder && !editing) return (
+  if (viewing) return (
     <Shell active="resources" title="Lunch is ordered" sub={count(n) + ' for the week of ' + LUNCH_WEEK + ' · ' + money(total) + ' added to your balance'}>
       <Card className="max-w-[560px] box-border">
         <div className="-mt-4">{summary}</div>

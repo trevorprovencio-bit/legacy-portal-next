@@ -27,19 +27,21 @@ export function SavedSelect({ id, options, style, label }: { id: string; options
   );
 }
 
-/** One line of account details with its own Edit button. */
-export function EditRow({ id, label, value, cta = 'Edit', options }: { id: string; label: string; value: string; cta?: string; options?: string[] }) {
-  const [v, set] = useSaved(id, value);
+const NOTHING = /^(None|None yet|None on file)?$/;
+/** One line of account details with its own Edit button. Clearing it saves it as nothing on file, unless it's `required`. */
+export function EditRow({ id, label, value, cta: start = 'Edit', options, required }: { id: string; label: string; value: string; cta?: string; options?: string[]; required?: boolean }) {
+  const [v, set] = useSaved(id, value), none = NOTHING.test(v), cta = options ? start : none ? 'Add' : 'Edit';
   const [draft, setDraft] = useState<string | null>(null);
   const field: CSSProperties = { width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid #d5d9e0', background: '#ffffff', font: '15px Inter, sans-serif', color: '#171a33' };
   const link: CSSProperties = { border: 'none', background: 'none', minHeight: 44, padding: '0 4px', font: '600 14px Inter, sans-serif', color: '#4555d9', cursor: 'pointer' };
-  const save = () => { if (draft === null) return; if (draft.trim()) set(draft.trim()); setDraft(null); };
+  const blocked = !!required && !draft?.trim();
+  const save = () => { if (draft === null || blocked) return; if (draft.trim() || !none) set(draft.trim()); setDraft(null); };
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 16px', minHeight: 60, borderTop: '1px solid #eef0f3', fontSize: 15 }}>
       <span style={{ flex: '1 1 220px', minWidth: 0, padding: '8px 0' }}>
         <span style={{ display: 'block', fontWeight: 500 }}>{label}</span>
         {draft === null ? (
-          <span className="muted" style={{ display: 'block', marginTop: 2, fontSize: 13 }}>{v}</span>
+          <span className="muted" style={{ display: 'block', marginTop: 2, fontSize: 13 }}>{v || 'None on file'}</span>
         ) : (
           <span style={{ display: 'block', marginTop: 6 }}>
             {options ? (
@@ -51,10 +53,10 @@ export function EditRow({ id, label, value, cta = 'Edit', options }: { id: strin
         )}
       </span>
       {draft === null ? (
-        <button type="button" aria-label={`${cta} ${label.toLowerCase()}`} onClick={() => setDraft(v)} style={link}>{cta}</button>
+        <button type="button" aria-label={`${cta} ${label.toLowerCase()}`} onClick={() => setDraft(none ? '' : v)} style={link}>{cta}</button>
       ) : (
         <span style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={save} style={link}>Save</button>
+          <button type="button" onClick={save} disabled={blocked} style={{ ...link, opacity: blocked ? 0.5 : 1 }}>Save</button>
           <button type="button" onClick={() => setDraft(null)} style={{ ...link, color: '#4d5564' }}>Cancel</button>
         </span>
       )}

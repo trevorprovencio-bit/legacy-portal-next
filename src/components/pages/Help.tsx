@@ -5,12 +5,13 @@ import DcLink from '@/components/DcLink';
 import withQuery from '@/components/WithQuery';
 import { ButtonLink, Card, Icon, ICONS } from '@/components/ui';
 import { coop } from '@/lib/data';
+import { OFFICE } from '@/lib/routes';
 import Shell, { FIELD } from './Shell';
 
 const ASK = [
   ['A class or a teacher', 'Homework, absences and what to bring', '/messages?to=Ms.%20Claire'],
   ['Volunteer shifts', 'Hours, swaps and make-up fees', '/messages?to=Volunteer%20coordinators'],
-  ['Anything else', 'The office', '/messages'],
+  ['Anything else', 'The office', OFFICE],
 ];
 
 function Help({ query }: { query: Record<string, string> }) {
@@ -34,7 +35,7 @@ function Help({ query }: { query: Record<string, string> }) {
               ))}
             </Card>
           ))}
-          {!groups.length && <Card><p className="m-0 text-[15px]">No answers for “{q.trim()}” yet. Message the office and they’ll help.</p><ButtonLink href="/messages" className="mt-4">Message the office</ButtonLink></Card>}
+          {!groups.length && <Card><p className="m-0 text-[15px]">No answers for “{q.trim()}” yet. Message the office and they’ll help.</p><ButtonLink href={OFFICE} className="mt-4">Message the office</ButtonLink></Card>}
         </div>
         <Card className="flex-[1_1_280px] pt-6 pb-4">
           <h2 className="mt-0 mb-3.5 text-[18px] font-medium">Ask a person</h2>

@@ -25,11 +25,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Keys />
         <FormErrors />
+        {/* Before the page, so Admin and teacher screens never start out seeing only the new family's data. */}
+        <Viewer />
         {children}
         <ScrollTop />
         <Notice />
         <ScreensMenu />
-        <Viewer />
       </body>
     </html>
   );

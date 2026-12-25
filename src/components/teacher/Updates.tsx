@@ -28,6 +28,8 @@ function Board() {
   const d = useShared(), flash = useFlash(), cls = classNow(d), posts = postsOf(d, cls.name);
   // A new update is kept as it's typed. Photos and edits to a posted update last until the page closes.
   const kept = 'update-' + cls.name, [own, setOwn] = useState<Draft>(BLANK);
+  // The new update's photos wait here while a posted one is being edited.
+  const [aside, setAside] = useState<Photo[]>([]);
   const draft: Draft = own.id ? own : { ...own, title: d.drafts?.[kept + '-title'] ?? '', body: d.drafts?.[kept + '-body'] ?? '' };
   const setDraft = (next: Draft) => {
     setOwn(next);
@@ -51,7 +53,10 @@ function Board() {
     if (problem) flash(problem, true);
   };
   const dropPhoto = (p: Photo) => { if (!isOld(p)) removeFile(p.id); setDraft({ ...draft, photos: draft.photos.filter((x) => x.id !== p.id) }); };
-  const cancel = () => { draft.photos.filter((p) => !isOld(p)).forEach((p) => removeFile(p.id)); setOwn(BLANK); };
+  const dropAdded = () => draft.photos.filter((p) => !isOld(p)).forEach((p) => removeFile(p.id));
+  /** Leaves an edit and goes back to the new update, as it was. */
+  const backToNew = () => { setOwn({ ...BLANK, photos: aside }); setAside([]); setMissing(''); };
+  const cancel = () => { dropAdded(); backToNew(); };
 
   const post = (e: FormEvent) => {
     e.preventDefault();
@@ -65,14 +70,14 @@ function Board() {
       const fresh: Post = { id: newId('post'), date: TODAY, at: Date.now(), title, body, photos };
       return { ...savePosts(s, cls.name, [fresh, ...list]), ...notice(s, { title: teacherNow(s) + ' posted an update', sub: cls.name + ' · ' + title, href: classPath(cls.name) }) };
     });
-    if (draft.id) setOwn(BLANK); else setDraft(BLANK);
+    if (draft.id) backToNew(); else setDraft(BLANK);
     flash(draft.id ? 'Update saved' : 'Posted. Families can see it now');
   };
-  const edit = (p: Post) => { cancel(); setDraft({ id: p.id, title: p.title, body: p.body, photos: p.photos ?? [] }); form.current?.scrollIntoView({ block: 'center' }); form.current?.querySelector('input')?.focus({ preventScroll: true }); };
+  const edit = (p: Post) => { if (draft.id) dropAdded(); else setAside(draft.photos); setMissing(''); setDraft({ id: p.id, title: p.title, body: p.body, photos: p.photos ?? [] }); form.current?.scrollIntoView({ block: 'center' }); form.current?.querySelector('input')?.focus({ preventScroll: true }); };
   const remove = (p: Post) => {
     p.photos?.forEach((x) => removeFile(x.id));
     share((s: Shared) => savePosts(s, cls.name, postsOf(s, cls.name).filter((x) => x.id !== p.id)));
-    if (draft.id === p.id) setOwn(BLANK);
+    if (draft.id === p.id) cancel();
     setRemoving(''); flash('Update deleted');
   };
 

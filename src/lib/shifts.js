@@ -22,11 +22,13 @@ export function myShifts(d) {
   const craftDay = dateById(d, 'valentine');
   const added = (d.added || []).map(({ src, who }) => { const o = POOL.find((x) => x.id === src); return { id: 'a' + src, src, mon: o.mon, day: o.day, role: o.role, when: o.dow + ' · ' + o.time, who, hrs: o.hrs }; });
   const swap = d.took ? [{ id: 'sw', mon: SWAP.mon, day: SWAP.day, role: SWAP.role, when: SWAP.when, who: d.tookBy || parentNames(d)[0], hrs: SWAP.hrs }] : [];
-  const craft = craftDay ? ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: shortDay(craftDay.date).slice(0, 3).toUpperCase(), day: shortDay(craftDay.date).slice(4), role: 'Valentine craft day helper', when: weekday(craftDay.date).slice(0, 3) + ' · ' + craftDay.time, who, hrs: 1 })) : [];
+  const craft = craftDay && craftDay.type !== 'off' ? ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: shortDay(craftDay.date).slice(0, 3).toUpperCase(), day: shortDay(craftDay.date).slice(4), role: 'Valentine craft day helper', when: weekday(craftDay.date).slice(0, 3) + ' · ' + craftDay.time, who, hrs: 1 })) : [];
   return (d.isNew ? [] : SPRING).concat(added, swap, craft).sort((a, b) => isoOf(a.mon, a.day).localeCompare(isoOf(b.mon, b.day)));
 }
 export const fallShifts = (d) => (d.isNew ? [] : FALL);
-export const openShifts = (d) => POOL.filter((o) => !(d.added || []).some((a) => a.src === o.id) && !(d.assigned || {})[o.id]);
+/** Shifts the other family using this portal has. Each open shift needs one person. */
+const takenElsewhere = (d) => ((d.isNew ? d.neighbor : d.newcomer) || {}).added || [];
+export const openShifts = (d) => POOL.filter((o) => !(d.added || []).concat(takenElsewhere(d)).some((a) => a.src === o.id) && !(d.assigned || {})[o.id]);
 export const hoursOf = (list) => Math.round(list.reduce((a, m) => a + m.hrs, 0) * 100) / 100;
 export const undoSignUp = (d, src) => ({ added: (d.added || []).filter((a) => a.src !== src), offered: { ...(d.offered || {}), ['a' + src]: false } });
 export const undoSwap = (d) => ({ took: false, offered: { ...(d.offered || {}), sw: false } });

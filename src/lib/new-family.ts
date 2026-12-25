@@ -5,6 +5,7 @@ import { LUNCH_WEEK } from './family-bill';
 import { TERMS, daysOf, daysOff, weekday } from './co-op-dates';
 import type { Approval, Shared } from './shared';
 import { heldBack } from './approval';
+import { OFFICE } from './routes';
 import { hoursOf, myShifts } from './shifts';
 import { pickedClasses, regIsOpen, regOf, type Booked } from './spring-catalog';
 import { DAYS, clock, kidsOf, periodTime } from './timetable';
@@ -15,6 +16,17 @@ export const BLANK_KID = { name: '', grade: '', notes: '' };
 export const BLANK_JOIN: JoinForm = { you: BLANK_PERSON, other: null, kids: [BLANK_KID], address: '', contact: { name: '', phone: '' } };
 /** Made-up details, for anyone who only wants to look around. */
 export const SAMPLE_JOIN = coop.sampleJoin;
+
+const filled = (s: string) => s.trim().length > 0;
+const phoneOk = (s: string) => s.replace(/\D/g, '').length >= 10;
+const personOk = (p: Person) => filled(p.first) && filled(p.last) && /^\S+@\S+$/.test(p.email.trim()) && phoneOk(p.phone);
+/** The first step of the join form with something missing, or -1. The browser's Forward button can skip a step. */
+export function unfinishedStep(f: JoinForm): number {
+  const names = f.kids.map((k) => k.name.trim().toLowerCase());
+  if (!personOk(f.you) || (f.other && !personOk(f.other))) return 0;
+  if (!f.kids.length || f.kids.some((k) => !filled(k.name) || !k.grade) || new Set(names).size < names.length) return 1;
+  return filled(f.address) && filled(f.contact.name) && phoneOk(f.contact.phone) ? -1 : 2;
+}
 
 const tidy = (s: string) => s.trim().replace(/\s+/g, ' ');
 /** The form as the family's own saved data, in the shape every screen already reads. */
@@ -52,7 +64,7 @@ export function firstSteps(d: Shared): Step[] {
     { id: 'account', title: 'Join Cedar Grove', sub: 'Your family and emergency contact are saved', done: true, href: '/account', cta: 'Edit' },
     ...(!d.approval ? [] : [
       held === 'declined'
-        ? { id: 'approval', title: 'Office approval', sub: 'The office couldn’t approve your family yet. Send them a message to sort it out.', done: false, href: '/messages', cta: 'Message the office' }
+        ? { id: 'approval', title: 'Office approval', sub: 'The office couldn’t approve your family yet. Send them a message to sort it out.', done: false, href: OFFICE, cta: 'Message the office' }
         : held
           ? { id: 'approval', title: 'Office approval', sub: 'The office is looking over your details. You don’t need to do anything.', done: false, wait: true }
           : { id: 'approval', title: 'Office approval', sub: 'The office approved your family', done: true },
@@ -63,7 +75,7 @@ export function firstSteps(d: Shared): Step[] {
       ? { id: 'register', title: 'Register for spring', sub: count + ' booked and paid', done: true, href: '/schedule?term=spring', cta: 'See schedule' }
       : open
         ? { id: 'register', title: 'Register for spring', sub: picked.length ? count + ' picked so far. Finish and pay to save your places.' : 'Choose classes for each child, then pay. You can stop and come back.', done: false, href: '/registration', cta: d.reg ? 'Continue' : 'Start' }
-        : { id: 'register', title: 'Register for spring', sub: 'Registration is closed. The office can tell you if places are left.', done: false, href: '/messages', cta: 'Ask the office' },
+        : { id: 'register', title: 'Register for spring', sub: 'Registration is closed. The office can tell you if places are left.', done: false, href: OFFICE, cta: 'Ask the office' },
     buyout
       ? { id: 'shift', title: 'Volunteer shifts', sub: 'You bought out of shifts this spring', done: true, href: '/volunteering', cta: 'See shifts' }
       : shift

@@ -9,6 +9,11 @@ import type { Marks, Teaching } from './teaching';
 export type NewKid = { name: string; grade: string; approved?: boolean };
 export type Approval = 'waiting' | 'approved' | 'declined';
 export type Notice = { title: string; sub: string; href: string };
+export type Payment = { id?: string; amt: number; label: string; reg?: boolean; /** What it paid off, by charge id. Without it, a payment clears the oldest charges. */ covers?: Record<string, number> };
+/** `dueOn` is set for an invoice from the office, which also gets its own `no`. */
+export type Order = { id: string; label: string; amt: number; dueOn?: string; no?: string; reminded?: boolean };
+/** Something the office sent, or set to go out at 7 AM. `texts` is how many texts it used. */
+export type Announcement = { id: string; msg: string; meta: string; when: string; scheduled?: boolean; texts?: number };
 export type Absence = { id: string; kid: string; date: string; classes: { name: string; start: string; teacher: string }[]; why: string };
 export type Shared = {
   kid?: string;
@@ -22,10 +27,10 @@ export type Shared = {
   lunch?: Record<string, Record<string, number | null>>;
   /** Lunch picked but not ordered yet. */
   lunchDraft?: Record<string, Record<string, number | null>>;
-  orders?: { id: string; label: string; amt: number }[];
+  orders?: Order[];
   donations?: { amt: number; fund: string }[];
-  forms?: { form: string; about: string }[];
-  payments?: { amt: number; label: string; reg?: boolean }[];
+  forms?: { form: string; about: string; /** The longer answer: why they need help, or allergies and requests. */ note?: string }[];
+  payments?: Payment[];
   going?: Record<string, string[]>;
   family?: { role: string; name: string; email: string; phone: string }[];
   newKids?: NewKid[];
@@ -52,6 +57,11 @@ export type Shared = {
   approval?: Approval;
   /** What the office decided about the other families that joined, by id. */
   decided?: Record<string, Approval>;
+  /** What the office sent from Admin, newest first, and people it invited to the team. */
+  announcements?: Announcement[];
+  invites?: { name: string; email: string; role: string }[];
+  /** While the new family is signed in: the other family's shifts and seats. */
+  neighbor?: Pick<Shared, 'added' | 'reg'>;
   /** The family that joined at /join, and who is signed in now (see store.js). */
   newcomer?: Shared;
   viewer?: 'carter' | 'new';

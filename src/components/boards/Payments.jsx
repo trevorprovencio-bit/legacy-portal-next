@@ -19,8 +19,8 @@ renderVals() {
 const b = bill(this.shared), group = (g) => b.items.filter(x => x.group === g);
 return {
 isNew: !!this.shared.isNew, b, dollars: '$' + Math.floor(b.due).toLocaleString('en-US'), cents: money(b.due).slice(-3),
-fees: group('fees').map(x => ({ what: x.long, how: x.left === x.amt ? x.how : money(x.amt - x.left) + ' already paid', due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label, amt: money(x.left) })),
-status: b.since ? 'Past due since ' + b.since : b.due ? 'Due Jan 15' : this.shared.isNew ? 'Nothing due yet' : 'All paid up', late: !!b.since,
+fees: group('fees').map(x => ({ what: x.long, how: x.left === x.amt ? x.how : money(x.amt - x.left) + ' already paid', due: 'Due ' + x.due, amt: money(x.left) })), extras: group('extras').map(x => ({ what: x.label + (x.dueOn ? ' · due ' + shortDay(x.dueOn) : ''), amt: money(x.left) })),
+status: b.since ? 'Past due since ' + b.since : b.due ? 'Due ' + shortDay(b.items.map(x => x.dueOn || '2027-01-15').sort()[0]) : b.credit > 0 ? money(b.credit) + ' credit' : this.shared.isNew ? 'Nothing due yet' : 'All paid up', late: !!b.since,
 paid: (this.shared.payments || []).map(p => ({ what: shortDay(TODAY) + ' · ' + p.label, amt: money(p.amt) })).reverse()
 };
 }

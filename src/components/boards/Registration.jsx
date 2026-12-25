@@ -13,6 +13,7 @@ import { inDemo } from '@/lib/demo';
 import { DAYS, kidOf, kidsOf } from '@/lib/timetable';
 import { bill, money } from '@/lib/family-bill';
 import { coop } from '@/lib/data';
+import { OFFICE } from '@/lib/routes';
 import { StepTrail } from '@/lib/step-trail';
 import { hoursOf, myShifts } from '@/lib/shifts';
 import { listNames } from '@/lib/who';
@@ -21,7 +22,7 @@ import TopBar from './TopBar';
 import { Icon, ICONS } from '@/components/ui';
 
 class Component extends DCLogic {
-constructor(p) { super(p); this.state = { day: 1, gradeOnly: true, swap: null, asking: {} }; }
+constructor(p) { super(p); this.state = { day: 1, gradeOnly: true, swap: null, asking: {}, shown: [] }; }
 title = React.createRef();
 // The step and the child, so Back returns to the same child's classes.
 componentDidMount() { super.componentDidMount(); this.trail = new StepTrail((v) => { const [n, ...name] = v.split('-'), kid = name.join('-'); this.share(d => ({ ...(kidsOf(d).some(k => k.name === kid) ? { kid } : {}), reg: { ...regOf(d), step: this.ready[+n] ? +n : 1 } })); this.top(); }); }
@@ -34,8 +35,8 @@ const s = this.state, d = this.shared, reg = regOf(d), setup = regSetup(d), kid 
 const picked = pickedClasses(d), b = regBill(d), st = reg.step, held = reg.done ? null : heldBack(d), closed = !reg.done && !held && !regIsOpen(d), going = !reg.done && !held && !closed;
 const starts = dateById(d, 'spring');
 const checked = reg.read && reg.contacts, hasClass = checked && picked.length > 0, ready = this.ready = [true, checked, hasClass, hasClass], here = st + '-' + kid.name;
-// Every child gets a turn: the button goes to the next one with nothing picked, then on to the hours.
-const has = (k) => picked.some(p => p.kid === k.name), others = kidsOf(d).filter(k => k.name !== kid.name && !has(k)), { again: usual, gone } = fallAgain(d, kid.name), track = trackOf(d);
+// Every child gets one turn: the button goes to the next one with nothing picked, then on to the hours.
+const has = (k) => picked.some(p => p.kid === k.name), others = kidsOf(d).filter(k => k.name !== kid.name && !has(k) && !s.shown.includes(k.name)), { again: usual, gone } = fallAgain(d, kid.name), track = trackOf(d);
 const onDays = [...new Set(picked.map(p => p.day))].map(i => DAYS[i] + 's');
 const go = (n) => () => { if (!ready[n]) return; if (n !== st) this.trail.push(here, n + '-' + kid.name); this.change({ step: n }); this.top(); };
 const sel = (on) => ({ on: on ? 'true' : 'false', border: on ? '1px solid #5266eb' : '1px solid #e3e5eb', bg: on ? '#f5f6fe' : '#ffffff', dot: on ? '6px solid #5266eb' : '2px solid #c4c9d4' });
@@ -47,7 +48,7 @@ groups: kidsOf(d).map(k => { const mine = picked.filter(p => p.kid === k.name).m
 title: reg.done ? "You're registered for spring" : held === 'waiting' ? 'Waiting for the office' : held ? 'Your family isn’t approved yet' : closed ? 'Registration is closed' : [d.isNew ? 'Start your membership' : 'Renew your membership', "Choose " + kid.name + "'s classes", 'Volunteer hours', 'Review and pay'][st],
 swap: s.swap, owed: bill(d).since ? bill(d) : null, hasPicks: has(kid), clearKid: () => { const was = regOf(this.shared).picks; this.change({ picks: { ...was, [kid.name]: [] } }); this.setState({ swap: { text: kid.name + "'s classes are cleared.", undo: () => { this.change({ picks: was }); this.setState({ swap: null }); } } }); },
 again: !has(kid) && usual.length ? { days: DAYS.map((day, i) => [day.slice(0, 3), usual.filter(x => x.day === i).map(x => x.name).join(', ')]).filter(x => x[1]), gone: listNames(gone), sum: usual.length + (usual.length === 1 ? ' class' : ' classes') + ' · ' + money(usual.reduce((a, x) => a + x.price, 0)).replace('.00', ''), add: () => { const was = regOf(this.shared).picks; this.change({ picks: { ...was, [kid.name]: usual.map(x => x.id) } }); this.setState({ day: usual[0].day, swap: { text: usual.length + ' classes added for ' + kid.name + '. Switch or remove any of them below.', undo: () => { this.change({ picks: was }); this.setState({ swap: null }); } } }); } } : null,
-next: others.length ? { label: 'Next: ' + others[0].name + "'s classes", off: false, go: () => { this.trail.push(here, '1-' + others[0].name); this.share({ kid: others[0].name }); this.top(); } } : { label: has(kid) || !picked.length ? 'Continue' : 'Skip ' + kid.name + "'s classes", off: !hasClass, go: go(2) },
+next: others.length ? { label: 'Next: ' + others[0].name + "'s classes", off: false, go: () => { this.setState({ shown: s.shown.concat(kid.name) }); this.trail.push(here, '1-' + others[0].name); this.share({ kid: others[0].name }); this.top(); } } : { label: has(kid) || !picked.length ? 'Continue' : 'Skip ' + kid.name + "'s classes", off: !hasClass, go: go(2) },
 owes: tracks[track === 2 ? 0 : track][0], buyout: track === 2, onDays: listNames(onDays), oneTrack: !(picked.some(p => p.day % 2 === 0) && picked.some(p => p.day % 2 === 1)), signedUp: hoursOf(myShifts(d)), back: going && st > 0 ? () => { if (!this.trail.back()) go(st - 1)(); } : null, contacts: ['em1', 'em2'].map((id, i) => String((d.saved || {})[id] ?? (d.isNew ? '' : coop.family.contacts[i]))).filter(Boolean),
 steps: !going ? [] : [d.isNew ? 'Membership' : 'Renew membership', 'Choose classes', 'Volunteer hours', 'Review and pay'].map((l, i) => ({ label: (i < st ? '' : (i + 1) + ' ') + l, off: !ready[i], done: i < st, cur: i === st ? 'step' : 'false', bg: i === st ? '#5266eb' : i < st ? '#e8f5ee' : ready[i] ? '#e6e8ee' : 'transparent', color: i === st ? '#ffffff' : i < st ? '#1f6b45' : '#4d5564', go: go(i) })),
 toStep0: go(0), toStep1: go(1), toStep2: go(2), toStep3: go(3), isNew: !!d.isNew, reg, needsBoth: !checked,
@@ -94,13 +95,13 @@ export default class Registration extends Component {
                   <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{held === "waiting" ? "They approve new families before registration. You'll get a notification here when you can choose classes. Until then, you can pick a volunteer shift." : "Send them a message and they'll help you sort it out."}</p>{" "}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "20px" }}>
                     {held === "waiting" ? <DcLink href={"/volunteering"} className="btn btn-primary">{"Find a volunteer shift"}</DcLink> : null}
-                    <DcLink href={"/messages"} className={held === "waiting" ? "btn" : "btn btn-primary"}>{"Message the office"}</DcLink></div>
+                    <DcLink href={OFFICE} className={held === "waiting" ? "btn" : "btn btn-primary"}>{"Message the office"}</DcLink></div>
                   {inDemo ? null : <p className="muted" style={{ marginTop: "20px", fontSize: "14px" }}>{"Trying the prototype? "}<DcLink href={"/admin?view=families"} className="link">{"Approve this family in Admin"}</DcLink></p>}</section>) : null}{" "}
               {closed ? (
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <h2 style={{ fontSize: "18px" }}>{"Spring registration isn't open right now"}</h2>{" "}
                   <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{"Anything you picked is saved. Message the office if you still need a place in a class."}</p>{" "}
-                  <DcLink href={"/messages"} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Message the office"}</DcLink></section>) : null}{" "}
+                  <DcLink href={OFFICE} className="btn btn-primary" style={{ marginTop: "20px" }}>{"Message the office"}</DcLink></section>) : null}{" "}
               {done ? (
                 <section className="card" style={{ maxWidth: "640px", marginTop: "28px" }}>
                   <p className="muted" style={{ fontSize: "15px" }}>{"Your payment is in and every class below has a place saved. "}{starts}</p>{" "}

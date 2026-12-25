@@ -3,6 +3,7 @@
 import { coop } from './data';
 import type { Applicant, Family } from './data/types';
 import type { Approval, Shared } from './shared';
+import { OFFICE } from './routes';
 import { notice } from './shared';
 
 /** What holds a new family back from registering: still waiting, or declined. Null for everyone else. */
@@ -32,7 +33,7 @@ export const waitingOf = (d: Shared) => requestsOf(d).filter((r) => r.status ===
 export function decide(d: Shared, r: Request, status: 'approved' | 'declined', stored: Family[]): Partial<Shared> {
   if (r.id === 'new-family') {
     if (!d.newcomer) return {};
-    const note = status === 'approved' ? { title: 'The office approved your family', sub: 'You can register for spring now', href: '/registration' } : { title: 'A note about your request to join', sub: 'Message the office with any questions', href: '/messages' };
+    const note = status === 'approved' ? { title: 'The office approved your family', sub: 'You can register for spring now', href: '/registration' } : { title: 'A note about your request to join', sub: 'Message the office with any questions', href: OFFICE };
     return { newcomer: { ...d.newcomer, approval: status, ...notice(d.newcomer, note) } };
   }
   const row: Family = { ...r.family, id: r.id, students: r.students.map(({ name, grade }) => ({ name, grade })), hours: 0, spring: false, note: 'New family, joined online' };

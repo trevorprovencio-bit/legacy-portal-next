@@ -26,7 +26,7 @@ export default function AdminSearch({ sections, go }: { /** Name and ?view= of e
     ...TEACHERS.filter((t) => has(t)).map((t) => ({ label: t, kind: 'Teacher', view: 'payouts' })),
     ...catalogOf(d).filter((c) => has(c.name)).map((c) => ({ label: c.name, kind: 'Class · ' + DAYS[c.day].slice(0, 3), view: 'classes', find: c.name, day: c.day })),
     ...invoicesOf(d).filter((x) => has(x.id)).map((x) => ({ label: x.id, kind: 'Invoice · ' + money(x.amt), view: 'accounting', find: x.id })),
-  ].slice(0, 8);
+  ].filter((h) => sections.some(([, view]) => view === h.view)).slice(0, 8); // only what this person can open
   const open = (h: Hit) => { setQ(''); go(h.view, h.find, h.day); };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') return setQ('');

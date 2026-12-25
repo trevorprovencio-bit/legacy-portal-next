@@ -6,6 +6,7 @@ import { ButtonLink, Card } from '@/components/ui';
 import { heldBack } from '@/lib/approval';
 import { dateById, dayText } from '@/lib/co-op-dates';
 import { pickedClasses, regIsOpen, regOf } from '@/lib/spring-catalog';
+import { OFFICE } from '@/lib/routes';
 import { DAYS, kidsOf, periodTime } from '@/lib/timetable';
 import Shell from './Shell';
 
@@ -15,7 +16,7 @@ function RegisterCard({ title, text }: { title: string; text: string }) {
   <Card className="max-w-[560px]">
     <h2 className="m-0 text-[22px] font-medium">{title}</h2>
     <p className="mt-2 mb-6 text-[15px] text-ink-muted">{text}{held && ' Registration opens once the office approves your family.'}</p>
-    <ButtonLink href={open ? '/registration' : '/messages'} variant="primary">{open ? 'Choose spring classes' : 'Message the office'}</ButtonLink>
+    <ButtonLink href={open ? '/registration' : OFFICE} variant="primary">{open ? 'Choose spring classes' : 'Message the office'}</ButtonLink>
   </Card>
   );
 }

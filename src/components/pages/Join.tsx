@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import DcLink from '@/components/DcLink';
 import { useShared } from '@/components/Saved';
 import { Button, Card, Icon, ICONS } from '@/components/ui';
-import { BLANK_JOIN, BLANK_KID, BLANK_PERSON, SAMPLE_JOIN, toFamily, type JoinForm, type Person } from '@/lib/new-family';
+import { BLANK_JOIN, BLANK_KID, BLANK_PERSON, SAMPLE_JOIN, toFamily, unfinishedStep, type JoinForm, type Person } from '@/lib/new-family';
 import { money } from '@/lib/family-bill';
 import { regSetup } from '@/lib/spring-catalog';
 import { join, loadStore, share } from '@/lib/store';
@@ -67,6 +67,12 @@ export default function Join() {
     const names = form.kids.map((k) => k.name.trim().toLowerCase());
     if (step === 1 && new Set(names).size < names.length) return setError('Two kids have the same first name. Add a middle initial so teachers can tell them apart.');
     if (step < 2) return go(step + 1);
+    // The browser's Forward button can skip a step, so every step is checked before the family joins.
+    const missed = unfinishedStep(form);
+    if (missed >= 0) {
+      if (missed !== step) go(missed);
+      return setError('Something is missing on this page. Fill it in, then continue.');
+    }
     joined.current = true;
     join(toFamily(form, setup.approval ? 'waiting' : undefined));
     router.push('/');
