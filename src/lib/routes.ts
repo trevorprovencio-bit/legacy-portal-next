@@ -11,6 +11,7 @@ export const SCREENS: Screen[] = [
   { name: 'Calendar', path: '/calendar', title: 'Calendar', group: 'Parent' },
   { name: 'ClassPage', path: '/classes', title: 'Classes', group: 'Parent' },
   { name: 'Volunteering', path: '/volunteering', title: 'Volunteering', group: 'Parent' },
+  { name: 'SignUps', path: '/sign-ups', title: 'Sign-up sheets and jobs', group: 'Parent' },
   { name: 'Payments', path: '/payments', title: 'Payments', group: 'Parent' },
   { name: 'Checkout', path: '/payments/checkout', title: 'Checkout', group: 'Parent' },
   { name: 'Registration', path: '/registration', title: 'Registration', group: 'Parent' },
@@ -36,6 +37,7 @@ export const SCREENS: Screen[] = [
   { name: 'TeacherFiles', path: '/teacher/files', title: 'Files', group: 'Teacher' },
   { name: 'TeacherPayouts', path: '/teacher/payouts', title: 'Payouts', group: 'Teacher' },
   { name: 'Admin', path: '/admin', title: 'Admin', group: 'Admin' },
+  { name: 'CheckIn', path: '/check-in', title: 'Volunteer check-in (iPad)', group: 'Admin' },
   { name: 'Promos', path: '/promos', title: 'Promo banners', group: 'Design' },
 ];
 

@@ -50,6 +50,12 @@ export type Applicant = { id: string; joined: string; form: JoinForm };
 export type Shift = { id: string; mon: string; day: string; role: string; when: string; who: string; hrs: number };
 export type OpenShift = { id: string; role: string; date: string; mon: string; day: string; dow: string; time: string; hrs: number; am: boolean };
 export type SwapOffer = { mon: string; day: string; role: string; when: string; hrs: number; by: string };
+/** One of today's shifts on the check-in screen. `who` is empty while it's open. */
+export type HelperShift = { id: string; role: string; time: string; hrs: number; who?: string; family?: string; in?: string; out?: string };
+/** A list of things to bring or do for one event. `filled` is who has taken a place. */
+export type Sheet = { id: string; title: string; date: string; about: string; items: { id: string; name: string; need: number; filled: string[] }[] };
+/** A job one family does all year. */
+export type Job = { id: string; name: string; about: string; time: string; who?: string };
 
 // ---- Teachers
 export type Mark = 'here' | 'late' | 'absent';
@@ -107,6 +113,8 @@ export type CoopData = {
   openShifts: OpenShift[];
   swapOffer: SwapOffer;
   volunteerGoal: number; oneTrackGoal: number;
+  todayShifts: HelperShift[]; checkInPin: string;
+  sheets: Sheet[]; jobs: Job[];
   lunch: Lunch;
   events: Record<string, EventInfo>;
   nightOutPrice: number;

@@ -27,7 +27,8 @@ export default function ScreensMenu() {
     window.addEventListener(OPEN_SCREENS, show);
     return () => window.removeEventListener(OPEN_SCREENS, show);
   }, []);
-  if (guided || /^\/demo\/?$/.test(path)) return null;
+  // Check-in is locked to one screen, and a coordinator leaves it with the PIN.
+  if (guided || /^\/(demo|check-in)\/?$/.test(path)) return null;
   return (
     <aside aria-label="Screens in this prototype" className="screens-menu">
       <button

@@ -15,6 +15,7 @@ import { events, nightOutPrice } from './sample/events';
 import { families, familyCount, invoices } from './sample/families';
 import { birthdayPackages, funds, giftAmounts, scholarshipHelp } from './sample/giving';
 import { help } from './sample/help';
+import { checkInPin, jobs, sheets, todayShifts } from './sample/helping';
 import { applicants, sampleJoin } from './sample/join';
 import { lunch } from './sample/lunch';
 import { threads, welcome } from './sample/messages';
@@ -31,6 +32,7 @@ export const coop: CoopData = {
   classes, springClasses, registration,
   family, families, familyCount, invoices,
   openShifts, swapOffer, volunteerGoal, oneTrackGoal,
+  todayShifts, checkInPin, sheets, jobs,
   lunch, events, nightOutPrice,
   messages: { threads, welcome },
   documents, resources, links, site, photos,

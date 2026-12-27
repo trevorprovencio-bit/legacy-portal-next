@@ -49,6 +49,6 @@ export default function Keys() {
     };
   }, []);
   // The guided demo and the pages without a menu have nothing to skip.
-  if (/^\/(demo|join|sign-in)\/?$/.test(path)) return null;
+  if (/^\/(demo|join|sign-in|check-in)\/?$/.test(path)) return null;
   return <nav aria-label="Skip the menu"><a href="#main" className="skip-link" onClick={toMain}>Skip to the page</a></nav>;
 }

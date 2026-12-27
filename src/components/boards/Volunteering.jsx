@@ -157,6 +157,10 @@ class Volunteering extends Component {
                   <div>
                     <p className="muted" style={{ fontSize: "13px" }}>{parentB}</p>
                     <p style={{ marginTop: "4px", fontSize: "22px", fontWeight: "700" }}>{T(parentBHrs)}</p></div></div></section>{" "}
+              <DcLink href="/sign-ups" className="card" style={{ marginTop: "16px", padding: "16px 32px", display: "flex", alignItems: "center", gap: "14px", color: "#171a33", textDecoration: "none" }}>
+                <Icon d={ICONS.check} size={20} className="flex-none text-brand-ink" />
+                <span style={{ flex: "1", minWidth: "0" }}><span style={{ display: "block", fontSize: "15px", fontWeight: "600" }}>{"Sign-up sheets and year-long jobs"}</span><span className="muted" style={{ display: "block", marginTop: "2px", fontSize: "14px" }}>{"Bring something to an event, or take on a job for the year"}</span></span>
+                <Icon d={ICONS.right} size={16} strokeWidth={2} className="flex-none text-ink-subtle" /></DcLink>{" "}
               <div className="views" style={{ marginTop: "28px" }}><SegmentedToggle label="Show" value={show} onChange={setShow} options={views} /></div>{" "}
               <div style={{ marginTop: "16px" }}>
                 {show === "find" ? <section aria-label="Open shifts" className="card">
@@ -231,7 +235,7 @@ class Volunteering extends Component {
                       <SavedCheck id="email3" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>{" "}
                     <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: "48px", borderTop: "1px solid #eef0f3", fontSize: "15px" }}>{"Text the day before"}
                       <SavedCheck id="text1" defaultChecked style={{ width: "20px", height: "20px", accentColor: "#5266eb" }} /></label>
-                    <Explain ask="What if I'm late or miss a shift?" topic="missed-shift" className="mt-4"><p>{"Sign in at the coordinator desk to get credit. If you're 15 or more minutes late, you owe one more shift of the same length. If you miss a shift, you owe that one and one more. Each of those hours is charged at $22.50."}</p></Explain>
+                    <Explain ask="What if I'm late or miss a shift?" topic="missed-shift" className="mt-4"><p>{"Check in on the iPad at the coordinator desk to get credit. If you're 15 or more minutes late, you owe one more shift of the same length. If you miss a shift, you owe that one and one more. Each of those hours is charged at $22.50."}</p></Explain>
                     {feeCount ? <DcLink href={"/payments"} className="link" style={{ display: "inline-block", marginTop: "8px" }}>{feeCount}{feeCount === 1 ? " make-up fee on your account" : " make-up fees on your account"}</DcLink> : null}</section></div></div> : null}
                 {show === "swaps" ? <div style={{ maxWidth: "640px" }}><section aria-label="Swap board" className="card">
                     <h2 style={{ fontSize: "18px", fontWeight: "600" }}>{"Swap board"}</h2>{" "}

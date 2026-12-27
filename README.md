@@ -20,9 +20,10 @@ To host at the root of a domain (for example on Vercel), set `NEXT_PUBLIC_BASE_P
 
 | Area | Routes |
 | --- | --- |
-| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/absence`, `/account`, `/sign-in`, `/join` |
+| Parent portal | `/` Home, `/schedule`, `/calendar`, `/classes`, `/classes/[slug]` (23 classes), `/volunteering`, `/sign-ups`, `/payments`, `/payments/checkout`, `/registration`, `/messages`, `/resources`, `/resources/charter-packet`, `/resources/handbook`, `/events`, `/lunch`, `/absence`, `/account`, `/sign-in`, `/join` |
 | Teacher | `/teacher`, `/teacher/attendance`, `/teacher/updates`, `/teacher/files`, `/teacher/payouts` |
 | Admin | `/admin` (owner and volunteer coordinator views, calendar editor, teacher payouts, shift coverage, team and roles) |
+| Check-in | `/check-in`, for an iPad at the coordinator desk. Parents tap their name when they arrive and leave. The office sees it under Shift coverage. |
 | Phone | Every page works on a phone. `/more` is the phone menu. Old `/m/…` links forward to the matching page. |
 | Design | `/promos` |
 | Guided demo | `/demo`, a two-minute click-through to share. `/demo?step=3` opens it at one moment |
@@ -49,6 +50,7 @@ src/
     approval.ts           office approval for new families, switched on or off in Admin > Registration setup
     teaching.ts           updates, files, attendance and payouts: teachers change them, parent and admin screens read them
     file-store.ts         files teachers upload, kept in this browser only
+    helping.ts            today's check-ins, sign-up sheets and year-long jobs
     documents.js, files.js   opening documents, and making PDF, ZIP and calendar files
     routes.ts             every screen and its URL
     dc.js                 small base class the ported screens use for state

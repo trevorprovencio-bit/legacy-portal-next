@@ -3,6 +3,7 @@ import type { JoinForm } from './data/types';
 import type { CoopDate } from './co-op-dates';
 import type { SpringClass, RegSetup, Registration } from './spring-catalog';
 import type { Family, Invoice } from './families';
+import type { Helping } from './helping';
 import type { SiteEdits } from './site-settings';
 import type { Marks, Teaching } from './teaching';
 
@@ -53,6 +54,8 @@ export type Shared = {
   joinDraft?: { step: number; form: JoinForm };
   /** Open volunteer shifts the office gave to a parent, by shift id. */
   assigned?: Record<string, string>;
+  /** Today's volunteer check-ins, sign-up sheets and year-long jobs (see helping.ts). */
+  helping?: Helping;
   /** Where a new family stands with the office. Missing when nobody has to approve them (see approval.ts). */
   approval?: Approval;
   /** What the office decided about the other families that joined, by id. */

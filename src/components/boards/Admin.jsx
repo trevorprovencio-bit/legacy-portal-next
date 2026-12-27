@@ -8,6 +8,8 @@ import { goalOf, hoursOf, isoOf, myShifts, signUp } from '@/lib/shifts';
 import DcLink from '@/components/DcLink';
 import AdminSearch from '@/components/admin/AdminSearch';
 import AssignShift from '@/components/admin/AssignShift';
+import CheckIns from '@/components/admin/CheckIns';
+import SignUpSheets from '@/components/admin/SignUpSheets';
 import Accounting from '@/components/admin/Accounting';
 import Catalog from '@/components/admin/Catalog';
 import FamilyRecords from '@/components/admin/FamilyRecords';
@@ -30,12 +32,12 @@ const { office } = coop, first = (name) => name.split(' ')[0];
 const iniOf = (name) => name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const TONES = { good: '#1d8a4a', info: '#5266eb', teacher: '#7c4dcc', lunch: '#c28a1f' };
 /** Each section's ?view= address, in the order of `view`. */
-const VIEWS = ['home', 'announcements', 'payouts', 'shifts', 'team', 'calendar', 'classes', 'registration', 'accounting', 'website', 'families'];
-const NAMES = ['Home', 'Announcements', 'Teacher payouts', 'Shift coverage', 'Team and roles', 'Calendar', 'Classes and catalog', 'Registration setup', 'Accounting and invoices', 'Website and pages', 'Family records'];
+const VIEWS = ['home', 'announcements', 'payouts', 'shifts', 'team', 'calendar', 'classes', 'registration', 'accounting', 'website', 'families', 'signups'];
+const NAMES = ['Home', 'Announcements', 'Teacher payouts', 'Shift coverage', 'Team and roles', 'Calendar', 'Classes and catalog', 'Registration setup', 'Accounting and invoices', 'Website and pages', 'Family records', 'Sign-ups and jobs'];
 const ROLE_COLORS = { Owner: '#3a47b8', 'Volunteer coordinator': '#0b6b52', Treasurer: '#7a5310', Registrar: '#5e34a8' };
 
-/** The coordinator works with shifts and shift reminders only. */
-const allowed = (role, view) => (role === 'owner' || view === 1 || view === 3 ? view : 3);
+/** The coordinator works with shifts, sign-ups and shift reminders only. */
+const allowed = (role, view) => (role === 'owner' || view === 1 || view === 3 || view === 11 ? view : 3);
 /** Puts an announcement in the bell of each family with a portal here that is in the group it went to. */
 const tellFamilies = (d, aud, msg) => ['carter', 'new-family'].reduce((now, id) => ({ ...now, ...changeFamily(now, id, f => {
 const gets = aud === 0 || (aud === 4 ? hoursOf(myShifts(f)) < goalOf(f) : aud === 5 ? accounts(now).rows.some(x => x.family === id && x.status === 'Past due') : id === 'carter' && aud !== 2);
@@ -154,8 +156,8 @@ const WHERE = ['Text message', 'Email', 'App notification'].filter((_, i) => s.c
 const log = this.shared.announcements || [], invites = this.shared.invites || [], used = office.texts.used + log.reduce((a, x) => a + (x.scheduled ? 0 : x.texts || 0), 0);
 const entry = (when, more) => ({ id: newId('announcement'), msg: s.text.trim(), meta: AUD[s.aud][0] + ' · ' + WHERE.join(', '), when, ...more });
 return {
-nav: (owner ? [['Home', 'home', 0], ['Family records', 'fam', 10, 'Families'], ['Registration setup', 'reg', 7], ['Announcements', 'msg', 1], ['Shift coverage', 'vol', 3, 'Classes and campus'], ['Classes and catalog', 'book', 6], ['Calendar', 'cal', 5], ['Accounting and invoices', 'pay', 8, 'Money'], ['Teacher payouts', 'pay', 2], ['Website and pages', 'web', 9, 'Setup'], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Shift reminders', 'msg', 1]]).map(([label, ic, i, head]) => ({ head, label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids + joining.length > 0), badge: String(i === 10 ? waitingKids + joining.length : open), pick: go(i) })),
-sections: (owner ? VIEWS.map((v, i) => [NAMES[i], v]) : [[NAMES[3], VIEWS[3]], ['Shift reminders', VIEWS[1]]]), find: s.find, findDay: s.findDay, finds: s.finds, jump: (v, find = '', findDay = 1) => this.open(VIEWS.indexOf(v), { find, findDay, finds: s.finds + 1 }),
+nav: (owner ? [['Home', 'home', 0], ['Family records', 'fam', 10, 'Families'], ['Registration setup', 'reg', 7], ['Announcements', 'msg', 1], ['Shift coverage', 'vol', 3, 'Classes and campus'], ['Sign-ups and jobs', 'reg', 11], ['Classes and catalog', 'book', 6], ['Calendar', 'cal', 5], ['Accounting and invoices', 'pay', 8, 'Money'], ['Teacher payouts', 'pay', 2], ['Website and pages', 'web', 9, 'Setup'], ['Team and roles', 'team', 4]] : [['Shift coverage', 'vol', 3], ['Sign-ups and jobs', 'reg', 11], ['Shift reminders', 'msg', 1]]).map(([label, ic, i, head]) => ({ head, label, icon: I[ic], cur: s.view === i ? 'page' : 'false', bg: s.view === i ? 'rgba(255,255,255,0.12)' : 'transparent', weight: s.view === i ? 600 : 500, hasBadge: (i === 3 && open > 0) || (i === 10 && waitingKids + joining.length > 0), badge: String(i === 10 ? waitingKids + joining.length : open), pick: go(i) })),
+sections: (owner ? VIEWS.map((v, i) => [NAMES[i], v]) : [[NAMES[3], VIEWS[3]], [NAMES[11], VIEWS[11]], ['Shift reminders', VIEWS[1]]]), find: s.find, findDay: s.findDay, finds: s.finds, jump: (v, find = '', findDay = 1) => this.open(VIEWS.indexOf(v), { find, findDay, finds: s.finds + 1 }),
 menu: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), feeding: s.feed.length < 10,
 view: s.view, regs, flash: (msg, bad) => this.flash(msg, bad), v0: s.view === 0, v1: s.view === 1, v2: s.view === 2, v3: s.view === 3, v4: s.view === 4, v5: s.view === 5,
 ...this.calVals(),
@@ -235,7 +237,7 @@ export default class Admin extends Component {
         <main style={{ flex: "999 1 640px", minWidth: "0", boxSizing: "border-box", padding: "40px 40px 64px", maxWidth: "1080px", margin: "0 auto" }}>
           <div role="status">{hasToast ? <p style={{ position: "fixed", right: "24px", bottom: "24px", left: "24px", zIndex: "1001", width: "fit-content", marginLeft: "auto", padding: "14px 18px", borderRadius: "12px", background: toastBad ? "#fdecea" : "#e3f5ec", color: toastBad ? "#a8322a" : "#0b5d45", boxShadow: "0 8px 24px rgba(23,26,51,0.16)", fontSize: "14px", fontWeight: "500" }}>{toastBad ? null : <Icon d={ICONS.tick} size={16} strokeWidth={2.4} className="ic-back" />}{T(toast)}</p> : null}</div>
           <AdminSearch sections={sections} go={jump} />
-          {view === 6 ? <Catalog key={"c" + finds} flash={flash} find={find} day={findDay} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting key={"a" + finds} flash={flash} find={find} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords key={"f" + finds} flash={flash} find={find} /> : null}
+          {view === 6 ? <Catalog key={"c" + finds} flash={flash} find={find} day={findDay} /> : view === 7 ? <RegistrationSetup flash={flash} registered={regs} /> : view === 8 ? <Accounting key={"a" + finds} flash={flash} find={find} /> : view === 9 ? <WebsitePages flash={flash} /> : view === 10 ? <FamilyRecords key={"f" + finds} flash={flash} find={find} /> : view === 11 ? <SignUpSheets flash={flash} /> : null}
           {v0 ? (<>
             <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Good morning, " + first(office.owner)}</h1>{" "}
             <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{weekday(TODAY) + ", " + shortDay(TODAY)}</p>{" "}
@@ -366,10 +368,12 @@ export default class Admin extends Component {
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: "16px" }}>
               <div>
                 <h1 style={{ fontSize: "28px", fontWeight: "500", letterSpacing: "-0.015em" }}>{"Shift coverage"}</h1>
-                <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{T(covEyebrow)}</p></div>
+                <p className="muted" style={{ marginTop: "6px", fontSize: "15px" }}>{(isCoord ? T(covEyebrow).split(" · ")[0] + ". " : "") + "Who’s here today, and the shifts still to fill."}</p></div>
               <span style={{ fontSize: "15px" }}>
-                <strong>{T(filled)}</strong>{" of " + shiftCount + " shifts filled"}</span></div>{" "}
-            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "28px" }}>
+                <strong>{T(filled)}</strong>{" of " + shiftCount + " filled, " + "w" + T(covEyebrow).split(" · ").pop().slice(1)}</span></div>{" "}
+            <CheckIns flash={flash} />{" "}
+            <h2 style={{ marginTop: "32px", fontSize: "18px", fontWeight: "500" }}>{T(covEyebrow).split(" · ").pop()}</h2>
+            <div className="two" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "16px", marginTop: "14px" }}>
               {L(days).map((d, $index) => (
                 <React.Fragment key={$index}>
                   <section className="card" style={{ padding: "18px" }}>

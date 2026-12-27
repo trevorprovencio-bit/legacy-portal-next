@@ -3,6 +3,7 @@ import { coop } from './data';
 import { dateById, dayText, shortDay, timesOf, weekday } from './co-op-dates';
 import { regOf, trackOf } from './spring-catalog';
 import { parentNames } from './who';
+import { familyIdOf, finishedToday } from './helping';
 
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 export const isoOf = (mon, day) => { const m = MON[mon]; return (m >= 7 ? 2026 : 2027) + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'); };
@@ -25,7 +26,7 @@ export function myShifts(d) {
   const craft = craftDay && craftDay.type !== 'off' ? ((d.going || {}).valentine || []).map((who) => ({ id: 'craft' + who, mon: shortDay(craftDay.date).slice(0, 3).toUpperCase(), day: shortDay(craftDay.date).slice(4), role: 'Valentine craft day helper', when: weekday(craftDay.date).slice(0, 3) + ' · ' + craftDay.time, who, hrs: 1 })) : [];
   return (d.isNew ? [] : SPRING).concat(added, swap, craft).sort((a, b) => isoOf(a.mon, a.day).localeCompare(isoOf(b.mon, b.day)));
 }
-export const fallShifts = (d) => (d.isNew ? [] : FALL);
+export const fallShifts = (d) => (d.isNew ? [] : FALL).concat(finishedToday(d, familyIdOf(d)));
 /** Shifts the other family using this portal has. Each open shift needs one person. */
 const takenElsewhere = (d) => ((d.isNew ? d.neighbor : d.newcomer) || {}).added || [];
 export const openShifts = (d) => POOL.filter((o) => !(d.added || []).concat(takenElsewhere(d)).some((a) => a.src === o.id) && !(d.assigned || {})[o.id]);
